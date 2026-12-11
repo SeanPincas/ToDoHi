@@ -9,11 +9,14 @@ import { useNavigate } from "react-router-dom";
 
 import {
     loginApi,
+    guestLoginApi,
     registerApi,
     getCurrentUserApi
 } from "../api/authApi";
 
 import { updateUserPreferences } from "../api/userApi";
+import { applyCoverColor } from "../utils/coverStyles";
+import { applyTableWood } from "../utils/tableWoodStyles";
 
 // --------------------------- TYPES ---------------------------
 interface User {
@@ -29,6 +32,8 @@ interface User {
         bookmarkStyle?: string;
         wallpaperStyle?: string;
         frameStyle?: string;
+        coverColor?: string;
+        tableWood?: string;
         quoteCategory?: string[];
     };
 
@@ -44,6 +49,10 @@ interface User {
     };
 
     profilePicture?: string;
+
+    /** "Try as guest" notebook: temporary, deleted after guestExpiresAt. */
+    isGuest?: boolean;
+    guestExpiresAt?: string | null;
 }
 
 type ThemeType = "light" | "dark";
@@ -58,6 +67,7 @@ interface AuthContextType {
     toggleTheme: () => void;
 
     login: (email: string, password: string) => Promise<void>;
+    loginAsGuest: () => Promise<void>;
     register: (username: string, email: string, password: string) => Promise<void>;
     logout: () => void;
     refreshUser: () => Promise<void>;
@@ -91,6 +101,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     useEffect(() => {
         document.body.setAttribute("data-theme", theme);
     }, [theme]);
+
+    // ---------------- APPLY BOOK COVER COLOUR ----------------
+    // main.tsx already painted this device's last colour; switch to the
+    // account's saved colour once the user loads.
+    useEffect(() => {
+        if (user?.preference?.coverColor) {
+            applyCoverColor(user.preference.coverColor);
+        }
+    }, [user?.preference?.coverColor]);
+
+    // ---------------- APPLY TABLE WOOD ----------------
+    useEffect(() => {
+        if (user?.preference?.tableWood) {
+            applyTableWood(user.preference.tableWood);
+        }
+    }, [user?.preference?.tableWood]);
 
     // ---------------- LOAD USER ON APP START ----------------
     useEffect(() => {
@@ -146,6 +172,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         navigate("/", { replace: true });
     };
 
+    // ---------------- GUEST LOGIN ----------------
+    const loginAsGuest = async () => {
+        const data = await guestLoginApi();
+
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("username", data.username);
+
+        setToken(data.token);
+
+        const currentUser = await getCurrentUserApi();
+        setUser(currentUser);
+
+        if (currentUser?.preference?.theme) {
+            setTheme(currentUser.preference.theme);
+        }
+
+        navigate("/", { replace: true });
+    };
+
     // ---------------- REGISTER ----------------
     const register = async (username: string, email: string, password: string) => {
         await registerApi(username, email, password);
@@ -182,6 +227,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         theme,
         toggleTheme,
         login,
+        loginAsGuest,
         register,
         logout,
         refreshUser,

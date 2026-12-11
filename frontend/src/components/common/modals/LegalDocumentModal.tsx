@@ -1,9 +1,7 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useTodo } from "../../../context/TodoContext";
 import { modalOverlayStyle } from "../../../styles/modalStyles";
 import { Icons } from "../../../styles/iconLibrary";
-import "./modalBaseTheme.css";
-import "./taskManagementModalTheme.css";
 import "./LegalDocumentModal.css";
 
 const PRIVACY_POLICY_SECTIONS = [
@@ -216,46 +214,63 @@ const LegalDocumentModal: React.FC = () => {
 
     const isPrivacyOpen = modal.isOpen && modal.type === "privacyPolicy";
     const isTermsOpen = modal.isOpen && modal.type === "termsConditions";
+    const isOpen = isPrivacyOpen || isTermsOpen;
 
-    if (!isPrivacyOpen && !isTermsOpen) return null;
+    // Escape closes the document, like clicking outside it
+    useEffect(() => {
+        if (!isOpen) return;
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key === "Escape") closeModal();
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [isOpen, closeModal]);
+
+    if (!isOpen) return null;
 
     const isPrivacy = isPrivacyOpen;
     const title = isPrivacy ? "Privacy Policy" : "Terms and Conditions";
     const Icon = isPrivacy ? Icons.Lock : Icons.Notebook;
     const sections = isPrivacy ? PRIVACY_POLICY_SECTIONS : TERMS_SECTIONS;
 
+    // One sheet of ruled paper (context/ui-paper-spacing-rules.md):
+    // title row, then the document scrolling on the same lines.
     return (
         <div style={modalOverlayStyle} className="legal-document-overlay" onMouseDown={closeModal}>
             <div
-                className="modal-card-base legal-document-card task-management-modal paper-sheet-lines"
+                className="legal-document-card ruled-paper rule-scope"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="legal-document-title"
                 onMouseDown={(e) => e.stopPropagation()}
             >
-                <div className="legal-document-header task-management-modal-header">
-                    <div className="task-management-modal-title-group">
-                        <Icon />
-                        <h3>{title}</h3>
-                    </div>
-                    <button
-                        type="button"
-                        className="icon-btn-square task-management-modal-close-btn"
-                        onClick={closeModal}
-                        aria-label={`Close ${title}`}
-                    >
-                        <Icons.Close />
-                    </button>
-                </div>
+                <h3 id="legal-document-title" className="legal-document-title">
+                    <Icon />
+                    {title}
+                </h3>
+                <button
+                    type="button"
+                    className="btn btn--secondary btn--icon btn--corner legal-document-close"
+                    onClick={closeModal}
+                    aria-label={`Close ${title}`}
+                >
+                    <Icons.Close />
+                </button>
 
-                <div className="legal-document-scroll task-management-modal-panel">
-                    <div className="legal-document-content">
-                        {sections.map((section) => (
-                            <section key={section.title} className="legal-document-section">
-                                <h4>{section.title}</h4>
-                                {section.body.map((paragraph) => (
-                                    <p key={paragraph}>{paragraph}</p>
-                                ))}
-                            </section>
-                        ))}
-                    </div>
+                <div className="legal-document-content ruled-paper">
+                    {sections.map((section) => (
+                        <section key={section.title} className="legal-document-section">
+                            <h4>{section.title}</h4>
+                            {section.body.map((paragraph) => (
+                                <p
+                                    key={paragraph}
+                                    className={paragraph.startsWith("Effective Date") ? "legal-document-meta" : undefined}
+                                >
+                                    {paragraph}
+                                </p>
+                            ))}
+                        </section>
+                    ))}
                 </div>
             </div>
         </div>

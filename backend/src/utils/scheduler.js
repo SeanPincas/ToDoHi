@@ -14,6 +14,7 @@ const { runDailyStats } = require("./dailyStats.js");
 const { cleanupExpiredTaskArchives } = require("./taskArchiveCleanup.js");
 const { computeRepeatCycleKey } = require("./resetCycle.js");
 const { archiveExpiredReviewWindowTasks } = require("./taskArchiveSync.js");
+const { cleanupExpiredGuests } = require("./guestAccounts.js");
 
 // ============================================================================
 // JOB #1: EXPIRE TASKS
@@ -116,6 +117,9 @@ async function schedulerTick() {
 
         // 4. Clean expired task archives
         await cleanupTaskArchives(now);
+
+        // 5. Delete expired guest notebooks and everything in them
+        await cleanupExpiredGuests(now);
 
     } catch (err) {
         console.error("[Scheduler] Error:", err);

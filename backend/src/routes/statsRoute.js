@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 
-const { getStats } = require("../controllers/statsController");
+const { getStats, getStatsHistory } = require("../controllers/statsController");
 const protect = require("../middleware/authMiddleware");
 
 // ------------------------------
@@ -9,5 +9,8 @@ const protect = require("../middleware/authMiddleware");
 // ------------------------------
 
 router.get("/", protect, getStats);
+
+// raw history for the dashboard charts (the client groups it into days)
+router.get("/history", protect, getStatsHistory);
 
 module.exports = router;

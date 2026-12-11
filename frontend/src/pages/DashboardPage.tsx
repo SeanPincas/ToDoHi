@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { announce, PLANS_CHANGED, TASKS_CHANGED, type TaskChangeDetail } from "../utils/linkEvents";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from "react-router-dom";
 import "./DashboardPage.css";
 
@@ -6,6 +7,11 @@ import DashboardStats from "../components/dashboard/DashboardStats";
 import TodoPreview from "../components/dashboard/TodoPreview";
 import MemoPreview from "../components/dashboard/MemoPreview";
 import DailyPlanPreview from "../components/dashboard/DailyPlanPreview";
+import DateSelector from "../components/common/dateSelector/DateSelector";
+import WeeklyCharts from "../components/dashboard/charts/WeeklyCharts";
+import { localDateKey } from "../api/dailyPlanApi";
+import DailyPlanModal from "../components/dailyPlan/DailyPlanModal";
+import PlanEditor from "../components/dailyPlan/PlanEditor";
 import strawhatIcon from "../assets/strawhat.webp";
 import UserSettingsModal from "../components/common/modals/UserSettingsModal";
 import { Icons } from "../styles/iconLibrary";
@@ -37,13 +43,43 @@ type MobileDashboardPage = {
 
 const Dashboard: React.FC = () => {
     const { openModal } = useTodo();
-    const { user, logout } = useAuthContext();
+    const { user, logout, refreshUser } = useAuthContext();
     const { currentQuote } = useQuote();
     const navigate = useNavigate();
 
     const [time12, setTime12] = useState("");
     const [time24, setTime24] = useState("");
     const [currentDate, setCurrentDate] = useState("");
+    // day shown in the Schedule card (YYYY-MM-DD), today by default
+    const [planDate, setPlanDate] = useState(localDateKey);
+    // Daily Planner modal, Add Plan (from the card's + button), and a counter
+    // that makes the preview fetch the day again after either changed it
+    const [isPlannerOpen, setIsPlannerOpen] = useState(false);
+    // the Daily Planner card's progress (plans ticked off / all), for its header
+    const [planProgress, setPlanProgress] = useState({ done: 0, total: 0 });
+    const onPlanProgress = useCallback((done: number, total: number) => {
+        setPlanProgress((prev) => (prev.done === done && prev.total === total ? prev : { done, total }));
+    }, []);
+    const [isAddPlanOpen, setIsAddPlanOpen] = useState(false);
+    // times picked on the card's dial (empty time), for Add Plan
+    const [pickedTimes, setPickedTimes] = useState<{ start?: string; end?: string }>({});
+    const [planRefresh, setPlanRefresh] = useState(0);
+    const bumpPlans = useCallback(() => {
+        setPlanRefresh((n) => n + 1);
+        announce(PLANS_CHANGED); // each plan has its own To-Do task
+    }, []);
+
+    // a task ticked / edited / deleted in the To-Do list changes its plan too
+    useEffect(() => {
+        // only tasks that belong to a plan
+        const reload = (event: Event) => {
+            const detail = (event as CustomEvent<TaskChangeDetail | undefined>).detail;
+            if (detail && !detail.hasPlan) return;
+            setPlanRefresh((n) => n + 1);
+        };
+        window.addEventListener(TASKS_CHANGED, reload);
+        return () => window.removeEventListener(TASKS_CHANGED, reload);
+    }, []);
     const [repeatChecked, setRepeatChecked] = useState(false);
     const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState(false);
     const [showUserSettingsModal, setShowUserSettingsModal] = useState(false);
@@ -416,6 +452,7 @@ const Dashboard: React.FC = () => {
                 }
 
                 const review = await getRepeatReviewApi();
+                await refreshUser();
 
                 if (!review.reviewRequired || review.tasks.length === 0) {
                     setRepeatChecked(true);
@@ -443,7 +480,7 @@ const Dashboard: React.FC = () => {
         };
 
         checkRepeatReview();
-    }, [user, repeatChecked, openModal]);
+    }, [user, repeatChecked, openModal, refreshUser]);
 
     useEffect(() => {
         const updateClock = () => {
@@ -549,19 +586,53 @@ const Dashboard: React.FC = () => {
         };
     }, [isMobileBookMode]);
 
+    // The greeting area is the page's top bar: the sheet's ruled lines start
+    // below it. Measure where it ends (it changes with the screen) and hand
+    // that to the sheet as --topbar-cut (Layout.css paints plain paper above).
+    useEffect(() => {
+        const page = dashboardPageRef.current;
+        const sheet = page?.closest(".notebook-sheet") as HTMLElement | null;
+        const bar = page?.querySelector(".dashboard-greeting-bar") as HTMLElement | null;
+        if (!sheet || !bar) return;
+        const container = page?.querySelector(".dashboard-container") as HTMLElement | null;
+        // lines start a small gap under the quote (the last row of the top bar)
+        const quote = (bar.querySelector(".dashboard-quote-text") as HTMLElement | null) ?? bar;
+        const update = () => {
+            const bottom = quote.getBoundingClientRect().bottom + 4;
+            const cut = bottom - sheet.getBoundingClientRect().top;
+            sheet.style.setProperty("--topbar-cut", `${Math.max(0, Math.round(cut))}px`);
+            if (container) {
+                const own = bottom - container.getBoundingClientRect().top;
+                container.style.setProperty("--topbar-cut", `${Math.max(0, Math.round(own))}px`);
+            }
+        };
+        update();
+        const observer = new ResizeObserver(update);
+        observer.observe(bar);
+        observer.observe(sheet);
+        return () => {
+            observer.disconnect();
+            sheet.style.removeProperty("--topbar-cut");
+            container?.style.removeProperty("--topbar-cut");
+        };
+    }, [isMobileBookMode]);
+
     const renderGreetingBar = () => (
         <div className="dashboard-greeting-bar">
             <div className="dashboard-greeting-top">
                 <div className="greeting-left">
-                    <h2>Welcome Back!</h2>
-                    <p className="greeting-user-row">
-                        <span>Hello, {user?.username || "User"}</span>
+                    <h2>
+                        <span>Welcome Back!</span>
                         <img
                             src={strawhatIcon}
                             alt=""
                             aria-hidden="true"
-                            className="greeting-user-icon"
+                            className="greeting-user-icon sticker sticker--tilt-right"
                         />
+                    </h2>
+                    <p className="greeting-user-row">
+                        {/* guests see a plain "Guest", never the generated account name */}
+                        <span>Hello, {user?.isGuest ? "Guest" : user?.username || "User"}</span>
                     </p>
                 </div>
 
@@ -727,18 +798,109 @@ const Dashboard: React.FC = () => {
 
                         <div className="book-spine" aria-hidden="true" />
 
+                        {/* Right page: each feature is an index card pasted on the
+                            page (styles/design-system/cards.css). */}
                         <section className="book-page right-book-page">
-                            <div className="dashboard-stats-wrapper">
-                                <DashboardStats />
-                            </div>
-
-                            <div className="bento-box right-page-planner">
-                                <div className="bento-scroll">
-                                    <DailyPlanPreview />
+                            <section className="index-card journal-section journal-section--glance" aria-labelledby="journal-glance">
+                                <h3 id="journal-glance" className="index-card-title">At a glance</h3>
+                                <div className="dashboard-stats-wrapper">
+                                    <DashboardStats />
                                 </div>
-                            </div>
+                            </section>
 
-                            {renderChartStack()}
+                            <section className="index-card journal-section journal-section--schedule" aria-labelledby="journal-schedule">
+                                <div className="index-card-head journal-schedule-head">
+                                    <h3 id="journal-schedule" className="journal-schedule-title">
+                                        <Icons.Planner className="journal-schedule-title-icon" aria-hidden="true" />
+                                        <span>Daily Planner</span>
+                                        {planProgress.total > 0 && (() => {
+                                            const pct = Math.round((planProgress.done / planProgress.total) * 100);
+                                            const counted = pct >= 80;
+                                            return (
+                                                <span
+                                                    className={`journal-schedule-progress ${counted ? "is-counted" : ""}`}
+                                                    style={{ "--progress": `${pct}%` } as React.CSSProperties}
+                                                    data-tooltip={`${planProgress.done} of ${planProgress.total} plans done${counted ? " · counts for the streak" : " · 80% counts for the streak"}`}
+                                                    aria-label={`${pct}% of the day's plans done`}
+                                                >
+                                                    <b>{pct}%</b>
+                                                </span>
+                                            );
+                                        })()}
+                                    </h3>
+                                    <DateSelector
+                                        value={planDate}
+                                        onChange={setPlanDate}
+                                        label="Daily Planner date"
+                                        className="journal-schedule-date"
+                                        showToday={false}
+                                    />
+                                    <div className="journal-schedule-actions">
+                                        {planDate !== localDateKey() && (
+                                            <button
+                                                type="button"
+                                                className="btn btn--ghost"
+                                                onClick={() => setPlanDate(localDateKey())}
+                                                data-tooltip="Back to today"
+                                            >
+                                                <span>Today</span>
+                                            </button>
+                                        )}
+                                        <button
+                                            type="button"
+                                            className="btn btn--primary btn--icon"
+                                            onClick={() => setIsPlannerOpen(true)}
+                                            aria-label="Open Daily Planner"
+                                            data-tooltip="Open Daily Planner"
+                                        >
+                                            <Icons.Notebook />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="btn btn--success btn--icon"
+                                            onClick={() => setIsAddPlanOpen(true)}
+                                            aria-label="Add plan"
+                                            data-tooltip="Add plan"
+                                        >
+                                            <Icons.Add />
+                                        </button>
+                                    </div>
+                                </div>
+                                <div className="index-card-body right-page-planner">
+                                    <DailyPlanPreview
+                                        date={planDate}
+                                        refreshKey={planRefresh}
+                                        onOpenPlanner={() => setIsPlannerOpen(true)}
+                                        onProgress={onPlanProgress}
+                                        onPickTime={(start, end) => {
+                                            setPickedTimes({ start, end });
+                                            setIsAddPlanOpen(true);
+                                        }}
+                                    />
+                                    <DailyPlanModal
+                                        open={isPlannerOpen}
+                                        date={planDate}
+                                        onDateChange={setPlanDate}
+                                        onClose={() => setIsPlannerOpen(false)}
+                                        onChanged={bumpPlans}
+                                    />
+                                    <PlanEditor
+                                        open={isAddPlanOpen}
+                                        date={planDate}
+                                        startTime={pickedTimes.start}
+                                        endTime={pickedTimes.end}
+                                        onClose={() => {
+                                            setIsAddPlanOpen(false);
+                                            setPickedTimes({});
+                                        }}
+                                        onSaved={bumpPlans}
+                                    />
+                                </div>
+                            </section>
+
+                            <section className="index-card journal-section journal-section--charts" aria-labelledby="journal-charts">
+                                <WeeklyCharts />
+                            </section>
                         </section>
                     </div>
                 ) : (

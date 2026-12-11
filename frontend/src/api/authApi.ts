@@ -37,3 +37,20 @@ export const getCurrentUserApi = async (): Promise<any> => {
     const res = await axios.get(`${BASE}/me`, authHeaders());
     return res.data;
 };
+
+export interface GuestLoginResponse {
+    token: string;
+    username: string;
+    isGuest: true;
+    guestExpiresAt: string;
+}
+
+/** Visitor's local date (YYYY-MM-DD): the guest's sample schedule lands on it. */
+const localDateKey = (d = new Date()) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+// "Try as guest": a temporary account pre-filled with today's sample data
+export const guestLoginApi = async (): Promise<GuestLoginResponse> => {
+    const res = await axios.post(`${BASE}/guest`, { today: localDateKey() });
+    return res.data;
+};

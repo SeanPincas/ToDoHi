@@ -155,6 +155,12 @@ export const getTaskArchiveApi = async (
     return res.data;
 };
 
+/** The user decided on the review: entries not repeated become "review-done". */
+export const completeRepeatReviewApi = async (archiveEntryIds: string[]) => {
+    const res = await axios.post(`${API_URL}/review/complete`, { archiveEntryIds }, authHeaders());
+    return res.data;
+};
+
 export const repeatTaskArchiveEntryApi = async (archiveEntryId: string) => {
     const res = await axios.post(
         `${API_URL}/archive/${archiveEntryId}/repeat`,

@@ -22,7 +22,8 @@
     position: absolute;
     top: var(--sidebar-top, calc(var(--book-shell-pad, 12px) + clamp(24px, 2.2vw, 36px)));
     height: var(--sidebar-height, calc(100% - ((var(--book-shell-pad, 12px) + clamp(24px, 2.2vw, 36px)) + (var(--book-shell-pad, 12px) + clamp(16px, 1.8vw, 24px)))));
-    left: calc(var(--book-shell-pad, 12px) - var(--rail-width) - var(--rail-edge-overlap));
+    /* the rail meets the page edge: inside the side leather (--book-shell-pad-x) */
+    left: calc(var(--book-shell-pad-x, var(--book-shell-pad, 12px)) - var(--rail-width) - var(--rail-edge-overlap));
     width: var(--rail-width);
 
     box-sizing: border-box;
@@ -210,8 +211,7 @@
     line-height: 1;
 }
 
-.sidebar-rail-btn.hover-stretch,
-.sidebar-rail-btn.sidebar-rail-toggle:hover {
+.sidebar-rail-btn.hover-stretch {
     width: 118px;
     transform: translateX(calc(-0.5 * (118px - 34px)));
     justify-content: flex-start;
@@ -221,13 +221,12 @@
     z-index: 3;
 }
 
-.sidebar-rail-btn:not(.hover-stretch):not(.sidebar-rail-toggle:hover) {
+.sidebar-rail-btn:not(.hover-stretch) {
     padding-left: 0;
     padding-right: 0;
 }
 
-.sidebar-rail-btn-label.visible,
-.sidebar-rail-btn.sidebar-rail-toggle:hover .sidebar-rail-btn-label {
+.sidebar-rail-btn-label.visible {
     max-width: 90px;
     opacity: 1;
 }
@@ -407,8 +406,6 @@
     background: var(--sidebar-bookmark-divider, var(--sidebar-bookmark-surface-border, var(--blue-dark)));
 }
 
-
-
 /* ============================ SECTIONS ============================ */
 
 .sidebar-section {
@@ -429,7 +426,6 @@
     opacity: 0.82;
     color: var(--sidebar-bookmark-muted-ink, var(--text-main));
 }
-
 
 /* ============================ NAV BUTTONS ============================ */
 
@@ -531,28 +527,7 @@
     overflow-y: auto;
 }
 
-.failed-task-list::-webkit-scrollbar {
-    width: 5px;
-}
-
-.failed-task-list::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.failed-task-list::-webkit-scrollbar-thumb {
-    background: rgba(120, 180, 255, 0.55);
-    border-radius: 8px;
-}
-
-.failed-task-list::-webkit-scrollbar-thumb:hover {
-    background: rgba(120, 180, 255, 0.85);
-}
-
 /* Firefox */
-.failed-task-list {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(120, 180, 255, 0.55) transparent;
-}
 
 .failed-task-item,
 .failed-task-empty {
@@ -801,8 +776,7 @@
         padding: 0;
     }
 
-    .sidebar-rail-btn.hover-stretch,
-    .sidebar-rail-btn.sidebar-rail-toggle:hover {
+    .sidebar-rail-btn.hover-stretch {
         width: 124px;
         transform: translateX(calc(-0.5 * (124px - 32px)));
     }
@@ -940,8 +914,7 @@
         display: none;
     }
 
-    .sidebar-rail-btn.hover-stretch,
-    .sidebar-rail-btn.sidebar-rail-toggle:hover {
+    .sidebar-rail-btn.hover-stretch {
         transform: translateX(calc(-0.5 * (124px - 30px)));
     }
 
@@ -953,4 +926,98 @@
         top: 10px;
         left: 10px;
     }
+}
+
+/* ========================================================================== */
+/* GOLD-THREAD STITCHED RAIL (design #7.4)                                    */
+/* Each group is a strip of the cover's own leather, sewn with gold thread.  */
+/* Icons are gold-stamped; the current page sits on a tan leather patch      */
+/* with a gold-tooled edge (same family as the logo label and buttons).      */
+/* ========================================================================== */
+
+.sidebar {
+    --rail-gold: #d8b25e;
+    --rail-gold-hi: #f6dc94;
+    --rail-thread: rgba(230, 195, 110, 0.85);
+    --rail-patch: #9a6a38;
+}
+
+.sidebar .sidebar-tab {
+    position: absolute;
+    border: 0;
+    background-color: var(--leather-cover-base, #1e4276);
+    background-image: var(--leather-texture);
+    background-size: var(--leather-texture-size);
+    background-repeat: repeat;
+    background-blend-mode: var(--leather-texture-blend);
+    box-shadow:
+        inset 1px 1px 1px rgba(255, 255, 255, 0.14),
+        inset -2px 0 4px rgba(0, 0, 0, 0.3),
+        -4px 6px 12px -4px rgba(20, 12, 4, 0.6);
+}
+
+/* the gold thread */
+.sidebar .sidebar-tab::before {
+    content: "";
+    position: absolute;
+    inset: 4px 0 4px 4px;
+    border: 1.5px dashed var(--rail-thread);
+    border-right: 0;
+    border-radius: 10px 0 0 10px;
+    pointer-events: none;
+}
+
+.sidebar .sidebar-rail-btn {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--rail-gold);
+    border-radius: 8px;
+}
+
+.sidebar .sidebar-rail-btn svg {
+    color: inherit;
+    filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6));
+}
+
+.sidebar .sidebar-rail-btn:hover {
+    background: rgba(246, 220, 148, 0.1);
+    color: var(--rail-gold-hi);
+    box-shadow: none;
+    transform: none;
+}
+
+.sidebar .sidebar-rail-btn-logout,
+.sidebar .sidebar-rail-btn-logout svg {
+    color: var(--rail-gold);
+}
+
+.sidebar .sidebar-rail-btn-logout:hover,
+.sidebar .sidebar-rail-btn-logout:hover svg {
+    color: #f2a48f;
+}
+
+/* current page: a tan leather patch with its own gold-tooled edge */
+.sidebar .sidebar-rail-btn.is-active {
+    color: #fff3d6;
+    background-color: var(--rail-patch);
+    background-image:
+        radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.22), transparent 60%),
+        var(--leather-grain, none);
+    background-size: 100% 100%, var(--leather-grain-size, auto);
+    background-blend-mode: normal, soft-light;
+    box-shadow:
+        inset 0 0 0 2.5px var(--rail-patch),
+        inset 0 0 0 4px rgba(246, 220, 148, 0.9),
+        0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+/* names show in the project tooltip (data-tooltip), not as slide-out labels */
+.sidebar .sidebar-rail-btn-label {
+    display: none;
+}
+
+.sidebar .sidebar-rail-btn:focus-visible {
+    outline: 2px solid var(--rail-gold-hi);
+    outline-offset: 2px;
 }

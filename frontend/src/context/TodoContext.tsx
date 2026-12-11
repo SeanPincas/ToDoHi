@@ -8,6 +8,7 @@
 // - MODALS (Add / Edit / View / DeleteConfirm)
 // =====================================================================================================
 
+import { announce, MEMOS_CHANGED, PLANS_CHANGED, TASKS_CHANGED } from "../utils/linkEvents";
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import type { Task } from "../api/taskApi.ts";
@@ -142,6 +143,19 @@ export const TodoProvider = ({ children }: { children: ReactNode }) => {
         fetchTasks();
     }, [authLoading, token, user?._id]);
 
+    // memos and plans can change tasks on the server: reload when they do
+    useEffect(() => {
+        if (!token) return;
+        const reload = () => { fetchTasks(); };
+        window.addEventListener(MEMOS_CHANGED, reload);
+        window.addEventListener(PLANS_CHANGED, reload);
+        return () => {
+            window.removeEventListener(MEMOS_CHANGED, reload);
+            window.removeEventListener(PLANS_CHANGED, reload);
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [token, user?._id]);
+
     // =================================================================================================
     //                                   FILTERING LOGIC
     // =================================================================================================
@@ -186,6 +200,13 @@ export const TodoProvider = ({ children }: { children: ReactNode }) => {
                 prev.map(t => (t._id === taskId ? { ...t, ...updated } : t))
             );
             await refreshUser();
+            // its memo / plan may have changed too (listeners skip what isn't theirs)
+            const before = tasks.find((t) => t._id === taskId);
+            announce(TASKS_CHANGED, {
+                taskId,
+                noteChanged: updates.description !== undefined && updates.description !== before?.description,
+                hasPlan: Boolean((updated as { linkedPlanId?: string } | undefined)?.linkedPlanId ?? (before as { linkedPlanId?: string } | undefined)?.linkedPlanId),
+            });
         } catch (error) {
             console.error("[TodoContext] Error Updating Task:", error);
         }
@@ -196,11 +217,14 @@ export const TodoProvider = ({ children }: { children: ReactNode }) => {
     // =================================================================================================
     const deleteTask = async (taskId: string) => {
         try {
+            const gone = tasks.find((t) => t._id === taskId) as { linkedPlanId?: string } | undefined;
             await apiDeleteTask(taskId);
 
             setTasks(prev => prev.filter(t => t._id !== taskId));
 
             await refreshUser();
+            // a plan's task takes its plan with it; memos are untouched
+            announce(TASKS_CHANGED, { taskId, deleted: true, hasPlan: Boolean(gone?.linkedPlanId) });
         } catch (error) {
             console.error("[TodoContext] Error deleting task:", error);
         }
@@ -236,15 +260,21 @@ export const TodoProvider = ({ children }: { children: ReactNode }) => {
 
         // Extract Full orderIds
         const orderIds = fullOrderedTasks.map(task => task._id);
-        // persist order
-        await reorderTaskPositions(orderIds);
-        // update local state
+        // show the new order straight away (no jump back to the old spot while
+        // it saves); put the old order back if saving fails
+        const previous = tasks;
         setTasks(
             fullOrderedTasks.map((task, index) => ({
                 ...task,
                 orderIndex: index,
             }))
         );
+        try {
+            await reorderTaskPositions(orderIds);
+        } catch (error) {
+            console.error("[TodoContext] Error Reordering Tasks:", error);
+            setTasks(previous);
+        }
     };
 
     // =================================================================================================

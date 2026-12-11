@@ -8,7 +8,8 @@
     --book-shell-max-lg: 980px;
     --book-shell-max-xl: 1360px;
     --book-shell-max-4k: 1840px;
-    --shell-outer-pad: clamp(var(--layout-mobile-padding), 0.9vw, 12px);
+    /* table gap around the book: shared standard (design-system/layout.css) */
+    --shell-outer-pad: var(--table-gap);
     display: flex;
     justify-content: center;
     align-items: stretch;
@@ -23,36 +24,39 @@
 }
 
 .book-shell {
-    --book-shell-pad: clamp(12px, 1.2vw, 18px);
+    /* leather frame thickness: shared standard (design-system/layout.css) */
+    --book-shell-pad: var(--book-frame-pad);
+    --book-shell-pad-x: var(--book-frame-pad-x);
+    /* corners of the paper and the page block under it (square: real pages) */
+    --notebook-sheet-radius: 0;
     --book-shell-radius: clamp(18px, 2vw, 26px);
     position: relative;
     width: min(100% - 12px, var(--book-shell-max-sm));
     height: calc(100vh - (2 * var(--shell-outer-pad)));
     max-height: calc(100vh - (2 * var(--shell-outer-pad)));
     min-height: 0;
-    padding: var(--book-shell-pad);
+    /* sides: room for the page block (top view: it shows only left/right) */
+    padding: var(--book-shell-pad) var(--book-shell-pad-x);
 
-    background-color: #2f4f71;
-    background-image:
-        url("../../assets/leather-soft.webp"),
-        linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(10, 28, 48, 0.18));
-    background-size: cover, cover;
-    background-position: center;
-    background-repeat: no-repeat;
+    /* Leather cover: real grain tile + user-chosen colour (styles/textures.css) */
+    background-color: var(--leather-cover-base);
+    background-image: var(--leather-texture);
+    background-size: var(--leather-texture-size);
+    background-repeat: repeat;
+    background-blend-mode: var(--leather-texture-blend);
 
     border-radius: var(--book-shell-radius);
     border: 1px solid rgba(23, 45, 68, 0.7);
-    box-shadow:
-        0 22px 42px var(--desk-shadow),
-        inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+    /* 3D book: board thickness, table shadow, padded leather rim (styles/bookDepth.css) */
+    box-shadow: var(--book-cast-shadow), var(--book-cover-bevel);
     box-sizing: border-box;
     overflow: visible;
 }
 
 @media (min-width: 1200px) {
     .layout-wrapper {
-        --shell-outer-pad: var(--layout-desktop-padding);
-        padding: var(--layout-desktop-padding);
+        --shell-outer-pad: var(--table-gap);
+        padding: var(--table-gap);
     }
 
     .book-shell {
@@ -97,8 +101,10 @@
     width: 100%;
     height: 100%;
     min-height: 0;
-    border-radius: clamp(18px, 2vw, 26px);
+    border-radius: var(--notebook-sheet-radius, 0);
     background-color: var(--paper-bg);
+    /* stacked page edges under the top sheet (styles/bookDepth.css) */
+    box-shadow: var(--book-page-stack), var(--book-sheet-surface);
     background-image:
         linear-gradient(180deg, var(--page-line-top-fade), var(--page-line-bottom-fade)),
         repeating-linear-gradient(
@@ -114,6 +120,100 @@
     box-sizing: border-box;
     overflow-x: visible;
     overflow-y: hidden;
+}
+
+/* Each page bows up from the binding: light across the WHOLE open sheet
+   (header included, so there is no cut edge), laid over the content so
+   cards and text curve with the paper. Two-page spread only.
+   (styles/bookDepth.css --book-page-curve; never blocks clicks) */
+@media (min-width: 768px) {
+    .notebook-sheet:has(.opened-book-spread)::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        border-radius: inherit;
+        pointer-events: none;
+        background: var(--book-page-curve);
+    }
+
+    /* The fold between the two pages, drawn on the sheet itself so it runs
+       the full height of the paper (top edge to bottom edge), not just the
+       height of the inner content. --book-fold-x is where the pages meet.
+       Layers: binding stitches, the crease, the shaded valley. */
+    .notebook-sheet:has(.opened-book-spread)::before {
+        --fold-stitch: color-mix(in srgb, #b98650 80%, #fff 20%);
+        --fold-stitch-gap: clamp(64px, 11vh, 120px);
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: var(--book-fold-x, 50%);
+        width: var(--book-gutter-width);
+        transform: translateX(-50%);
+        z-index: 3;
+        pointer-events: none;
+        background-image:
+            repeating-linear-gradient(
+                180deg,
+                transparent 0,
+                transparent calc(var(--fold-stitch-gap) / 2 - 9px),
+                var(--fold-stitch) calc(var(--fold-stitch-gap) / 2 - 9px),
+                var(--fold-stitch) calc(var(--fold-stitch-gap) / 2 + 9px),
+                transparent calc(var(--fold-stitch-gap) / 2 + 9px),
+                transparent var(--fold-stitch-gap)
+            ),
+            linear-gradient(90deg, rgba(var(--book-curve-shade), 0.22), rgba(var(--book-curve-light), 0.3)),
+            linear-gradient(
+                to right,
+                transparent,
+                color-mix(in srgb, var(--book-gutter-shade) 18%, transparent) 22%,
+                color-mix(in srgb, var(--book-gutter-shade) 55%, transparent) 38%,
+                var(--book-gutter-shade) 46%,
+                rgba(var(--book-curve-shade), 0.14) 50%,
+                var(--book-gutter-shade) 54%,
+                color-mix(in srgb, var(--book-gutter-shade) 55%, transparent) 62%,
+                color-mix(in srgb, var(--book-gutter-shade) 18%, transparent) 78%,
+                transparent
+            );
+        background-size: 3px calc(100% - 16px), 2px 100%, 100% 100%;
+        background-position: center 8px, center, center;
+        background-repeat: no-repeat;
+    }
+}
+
+/* The block of pages under the open spread, seen from straight above:
+   it shows only as thin strips at the left and right of the paper, with
+   a super-thin line for every sheet. Straight sides, so nothing protrudes
+   at the top or bottom. Sits behind the paper (.notebook-sheet). */
+.book-shell:has(.opened-book-spread)::before {
+    /* replaced by --book-page-block on the sheet (bookDepth.css), which is
+       drawn off the paper itself and so always lines up with it */
+    display: none;
+    content: "";
+    position: absolute;
+    top: var(--book-shell-pad);
+    bottom: var(--book-shell-pad);
+    left: calc(var(--book-shell-pad-x) - var(--book-page-block-w));
+    right: calc(var(--book-shell-pad-x) - var(--book-page-block-w));
+    /* same curve as the paper, so the block follows its rounded corners */
+    border-radius: var(--notebook-sheet-radius, 0);
+    pointer-events: none;
+    background-color: var(--book-page-edge-light);
+    background-image:
+        /* deeper sheets sit lower and darker: shade toward the outside */
+        linear-gradient(90deg,
+            rgba(var(--book-curve-shade), 0.3),
+            transparent var(--book-page-block-w),
+            transparent calc(100% - var(--book-page-block-w)),
+            rgba(var(--book-curve-shade), 0.3)),
+        /* a hairline for every sheet edge */
+        repeating-linear-gradient(90deg,
+            transparent 0,
+            transparent 1.5px,
+            var(--book-page-line) 1.5px,
+            var(--book-page-line) 2px);
+    box-shadow: 0 0 14px rgba(6, 14, 28, 0.38), 0 0 3px rgba(6, 14, 28, 0.3);
 }
 
 /* --------------------------- MAIN CONTENT AREA --------------------------- */
@@ -161,7 +261,7 @@
     }
 
     .book-shell {
-        --book-shell-pad: 8px;
+        --book-shell-pad: var(--book-frame-pad);
         --book-shell-radius: 14px;
         width: calc(100% + clamp(44px, 12vw, 82px));
         max-width: none;
@@ -203,7 +303,7 @@
     }
 
     .book-shell {
-        --book-shell-pad: 8px;
+        --book-shell-pad: var(--book-frame-pad);
         --book-shell-radius: 14px;
         width: calc(100% + clamp(76px, 13vw, 132px));
         max-width: none;
@@ -219,4 +319,35 @@
     .layout-content {
         padding: 0;
     }
+}
+
+/* the open book uses clean, bright paper (bookDepth.css --book-paper-clean) */
+.notebook-sheet:has(.opened-book-spread) {
+    --paper-bg: var(--book-paper-clean, #fdfbf7);
+}
+
+/* open spread: the page block shows on the left and right of the paper */
+.notebook-sheet:has(.opened-book-spread) {
+    box-shadow: var(--book-page-block), var(--book-sheet-surface);
+}
+
+/* A page with a top bar (the dashboard greeting) sets --topbar-cut: plain
+   paper above that point, ruled lines below, across the whole sheet. */
+.notebook-sheet {
+    background-image:
+        linear-gradient(to bottom, var(--paper-bg) 0, var(--paper-bg) var(--topbar-cut, 0px), transparent var(--topbar-cut, 0px)),
+        linear-gradient(180deg, var(--page-line-top-fade), var(--page-line-bottom-fade)),
+        repeating-linear-gradient(
+            to bottom,
+            transparent 0,
+            transparent calc(var(--page-line-gap) - var(--page-line-thickness)),
+            var(--page-line-color) calc(var(--page-line-gap) - var(--page-line-thickness)),
+            var(--page-line-color) var(--page-line-gap)
+        );
+}
+
+/* plain paper above --topbar-cut; the first ruled line sits a small gap
+   (--topbar-line-gap) below it, then every --page-line-gap */
+.notebook-sheet {
+    background-position: 0 0, 0 0, 0 calc(var(--topbar-cut, 0px) + var(--topbar-line-gap, 6px) - var(--page-line-gap));
 }

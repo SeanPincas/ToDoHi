@@ -11,6 +11,33 @@ const TaskArchive = require("../models/taskArchiveModel");
 const User = require("../models/userModel");
 const { buildArchiveRecord } = require("./taskArchive");
 const { computeRepeatCycleKey, getCycleWindow } = require("./resetCycle");
+const userSyncLocks = new Map();
+
+async function upsertArchiveRecords(archiveRecords = []) {
+    if (!Array.isArray(archiveRecords) || archiveRecords.length === 0) {
+        return { upsertedCount: 0 };
+    }
+
+    const operations = archiveRecords.map((archiveRecord) => ({
+        updateOne: {
+            filter: {
+                userId: archiveRecord.userId,
+                originalTaskId: archiveRecord.originalTaskId,
+                sourceCycleKey: archiveRecord.sourceCycleKey
+            },
+            update: {
+                $setOnInsert: archiveRecord
+            },
+            upsert: true
+        }
+    }));
+
+    const result = await TaskArchive.bulkWrite(operations, { ordered: false });
+
+    return {
+        upsertedCount: result.upsertedCount ?? 0
+    };
+}
 
 function getTaskCycleEventAt(task) {
     if (!task) return null;
@@ -96,21 +123,21 @@ async function archiveExpiredReviewWindowTasks(now = new Date()) {
         });
 
         if (archiveRecords.length > 0) {
-            await TaskArchive.insertMany(archiveRecords);
+            const { upsertedCount } = await upsertArchiveRecords(archiveRecords);
 
             await Task.deleteMany({
                 userId,
                 _id: { $in: staleTasks.map((task) => task._id) }
             });
 
-            archivedCount += archiveRecords.length;
+            archivedCount += upsertedCount;
         }
     }
 
     return { archivedCount };
 }
 
-async function syncPreviousCycleTasksToArchiveForUser({
+async function runSyncPreviousCycleTasksToArchiveForUser({
     userId,
     resetHour = 0,
     userPreference = null,
@@ -147,6 +174,8 @@ async function syncPreviousCycleTasksToArchiveForUser({
         (task) => !existingIdSet.has(String(task._id))
     );
 
+    let archivedCount = 0;
+
     if (tasksToArchive.length > 0) {
         const archivedAt = new Date(cycleWindow.currentCycleStart);
         const archiveRecords = tasksToArchive.map((task) =>
@@ -159,7 +188,8 @@ async function syncPreviousCycleTasksToArchiveForUser({
             })
         );
 
-        await TaskArchive.insertMany(archiveRecords);
+        const result = await upsertArchiveRecords(archiveRecords);
+        archivedCount = result.upsertedCount;
     }
 
     await Task.deleteMany({
@@ -169,13 +199,43 @@ async function syncPreviousCycleTasksToArchiveForUser({
 
     return {
         cycleWindow,
-        archivedCount: tasksToArchive.length,
+        archivedCount,
         removedLiveCount: previousCycleTasks.length
     };
+}
+
+async function syncPreviousCycleTasksToArchiveForUser(params) {
+    const { userId } = params;
+
+    if (!userId) {
+        return runSyncPreviousCycleTasksToArchiveForUser(params);
+    }
+
+    const lockKey = String(userId);
+    const previousLock = userSyncLocks.get(lockKey) ?? Promise.resolve();
+
+    let releaseLock;
+    const nextLock = new Promise((resolve) => {
+        releaseLock = resolve;
+    });
+
+    userSyncLocks.set(lockKey, nextLock);
+
+    try {
+        await previousLock;
+        return await runSyncPreviousCycleTasksToArchiveForUser(params);
+    } finally {
+        releaseLock();
+
+        if (userSyncLocks.get(lockKey) === nextLock) {
+            userSyncLocks.delete(lockKey);
+        }
+    }
 }
 
 module.exports = {
     archiveExpiredReviewWindowTasks,
     isTaskOlderThanReviewWindow,
-    syncPreviousCycleTasksToArchiveForUser
+    syncPreviousCycleTasksToArchiveForUser,
+    upsertArchiveRecords
 };

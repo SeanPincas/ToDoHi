@@ -15,6 +15,11 @@ const dailyPlanSchema = new mongoose.Schema({
     // Array of embedded plans for that date
     dailyPlan: [planSchema],
 
+    // the Day Routine this day was filled from (null: planned by hand -> "Day Plan")
+    routineName: { type: String, default: null },
+    // plans were added / edited / removed after the routine went on
+    routineEdited: { type: Boolean, default: false },
+
     status: {
         type: String,
         enum: ["pending","completed","expired"],

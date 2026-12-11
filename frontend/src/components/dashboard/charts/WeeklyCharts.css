@@ -1,0 +1,1516 @@
+/* ============================================================================
+   WeeklyCharts.css
+   "This week" slideshow card and its five reflection charts.
+   Ink colours: done = forest, missed = oxblood, memo = violet; categories use
+   utils/categoryInk.ts. Seen from above: no offset shadows.
+   ============================================================================ */
+
+/* title | ‹ chart name › (centred) | balance column */
+.weekly-charts-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    min-height: var(--index-card-head);
+}
+
+.weekly-charts-title {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 10px;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: clamp(16px, calc(var(--index-card-head) * 0.52), 21px);
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    transform: translateY(0.12em);
+}
+
+.weekly-charts-name {
+    min-width: 150px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    transform: translateY(0.12em);
+}
+
+.weekly-charts-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.weekly-charts-next > svg {
+    transform: scaleX(-1);
+}
+
+.weekly-charts-dots {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 0 2px;
+}
+
+.weekly-charts-dot {
+    width: 9px;
+    height: 9px;
+    padding: 0;
+    border: 1.2px solid var(--leather-cover-base, #1f3557);
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+}
+
+.weekly-charts-dot.is-on {
+    background: var(--leather-cover-base, #1f3557);
+}
+
+.weekly-charts-dot:focus-visible {
+    outline: 2px solid var(--ink-pen-focus, #0b1630);
+    outline-offset: 2px;
+}
+
+.index-card-body.weekly-charts-body {
+    display: flex;
+    flex-direction: column;
+    background-image: none; /* charts draw their own guides */
+    outline: none;
+    touch-action: pan-y;
+}
+
+.weekly-charts-body:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--ink-pen-focus, #0b1630);
+}
+
+.weekly-charts-slide {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    animation: weekly-charts-in 0.22s ease-out;
+}
+
+@keyframes weekly-charts-in {
+    from { opacity: 0; transform: translateX(10px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .weekly-charts-slide { animation: none; }
+}
+
+/* ---------------------------------------------------------------------------
+   shared slide parts
+   --------------------------------------------------------------------------- */
+.chart-slide {
+    --chart-done: #3d6b38;
+    --chart-missed: #b5463a;
+    --chart-memo: #6b4f9a;
+    --chart-guide: rgba(27, 42, 74, 0.1);
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px 2px 4px;
+}
+
+.chart-summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-muted, #6f6a60);
+}
+
+.chart-summary b {
+    color: var(--text-main);
+    font-size: 16px;
+}
+
+.chart-summary-icon {
+    width: 16px;
+    height: 16px;
+    color: var(--chart-memo);
+}
+
+.chart-key {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-left: 6px;
+}
+
+.chart-key:first-child {
+    margin-left: 0;
+}
+
+.chart-key--done { background: var(--chart-done); }
+.chart-key--missed { background: var(--chart-missed); }
+
+.chart-empty {
+    margin: auto;
+    max-width: 32ch;
+    text-align: center;
+    color: var(--text-muted, #6f6a60);
+}
+
+.chart-dot {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------------------
+   vertical bars (done vs missed, memo activity)
+   --------------------------------------------------------------------------- */
+.chart-bars {
+    flex: 1;
+    min-height: 90px;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    /* faint guide lines behind the bars */
+    background-image: repeating-linear-gradient(
+        to top,
+        var(--chart-guide) 0 1px,
+        transparent 1px 25%
+    );
+    background-position: 0 calc(100% - 22px);
+    background-size: 100% calc(100% - 22px);
+    background-repeat: no-repeat;
+}
+
+.chart-bars-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    gap: 4px;
+}
+
+.chart-bars-pair {
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    border-bottom: 1.5px solid rgba(27, 42, 74, 0.35);
+}
+
+.chart-bar {
+    width: min(14px, 38%);
+    min-height: 2px;
+    border-radius: 0;
+    transition: height 0.3s ease, filter 0.15s ease;
+}
+
+.chart-bar:hover {
+    filter: brightness(1.15);
+}
+
+.chart-bar--done { background: var(--chart-done); }
+.chart-bar--missed { background: var(--chart-missed); }
+.chart-bar--memo { width: min(18px, 60%); background: var(--chart-memo); }
+
+.chart-bars-label {
+    height: 18px;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--text-muted, #6f6a60);
+}
+
+.chart-bars-day.is-today .chart-bars-label {
+    color: var(--text-main);
+    font-weight: 700;
+}
+
+.chart-bars-day.is-today .chart-bars-pair {
+    background: rgba(27, 42, 74, 0.04);
+}
+
+/* ---------------------------------------------------------------------------
+   horizontal bars (where my time goes)
+   --------------------------------------------------------------------------- */
+.chart-hbars {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    flex: 1;
+    gap: 6px;
+}
+
+.chart-hbar-row {
+    display: grid;
+    grid-template-columns: minmax(80px, 120px) minmax(0, 1fr) minmax(70px, auto);
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+}
+
+.chart-hbar-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.chart-hbar-track {
+    height: 12px;
+    background: var(--chart-guide);
+}
+
+.chart-hbar-fill {
+    display: block;
+    height: 100%;
+    opacity: 0.85;
+    transition: width 0.3s ease;
+}
+
+.chart-hbar-value {
+    text-align: right;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.chart-hbar-value small {
+    font-weight: 400;
+    color: var(--text-muted, #6f6a60);
+}
+
+/* ---------------------------------------------------------------------------
+   streak calendar
+   --------------------------------------------------------------------------- */
+.chart-streak {
+    flex-direction: row;
+    align-items: center;
+    gap: clamp(12px, 3vw, 28px);
+}
+
+.chart-streak-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 22px);
+    gap: 6px;
+    justify-content: start;
+}
+
+.chart-streak-head {
+    font-size: 11px;
+    text-align: center;
+    color: var(--text-muted, #6f6a60);
+}
+
+.chart-streak-cell {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+}
+
+.chart-streak-dot {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+}
+
+.chart-streak-dot.is-completed,
+.chart-streak-cell.is-completed .chart-streak-dot {
+    background: var(--chart-done);
+}
+
+.chart-streak-dot.is-planned,
+.chart-streak-cell.is-planned .chart-streak-dot {
+    border: 2px solid var(--chart-done);
+    background: transparent;
+}
+
+.chart-streak-dot.is-empty,
+.chart-streak-cell.is-empty .chart-streak-dot {
+    width: 8px;
+    height: 2px;
+    border-radius: 0;
+    background: rgba(27, 42, 74, 0.25);
+}
+
+.chart-streak-cell.is-today .chart-streak-dot {
+    border: 2px solid var(--chart-missed);
+    background: transparent;
+}
+
+.chart-streak-cell.is-future .chart-streak-dot {
+    width: 4px;
+    height: 4px;
+    background: rgba(27, 42, 74, 0.12);
+}
+
+.chart-streak-side {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.chart-streak-stat {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--text-muted, #6f6a60);
+}
+
+.chart-streak-stat b {
+    font-size: 28px;
+    line-height: 1;
+    color: var(--text-main);
+}
+
+.chart-streak-stat.is-best b {
+    font-size: 20px;
+}
+
+.chart-streak-flame {
+    width: 22px;
+    height: 22px;
+    align-self: center;
+    color: #d9733f;
+}
+
+.chart-legend {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 12px;
+    color: var(--text-muted, #6f6a60);
+}
+
+.chart-legend li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.chart-legend .chart-streak-dot {
+    width: 10px;
+    height: 10px;
+}
+
+.chart-legend .chart-streak-dot.is-empty {
+    width: 8px;
+    height: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+   this week vs last week
+   --------------------------------------------------------------------------- */
+.chart-compare {
+    justify-content: center;
+}
+
+.chart-compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+}
+
+.chart-compare-table th,
+.chart-compare-table td {
+    padding: 5px 6px;
+    border-bottom: 1px dashed rgba(27, 42, 74, 0.12);
+    text-align: right;
+    white-space: nowrap;
+}
+
+.chart-compare-table thead th {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-muted, #6f6a60);
+}
+
+.chart-compare-table tbody th {
+    text-align: left;
+    font-weight: 400;
+}
+
+.chart-compare-change.is-better { color: var(--chart-done); font-weight: 700; }
+.chart-compare-change.is-worse { color: var(--chart-missed); font-weight: 700; }
+.chart-compare-change.is-same { color: var(--text-muted, #6f6a60); }
+
+/* ---------------------------------------------------------------------------
+   dark mode
+   --------------------------------------------------------------------------- */
+body[data-theme="dark"] .chart-slide {
+    --chart-done: #8fc48a;
+    --chart-missed: #e08a80;
+    --chart-memo: #b9a3e3;
+    --chart-guide: rgba(255, 255, 255, 0.08);
+}
+
+body[data-theme="dark"] .weekly-charts-dot {
+    border-color: #b8c7e6;
+}
+
+body[data-theme="dark"] .weekly-charts-dot.is-on {
+    background: #b8c7e6;
+}
+
+/* narrow cards: the streak calendar stacks */
+@media (max-width: 640px) {
+    .chart-streak {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+/* memo activity: each day's bar is a stack of its memos' paper colours */
+.chart-bar--memo {
+    display: flex;
+    flex-direction: column-reverse;
+    background: transparent;
+    border: 0.5px solid rgba(60, 40, 20, 0.35);
+}
+
+.chart-bar-piece {
+    flex: 1 1 0;
+    min-height: 2px;
+}
+
+.chart-bar-piece + .chart-bar-piece {
+    border-bottom: 0.5px solid rgba(60, 40, 20, 0.3);
+}
+
+/* ==========================================================================
+   Chocolate Hills sticker on the "This week vs last" slide.
+   Floating over the table at a fixed spot (the empty space between the row
+   labels and the numbers, lower half), at a fixed size that keeps the
+   picture's own 600 x 340 shape: never squeezed or stretched.
+   ========================================================================== */
+.chart-compare {
+    position: relative;
+}
+
+.chart-compare .chart-compare-sticker.sticker--placed {
+    --sticker-w: 128px;
+    --sticker-h: 73px; /* 128 x 340 / 600 */
+    --sticker-fit: contain;
+    --sticker-tilt: -4deg;
+    --sticker-z: 3;
+    left: 26%;
+    top: auto;
+    bottom: 4px;
+    transform: rotate(var(--sticker-tilt));
+}
+
+@media (max-width: 640px) {
+    .chart-compare .chart-compare-sticker.sticker--placed {
+        --sticker-w: 96px;
+        --sticker-h: 54px;
+        left: 30%;
+    }
+}
+
+/* taller (same shape, so the width follows): 170 x 96 */
+.chart-compare .chart-compare-sticker.sticker--placed {
+    --sticker-w: 170px;
+    --sticker-h: 96px;
+    left: 24%;
+}
+
+@media (max-width: 640px) {
+    .chart-compare .chart-compare-sticker.sticker--placed {
+        --sticker-w: 124px;
+        --sticker-h: 70px;
+    }
+}
+
+/* taller again, same shape: 212 x 120 */
+.chart-compare .chart-compare-sticker.sticker--placed {
+    --sticker-w: 212px;
+    --sticker-h: 120px;
+    left: 21%;
+}
+
+@media (max-width: 640px) {
+    .chart-compare .chart-compare-sticker.sticker--placed {
+        --sticker-w: 150px;
+        --sticker-h: 85px;
+        left: 24%;
+    }
+}
+
+/* height only: back to the first width, stretched taller (fills the box) */
+.chart-compare .chart-compare-sticker.sticker--placed {
+    --sticker-w: 128px;
+    --sticker-h: 120px;
+    --sticker-fit: 100% 100%;
+    left: 26%;
+}
+
+@media (max-width: 640px) {
+    .chart-compare .chart-compare-sticker.sticker--placed {
+        --sticker-w: 96px;
+        --sticker-h: 90px;
+        left: 30%;
+    }
+}
+
+/* wider, same height: 176 x 120 */
+.chart-compare .chart-compare-sticker.sticker--placed {
+    --sticker-w: 176px;
+    left: 23%;
+}
+
+@media (max-width: 640px) {
+    .chart-compare .chart-compare-sticker.sticker--placed {
+        --sticker-w: 132px;
+        left: 26%;
+    }
+}
+
+/* ==========================================================================
+   Streak slide: GitHub-style heatmap
+     stamps (streak: gold + flame, longest: green) | heatmap (weekday rows,
+     week columns, oldest left) with week dates under it and the legend,
+     a Rock sticker floating at a fixed spot. The whole group is centred.
+   ========================================================================== */
+.chart-slide.chart-streak {
+    position: relative;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(18px, 4vw, 44px);
+}
+
+/* ---- the stamps: inked dashed circles, tilted as if stamped by hand ---- */
+.chart-streak-stamps {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.chart-streak-stamp {
+    --stamp: #c9a227;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    width: 112px;
+    height: 112px;
+    border: 2.5px dashed var(--stamp);
+    border-radius: 50%;
+    color: color-mix(in srgb, var(--stamp) 75%, #1b2a4a);
+    text-align: center;
+    transform: rotate(-6deg);
+}
+
+.chart-streak-stamp b {
+    font-family: var(--font-heading);
+    font-size: 40px;
+    line-height: 0.9;
+}
+
+.chart-streak-stamp small {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+/* the streak is gold (with the flame); the longest is green */
+.chart-streak-stamp--current {
+    --stamp: #c9a227;
+    color: #8a6d12;
+}
+
+.chart-streak-stamp--best {
+    --stamp: var(--chart-done);
+    width: 94px;
+    height: 94px;
+    color: var(--chart-done);
+    transform: rotate(5deg);
+}
+
+.chart-streak-stamp--best b {
+    font-size: 32px;
+}
+
+.chart-streak-stamp .chart-streak-flame {
+    width: 20px;
+    height: 20px;
+    margin-bottom: 1px;
+    color: #d9733f;
+}
+
+/* ---- the heatmap ---- */
+.chart-streak-map {
+    --heat-cell: 22px;
+    --heat-gap: 4px;
+    --heat-label: 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.chart-heatmap {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(7, var(--heat-cell));
+    grid-template-columns: var(--heat-label) repeat(var(--heat-weeks, 5), var(--heat-cell));
+    gap: var(--heat-gap);
+}
+
+.chart-heatmap-day {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 4px;
+    font-size: 11.5px;
+    color: var(--text-muted, #6f6a60);
+}
+
+.chart-heatmap-cell,
+.chart-heatmap-key {
+    box-sizing: border-box;
+    border-radius: 4px;
+    background: rgba(27, 42, 74, 0.08); /* no plan */
+}
+
+.chart-heatmap-cell.is-completed,
+.chart-heatmap-key.is-completed {
+    background: var(--chart-done);
+}
+
+.chart-heatmap-cell.is-planned,
+.chart-heatmap-key.is-planned {
+    background: color-mix(in srgb, var(--chart-done) 32%, transparent);
+}
+
+.chart-heatmap-cell.is-today,
+.chart-heatmap-key.is-today {
+    background: transparent;
+    border: 2px solid var(--chart-missed);
+}
+
+.chart-heatmap-cell.is-future {
+    background: transparent;
+    border: 1px dashed rgba(27, 42, 74, 0.15);
+}
+
+/* week dates under their columns */
+.chart-heatmap-weeks {
+    display: grid;
+    grid-template-columns: var(--heat-label) repeat(var(--heat-weeks, 5), var(--heat-cell));
+    column-gap: var(--heat-gap);
+    font-size: 10.5px;
+    color: var(--text-muted, #6f6a60);
+}
+
+.chart-heatmap-weeks span {
+    white-space: nowrap;
+    transform: rotate(-35deg) translate(-2px, 4px);
+    transform-origin: left top;
+}
+
+.chart-heatmap-weeks span:first-child {
+    grid-column: 2;
+}
+
+.chart-heatmap-legend {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-top: 16px;
+}
+
+.chart-heatmap-key {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+}
+
+/* ---- Rock sticker: fixed spot (bottom right), its own square shape ---- */
+.chart-streak .chart-streak-sticker.sticker--placed {
+    --sticker-w: 92px;
+    --sticker-h: 92px;
+    --sticker-fit: contain;
+    --sticker-tilt: 6deg;
+    --sticker-z: 3;
+    left: auto;
+    right: 4px;
+    top: auto;
+    bottom: 2px;
+    transform: rotate(var(--sticker-tilt));
+}
+
+@media (max-width: 640px) {
+    .chart-slide.chart-streak {
+        gap: 12px;
+    }
+
+    .chart-streak-stamps {
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .chart-streak-stamp {
+        width: 84px;
+        height: 84px;
+    }
+
+    .chart-streak-stamp b {
+        font-size: 30px;
+    }
+
+    .chart-streak-stamp--best {
+        width: 72px;
+        height: 72px;
+    }
+
+    .chart-streak .chart-streak-sticker.sticker--placed {
+        --sticker-w: 64px;
+        --sticker-h: 64px;
+    }
+}
+
+/* fit the slide's height: 7 rows of 20px + dates + legend */
+.chart-streak-map {
+    --heat-cell: 20px;
+    --heat-gap: 4px;
+}
+
+.chart-heatmap-legend {
+    margin-top: 12px;
+}
+
+/* ==========================================================================
+   Streak slide, final layout:
+     [ heatmap          ]   ( streak )      <- orange, biggest
+     [ legend ]          (longest) (rock)
+   No date labels under the heatmap: each square's tooltip shows its date.
+   ========================================================================== */
+.chart-slide.chart-streak {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    justify-content: center;
+    column-gap: clamp(20px, 5vw, 56px);
+}
+
+.chart-streak-map {
+    --heat-cell: 22px;
+    --heat-gap: 5px;
+    --heat-label: 32px;
+}
+
+.chart-heatmap-weeks {
+    display: none;
+}
+
+.chart-heatmap-legend {
+    margin-top: 10px;
+}
+
+/* the cluster: a fixed box the three circles are placed in */
+.chart-streak-cluster {
+    position: relative;
+    width: 230px;
+    height: 200px;
+}
+
+.chart-streak-cluster .chart-streak-stamp {
+    position: absolute;
+}
+
+/* streak: the biggest, orange, top right */
+.chart-streak-cluster .chart-streak-stamp--current {
+    --stamp: #d9733f;
+    top: 0;
+    right: 6px;
+    width: 128px;
+    height: 128px;
+    color: #a04a1c;
+    transform: rotate(-6deg);
+}
+
+.chart-streak-cluster .chart-streak-stamp--current b {
+    font-size: 46px;
+}
+
+/* longest: green, lower left, tucked against the streak */
+.chart-streak-cluster .chart-streak-stamp--best {
+    --stamp: var(--chart-done);
+    top: 76px;
+    left: 0;
+    width: 86px;
+    height: 86px;
+    color: var(--chart-done);
+    transform: rotate(5deg);
+}
+
+.chart-streak-cluster .chart-streak-stamp--best b {
+    font-size: 30px;
+}
+
+.chart-streak-cluster .chart-streak-stamp--best small {
+    font-size: 11px;
+}
+
+/* the Rock: lower right, under the streak, its own square shape */
+.chart-streak .chart-streak-cluster .chart-streak-sticker.sticker--placed {
+    --sticker-w: 84px;
+    --sticker-h: 84px;
+    --sticker-fit: contain;
+    --sticker-tilt: 6deg;
+    left: auto;
+    right: 22px;
+    top: auto;
+    bottom: -6px;
+}
+
+@media (max-width: 640px) {
+    .chart-slide.chart-streak {
+        column-gap: 10px;
+    }
+
+    .chart-streak-map {
+        --heat-cell: 16px;
+        --heat-gap: 3px;
+        --heat-label: 26px;
+    }
+
+    .chart-streak-cluster {
+        width: 150px;
+        height: 150px;
+    }
+
+    .chart-streak-cluster .chart-streak-stamp--current {
+        width: 92px;
+        height: 92px;
+    }
+
+    .chart-streak-cluster .chart-streak-stamp--current b {
+        font-size: 32px;
+    }
+
+    .chart-streak-cluster .chart-streak-stamp--best {
+        top: 56px;
+        width: 64px;
+        height: 64px;
+    }
+
+    .chart-streak-cluster .chart-streak-stamp--best b {
+        font-size: 22px;
+    }
+
+    .chart-streak .chart-streak-cluster .chart-streak-sticker.sticker--placed {
+        --sticker-w: 58px;
+        --sticker-h: 58px;
+        right: 12px;
+    }
+}
+
+/* streak circle a size down: 128 -> 108 */
+.chart-streak-cluster .chart-streak-stamp--current {
+    width: 108px;
+    height: 108px;
+    right: 14px;
+}
+
+.chart-streak-cluster .chart-streak-stamp--current b {
+    font-size: 38px;
+}
+
+@media (max-width: 640px) {
+    .chart-streak-cluster .chart-streak-stamp--current {
+        width: 80px;
+        height: 80px;
+    }
+
+    .chart-streak-cluster .chart-streak-stamp--current b {
+        font-size: 28px;
+    }
+}
+
+/* swapped: the streak (orange) lower left, the longest (green) top right */
+.chart-streak-cluster .chart-streak-stamp--current {
+    top: 64px;
+    right: auto;
+    left: 0;
+}
+
+.chart-streak-cluster .chart-streak-stamp--best {
+    top: 6px;
+    left: auto;
+    right: 24px;
+}
+
+@media (max-width: 640px) {
+    .chart-streak-cluster .chart-streak-stamp--current {
+        top: 50px;
+        left: 0;
+    }
+
+    .chart-streak-cluster .chart-streak-stamp--best {
+        top: 4px;
+        right: 16px;
+    }
+}
+
+/* ==========================================================================
+   Streak slide, wider: 10 weeks of heatmap on the left, the circles pushed
+   to the right and pulled together, a bigger Rock tucked against them.
+   ========================================================================== */
+.chart-slide.chart-streak {
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+    padding-inline: 4px 10px;
+}
+
+.chart-streak-map {
+    --heat-cell: 21px;
+    --heat-gap: 4px;
+    --heat-label: 30px;
+}
+
+.chart-streak-cluster {
+    width: 200px;
+    height: 196px;
+}
+
+/* streak (orange): lower left */
+.chart-streak-cluster .chart-streak-stamp--current {
+    top: 58px;
+    left: 0;
+}
+
+/* longest (green): top, overlapping the streak's shoulder a little */
+.chart-streak-cluster .chart-streak-stamp--best {
+    top: 4px;
+    left: 86px;
+    right: auto;
+}
+
+/* the Rock: bigger, under the longest, touching the streak */
+.chart-streak .chart-streak-cluster .chart-streak-sticker.sticker--placed {
+    --sticker-w: 104px;
+    --sticker-h: 104px;
+    right: -4px;
+    bottom: -8px;
+}
+
+@media (max-width: 640px) {
+    .chart-slide.chart-streak {
+        padding-inline: 0;
+    }
+
+    .chart-streak-map {
+        --heat-cell: 13px;
+        --heat-gap: 3px;
+        --heat-label: 26px;
+    }
+
+    .chart-streak-cluster {
+        width: 140px;
+        height: 150px;
+    }
+
+    .chart-streak-cluster .chart-streak-stamp--current {
+        top: 46px;
+    }
+
+    .chart-streak-cluster .chart-streak-stamp--best {
+        top: 2px;
+        left: 62px;
+    }
+
+    .chart-streak .chart-streak-cluster .chart-streak-sticker.sticker--placed {
+        --sticker-w: 72px;
+        --sticker-h: 72px;
+        right: -2px;
+        bottom: -4px;
+    }
+}
+
+/* 14 weeks now: slightly smaller cells so they fit beside the circles; a bigger Rock */
+.chart-streak-map {
+    --heat-cell: 19px;
+    --heat-gap: 4px;
+}
+
+.chart-streak .chart-streak-cluster .chart-streak-sticker.sticker--placed {
+    --sticker-w: 126px;
+    --sticker-h: 126px;
+    right: -12px;
+    bottom: -16px;
+}
+
+@media (max-width: 640px) {
+    .chart-streak-map {
+        --heat-cell: 10px;
+        --heat-gap: 2px;
+    }
+
+    .chart-streak .chart-streak-cluster .chart-streak-sticker.sticker--placed {
+        --sticker-w: 86px;
+        --sticker-h: 86px;
+        right: -8px;
+        bottom: -10px;
+    }
+}
+
+/* no big empty middle: heatmap and circles sit together, centred as a pair */
+.chart-slide.chart-streak {
+    justify-content: center;
+    column-gap: 28px;
+    padding-inline: 0;
+}
+
+@media (max-width: 640px) {
+    .chart-slide.chart-streak {
+        column-gap: 10px;
+    }
+}
+
+/* heatmap back to full size with 14 weeks: 22px cells */
+.chart-streak-map {
+    --heat-cell: 22px;
+    --heat-gap: 4px;
+}
+
+@media (max-width: 640px) {
+    .chart-streak-map {
+        --heat-cell: 10px;
+        --heat-gap: 2px;
+    }
+}
+
+/* ==========================================================================
+   Slide summaries in the header's right column, stacked (ChartAside), so the
+   chart below gets the full height. And the dots never collide with a chart:
+   the slide is clipped to its own area, the dots keep their own row.
+   ========================================================================== */
+.weekly-charts-aside {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.chart-aside {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+    font-size: 13px;
+    line-height: 1.15;
+    color: var(--text-muted, #6f6a60);
+    white-space: nowrap;
+}
+
+.chart-aside-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.chart-aside-row b {
+    font-size: 15px;
+    color: var(--text-main);
+}
+
+.chart-aside-row.is-note {
+    font-size: 12px;
+}
+
+.chart-aside .chart-key {
+    width: 10px;
+    height: 10px;
+}
+
+.weekly-charts-slide {
+    overflow: hidden;
+}
+
+.weekly-charts-dots {
+    flex: 0 0 auto;
+    position: relative;
+    z-index: 2;
+    padding: 8px 0 4px;
+    background: var(--index-card-bg, #fbf8f2);
+}
+
+/* no clipping (stickers hang over their slide on purpose): the bar charts
+   shrink to the space they have instead, and the stickers stay above the dots */
+.weekly-charts-slide {
+    overflow: visible;
+}
+
+.chart-bars {
+    min-height: 0;
+}
+
+.chart-streak .chart-streak-cluster .chart-streak-sticker.sticker--placed {
+    bottom: 0;
+}
+
+.chart-compare .chart-compare-sticker.sticker--placed {
+    bottom: 6px;
+}
+
+.chart-aside .chart-key {
+    margin-left: 0;
+}
+
+/* the summary sits in the header now: it needs the chart colours too, so its
+   squares keep working as the legend */
+.chart-aside {
+    --chart-done: #3d6b38;
+    --chart-missed: #b5463a;
+    --chart-memo: #6b4f9a;
+}
+
+.chart-aside .chart-key--done {
+    background: var(--chart-done);
+}
+
+.chart-aside .chart-key--missed {
+    background: var(--chart-missed);
+}
+
+.chart-aside .chart-summary-icon {
+    color: var(--chart-memo);
+}
+
+/* the stacked lines line up: one left-aligned block (pushed to the right of
+   the header), squares in a column, numbers right-aligned in a fixed width */
+.chart-aside {
+    align-items: flex-start;
+}
+
+.chart-aside-row {
+    line-height: 1.1;
+}
+
+.chart-aside-row > * {
+    flex: 0 0 auto;
+}
+
+.chart-aside-row b {
+    min-width: 2.2ch;
+    text-align: right;
+    transform: translateY(0.12em);
+}
+
+.chart-aside-row .chart-key,
+.chart-aside-row .chart-summary-icon {
+    align-self: center;
+}
+
+.chart-aside-row.is-note {
+    padding-left: 15px; /* under the words, past the square */
+}
+
+/* the number and its word sit on one baseline: nudge the whole line for the
+   handwriting font, and move the square / icon back so it stays centred */
+.chart-aside-row b {
+    transform: none;
+}
+
+.chart-aside-row {
+    transform: translateY(0.12em);
+}
+
+.chart-aside-row .chart-key,
+.chart-aside-row .chart-summary-icon {
+    transform: translateY(-0.12em);
+}
+
+/* ---- chart name with its dots right under it, in the header's middle ---- */
+.weekly-charts-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+
+.weekly-charts-head .weekly-charts-dots {
+    padding: 0;
+    background: none;
+    z-index: auto;
+}
+
+/* ==========================================================================
+   Bamboo sticker on the "Done vs missed" slide: standing on the baseline
+   in the gap between the first two days (450 x 600 art, kept in shape)
+   ========================================================================== */
+.chart-donemissed .chart-bars {
+    position: relative;
+    overflow: visible;
+}
+
+.chart-donemissed .chart-donemissed-sticker.sticker--placed {
+    --sticker-w: 84px;
+    --sticker-h: 112px; /* 84 x 600 / 450 */
+    --sticker-fit: contain;
+    --sticker-tilt: 3deg;
+    --sticker-z: 3;
+    left: calc((100% - 36px) / 7 + 3px);
+    top: auto;
+    bottom: 6px;
+    transform: translateX(-50%) rotate(var(--sticker-tilt));
+}
+
+@media (max-width: 640px) {
+    .chart-donemissed .chart-donemissed-sticker.sticker--placed {
+        --sticker-w: 60px;
+        --sticker-h: 80px;
+    }
+}
+
+/* taller (height only, the width stays): 84 x 150 */
+.chart-donemissed .chart-donemissed-sticker.sticker--placed {
+    --sticker-h: 150px;
+    --sticker-fit: 100% 100%;
+}
+
+@media (max-width: 640px) {
+    .chart-donemissed .chart-donemissed-sticker.sticker--placed {
+        --sticker-h: 106px;
+    }
+}
+
+/* taller again (height only): 84 x 190 */
+.chart-donemissed .chart-donemissed-sticker.sticker--placed {
+    --sticker-h: 190px;
+}
+
+@media (max-width: 640px) {
+    .chart-donemissed .chart-donemissed-sticker.sticker--placed {
+        --sticker-h: 134px;
+    }
+}
+
+/* a bit wider, taller again: 100 x 230 */
+.chart-donemissed .chart-donemissed-sticker.sticker--placed {
+    --sticker-w: 100px;
+    --sticker-h: 230px;
+}
+
+@media (max-width: 640px) {
+    .chart-donemissed .chart-donemissed-sticker.sticker--placed {
+        --sticker-w: 72px;
+        --sticker-h: 162px;
+    }
+}
+
+/* nudged lower: its foot dips below the baseline */
+.chart-donemissed .chart-donemissed-sticker.sticker--placed {
+    bottom: -14px;
+}
+
+/* the bamboo's foot hangs a little below the chart: clip it there instead of
+   letting the card scroll up and down (sideways it may still overhang) */
+.index-card-body.weekly-charts-body:has(.chart-donemissed) {
+    overflow-x: visible;
+    overflow-y: clip;
+}
+
+/* the bars stand in front of the bamboo where they meet */
+.chart-donemissed .chart-donemissed-sticker.sticker--placed {
+    --sticker-z: 0;
+}
+
+.chart-donemissed .chart-bars-day {
+    position: relative;
+    z-index: 1;
+}
+
+/* Done vs missed: the whole day column is one hover target (one tooltip with
+   both counts); the column lights up a little */
+.chart-bars-day--grouped {
+    border-radius: 6px;
+    cursor: default;
+    transition: background 0.15s;
+}
+
+.chart-bars-day--grouped:hover {
+    background: rgba(27, 42, 74, 0.06);
+}
+
+/* the streak: flame beside the number, the same size as it */
+.chart-streak-stamp .chart-streak-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-family: var(--font-heading);
+    font-size: 40px;
+    line-height: 0.9;
+}
+
+.chart-streak-stamp .chart-streak-value b {
+    font-size: 1em;
+}
+
+.chart-streak-stamp .chart-streak-value .chart-streak-flame {
+    width: 0.8em;
+    height: 0.8em;
+    margin: 0;
+}
+
+@media (max-width: 640px) {
+    .chart-streak-stamp .chart-streak-value {
+        font-size: 30px;
+    }
+}
+
+/* no sideways scrolling on the streak slide (the rock may overhang the edge) */
+.index-card-body.weekly-charts-body:has(.chart-streak) {
+    overflow-x: clip;
+}
+
+/* today: outlined in the primary (cover) colour */
+.chart-heatmap-cell.is-today,
+.chart-heatmap-key.is-today {
+    border-color: var(--btn-leather-primary, var(--leather-cover-base, #1e4276));
+}
+
+/* the longest streak: each of its days ringed in red */
+.chart-heatmap-cell.in-longest,
+.chart-heatmap-key.in-longest {
+    border: 2px solid #c0392b;
+}
+
+.chart-heatmap-key.in-longest {
+    background: var(--chart-done);
+}
+
+/* today, once it counts (80% ticked or Day: Done): filled like a completed day,
+   still outlined as today (red when it's part of the longest streak) */
+.chart-heatmap-cell.is-today.is-done {
+    background: var(--chart-done);
+}
+
+/* ==========================================================================
+   Memo activity: each day's bar is a stack of little memo papers, one per
+   memo, in that memo's own colour (a rainbow on a busy day), with the count
+   on top
+   ========================================================================== */
+.chart-memos .chart-bar--memo {
+    position: relative;
+    width: min(38px, 72%);
+    gap: 2px;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+}
+
+.chart-memos .chart-bar-piece {
+    flex: 1 1 0;
+    min-height: 6px;
+    border: 1.5px solid color-mix(in srgb, var(--memo-paper) 55%, #5a4632);
+    border-radius: 3px 3px 3px 8px; /* a lifted corner */
+    background: var(--memo-paper);
+    box-shadow: 0 1px 0 rgba(60, 40, 20, 0.18);
+}
+
+.chart-memos .chart-bar-piece + .chart-bar-piece {
+    border-bottom: 1.5px solid color-mix(in srgb, var(--memo-paper) 55%, #5a4632);
+}
+
+/* the day's count, above its stack */
+.chart-memo-count {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 3px);
+    transform: translateX(-50%);
+    font-family: var(--font-heading);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text-main, #2a2a2a);
+}
+
+.chart-memos .chart-bar:hover {
+    filter: none;
+}
+
+.chart-memos .chart-bars-day--grouped:hover .chart-bar-piece {
+    filter: brightness(1.04) saturate(1.25);
+}
+
+/* ==========================================================================
+   Rice crop sticker on the "Memo activity" slide: the bamboo's twin (same
+   size and spot: between the first two days, foot just below the baseline,
+   behind the bars)
+   ========================================================================== */
+.chart-memos .chart-bars {
+    position: relative;
+    overflow: visible;
+}
+
+.chart-memos .chart-memos-sticker.sticker--placed {
+    --sticker-w: 100px;
+    --sticker-h: 230px;
+    --sticker-fit: 100% 100%;
+    --sticker-tilt: 3deg;
+    --sticker-z: 0;
+    left: calc((100% - 36px) / 7 + 3px);
+    top: auto;
+    bottom: -14px;
+    transform: translateX(-50%) rotate(var(--sticker-tilt));
+}
+
+@media (max-width: 640px) {
+    .chart-memos .chart-memos-sticker.sticker--placed {
+        --sticker-w: 72px;
+        --sticker-h: 162px;
+    }
+}
+
+.chart-memos .chart-bars-day {
+    position: relative;
+    z-index: 1;
+}
+
+.index-card-body.weekly-charts-body:has(.chart-memos) {
+    overflow-x: visible;
+    overflow-y: clip;
+}
+
+/* rice crop: wider (width only): 130 x 230 */
+.chart-memos .chart-memos-sticker.sticker--placed {
+    --sticker-w: 130px;
+}
+
+@media (max-width: 640px) {
+    .chart-memos .chart-memos-sticker.sticker--placed {
+        --sticker-w: 94px;
+    }
+}

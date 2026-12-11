@@ -27,9 +27,10 @@ const planSchema = new mongoose.Schema({
         type: String,
         required: true
     },                          // HH : mm
+    // minutes; older and sample entries may not have it (the times are what count)
     duration: {
         type: Number,
-        required: true
+        default: 0
     },
 
     category: {
@@ -39,8 +40,7 @@ const planSchema = new mongoose.Schema({
     },
     containerColor: {
         type: String,
-        default: "#ffffff",
-        match: /^#([0-9A-F]{3}){1,2}$/i
+        default: "#ffffff"
     },
 
     // Optional auto-generated links
@@ -56,7 +56,16 @@ const planSchema = new mongoose.Schema({
         default: null
     },
 
+    // Done is manual: the user ticks a plan off. A plan whose time has passed
+    // is NOT done by itself.
+    isDone: { type: Boolean, default: false },
+    doneAt: { type: Date, default: null },
+
     createdAt: { type: Date, default: Date.now },
     updatedAt: { type: Date, default: Date.now }
 
 });
+
+// Used as the sub-document schema of DailyPlan.dailyPlan: each plan gets its
+// own _id (ticking, editing and deleting a plan all go by it).
+module.exports = planSchema;

@@ -326,28 +326,6 @@
         padding: 5px 10px;
         font-size: 0.8rem;
     }
-
-    .view-modal-card::-webkit-scrollbar,
-    .view-description-content::-webkit-scrollbar {
-        width: 6px;
-    }
-
-    .view-modal-card::-webkit-scrollbar-track,
-    .view-description-content::-webkit-scrollbar-track {
-        background: transparent;
-    }
-
-    .view-modal-card::-webkit-scrollbar-thumb,
-    .view-description-content::-webkit-scrollbar-thumb {
-        background: color-mix(in srgb, var(--paper-attach-border) 70%, #8e7a57 30%);
-        border-radius: 999px;
-    }
-
-    .view-modal-card,
-    .view-description-content {
-        scrollbar-width: thin;
-        scrollbar-color: color-mix(in srgb, var(--paper-attach-border) 70%, #8e7a57 30%) transparent;
-    }
 }
 
 @media (max-width: 380px) {

@@ -13,6 +13,7 @@ const DailyPlan = require("../models/dailyPlanModel.js");
 const { getCycleWindow } = require("./resetCycle.js");
 const { reconcileUserCompletedTaskStat } = require("./completedTaskStats.js");
 const { reconcileUserFailedTasksYesterdayStat } = require("./failedTaskYesterdayStats.js");
+const { computePlanStreaks } = require("./planStreaks.js");
 
 exports.runDailyStats = async () => {
     try {
@@ -39,15 +40,10 @@ exports.runDailyStats = async () => {
                 updatedAt: { $gte: start, $lt: end }
             });
 
-            const yesterdayDateKey = yesterdayStart.toISOString().split("T")[0];
+            // streaks from the plan history (local dates, idempotent: running
+            // this twice in a night changes nothing)
+            const { dailyStreak, longestStreak } = await computePlanStreaks(userId);
 
-            const yesterdayPlan = await DailyPlan.findOne({
-                userId,
-                date: yesterdayDateKey
-            });
-
-            let dailyStreak = user.stats.dailyStreak || 0;
-            let longestStreak = user.stats.longestStreak || 0;
             const completedTaskStats = await reconcileUserCompletedTaskStat(
                 userId,
                 resetHour,
@@ -58,13 +54,6 @@ exports.runDailyStats = async () => {
                 resetHour,
                 new Date()
             );
-
-            if (yesterdayPlan && yesterdayPlan.status === "completed") {
-                dailyStreak += 1;
-                longestStreak = Math.max(longestStreak, dailyStreak);
-            } else {
-                dailyStreak = 0;
-            }
 
             await User.findByIdAndUpdate(userId, {
                 $set: {

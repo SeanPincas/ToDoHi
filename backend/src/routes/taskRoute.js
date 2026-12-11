@@ -9,6 +9,7 @@ router.get("/archive", AuthMiddleware, TaskController.getTaskArchive);
 router.post("/archive/:id/repeat", AuthMiddleware, TaskController.repeatTaskArchiveEntry);
 router.delete("/archive/:id", AuthMiddleware, TaskController.deleteTaskArchiveEntry);
 router.get("/review", AuthMiddleware, TaskController.getRepeatReview);
+router.post("/review/complete", AuthMiddleware, TaskController.completeRepeatReview);
 
 router.put("/reorder", AuthMiddleware, TaskController.reorderTasks);
 router.patch("/:id/complete", AuthMiddleware, TaskController.markComplete);

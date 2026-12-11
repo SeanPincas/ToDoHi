@@ -4,6 +4,10 @@ import {
     PiTrash,
     PiPencilSimple,
     PiX,
+    PiFunnelSimple,
+    PiSunHorizon,
+    PiMoonStars,
+    PiCloudMoon,
 
     // ---------------- CHECK / STATUS ----------------
     PiCheckCircle,
@@ -17,7 +21,7 @@ import {
     PiArrowUp,
     PiArrowsDownUp,
     PiCaretDown,
-    PiArrowsOutCardinal,
+    PiDotsSixVerticalBold,
     PiArrowLeft,
 
     // ---------------- USER / SETTINGS ----------------
@@ -46,7 +50,7 @@ import {
 
     // ---------------- EXTRA ICONS REQUESTED ----------------
     PiHouseDuotone,
-    PiNotePencilDuotone,
+    PiNoteDuotone,
     PiLeafDuotone,
     PiHeartbeatDuotone,
     PiPlantDuotone,
@@ -77,6 +81,11 @@ export const Icons = {
     Delete: PiTrash,
     Edit: PiPencilSimple,
     Close: PiX,
+    Filter: PiFunnelSimple,
+    // parts of the day (Daily Planner dial)
+    Sunset: PiSunHorizon,
+    MoonStars: PiMoonStars,
+    CloudMoon: PiCloudMoon,
 
     // ---------------- CHECKBOX / STATUS ----------------
     Check: PiCheckCircle,
@@ -90,7 +99,7 @@ export const Icons = {
     ArrowUp: PiArrowUp,
     ArrowsDownUp: PiArrowsDownUp,
     DropdownArrow: PiCaretDown,
-    Drag: PiArrowsOutCardinal,
+    Drag: PiDotsSixVerticalBold, // the six-dot grip (rearrange, drag handles)
     ArrowLeft: PiArrowLeft,
 
     // ---------------- USER / SETTINGS ----------------
@@ -119,7 +128,7 @@ export const Icons = {
 
     // ---------------- ADDITIONAL PHOSPHOR SET ----------------
     Home: PiHouseDuotone,
-    Memo: PiNotePencilDuotone,
+    Memo: PiNoteDuotone, // a sticky memo note (not a pencil: that reads as "edit")
     TimeSearch: PiClockCountdown,
     Leaf: PiLeafDuotone,
     Heartbeat: PiHeartbeatDuotone,

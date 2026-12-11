@@ -2,7 +2,8 @@
 //                            TODO PREVIEW (DASHBOARD)
 // =================================================================================
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useHalfRowCut } from "../../hooks/useHalfRowCut";
 import "./TodoPreview.css";
 
 // dnd-kit imports
@@ -29,8 +30,7 @@ import { useTodo } from "../../context/TodoContext";
 import type { Task } from "../../api/taskApi";
 import { SortableTaskItem } from "../todo/SortableTaskItem";
 import { Icons } from "../../styles/iconLibrary";
-import DropdownMenu from "../common/dropdownMenu/DropdownMenu";
-import { SegmentedSwitch } from "../common/switch/SegmentedSwitch";
+import TodoFilterModal from "./TodoFilterModal";
 import bougainvilleaImage from "../../assets/bougainvillea.webp";
 import {
     getYesterdayTasksPreview,
@@ -51,13 +51,14 @@ import {
 
 import "../../styles/buttonStyles.css"
 
-const TODO_PREVIEW_TABS = ["all", "pending", "completed"] as const;
+const TODO_PREVIEW_TABS = ["all", "pending", "completed", "missed"] as const;
 type TodoPreviewTab = (typeof TODO_PREVIEW_TABS)[number];
 
 const TODO_PREVIEW_TAB_LABELS: Record<TodoPreviewTab, string> = {
     all: "All",
     pending: "Ongoing",
-    completed: "Completed",
+    completed: "Done",
+    missed: "Missed",
 };
 
 const YESTERDAY_FILTER_OPTIONS = [
@@ -66,13 +67,6 @@ const YESTERDAY_FILTER_OPTIONS = [
     { value: "completed", label: "Completed" },
     { value: "failed", label: "Failed" },
 ] as const;
-
-const YESTERDAY_FILTER_TRIGGER_LABELS: Record<YesterdayPreviewStatus, string> = {
-    hide: "Hide Yesterday",
-    all: "All Yesterday",
-    completed: "Completed Yest.",
-    failed: "Failed Yest.",
-};
 
 // ------------------------------ COMPONENT START ------------------------------
 const TodoPreview: React.FC = () => {
@@ -92,6 +86,7 @@ const TodoPreview: React.FC = () => {
     const [activeCategory, setActiveCategory] = useState<"all" | TaskCategory>("all");
     const [activeContainerColor, setActiveContainerColor] = useState<"all" | string>("all");
     const [activeYesterdayFilter, setActiveYesterdayFilter] = useState<YesterdayPreviewStatus>("all");
+    const [isFilterOpen, setIsFilterOpen] = useState(false);
     const [yesterdayTasks, setYesterdayTasks] = useState<YesterdayPreviewTask[]>([]);
 
     const [isRearrangeMode, setIsRearrangeMode] = useState(false);
@@ -106,6 +101,7 @@ const TodoPreview: React.FC = () => {
             case "all": return filterAll;
             case "pending": return filterPending;
             case "completed": return filterCompleted;
+            case "missed": return []; // Missed lists last active day's failed tasks only
             default: return filterPending;
         }
     };
@@ -120,7 +116,9 @@ const TodoPreview: React.FC = () => {
 
     const filteredYesterdayTasks = useMemo(() => (
         yesterdayTasks.filter((task) => {
-            const statusMatch = activeYesterdayFilter === "hide"
+            const statusMatch = activeTab === "missed"
+                ? task.status === "failed"
+                : activeYesterdayFilter === "hide"
                 ? false
                 : activeYesterdayFilter === "all"
                     ? true
@@ -131,7 +129,7 @@ const TodoPreview: React.FC = () => {
                 : resolveTaskContainerColorToHex(task.containerColor) === resolveTaskContainerColorToHex(activeContainerColor);
             return statusMatch && categoryMatch && colorMatch;
         })
-    ), [activeCategory, activeContainerColor, activeYesterdayFilter, yesterdayTasks]);
+    ), [activeCategory, activeContainerColor, activeTab, activeYesterdayFilter, yesterdayTasks]);
 
     const displayTasks = useMemo(() => {
         if (isRearrangeMode) {
@@ -168,12 +166,54 @@ const TodoPreview: React.FC = () => {
 
     const categoryOptions = [
         { value: "all", label: "All", iconKey: "List" as const },
-        ...TASK_CATEGORIES.map((cat) => ({
-            value: cat,
-            label: CATEGORY_LABELS[cat],
-            iconKey: TASK_CATEGORY_ICON_MAP[cat],
-        })),
+        ...[...TASK_CATEGORIES]
+            .sort((a, b) => (a === "others" ? 1 : b === "others" ? -1 : CATEGORY_LABELS[a].localeCompare(CATEGORY_LABELS[b])))
+            .map((cat) => ({
+                value: cat,
+                label: CATEGORY_LABELS[cat],
+                iconKey: TASK_CATEGORY_ICON_MAP[cat],
+            })),
     ];
+
+    // Preview count for the Filter modal's draft (nothing applies until Done)
+    const countForFilters = (draft: { lastDay: YesterdayPreviewStatus; category: string; color: string }) => {
+        const matches = (task: Task) =>
+            (draft.category === "all" || task.category === draft.category) &&
+            (draft.color === "all" ||
+                resolveTaskContainerColorToHex(task.containerColor) === resolveTaskContainerColorToHex(draft.color));
+        const today = getActiveList().filter(matches).length;
+        if (isDeleteMode) return today;
+        const yesterday = yesterdayTasks.filter((task) => {
+            const statusMatch = activeTab === "missed"
+                ? task.status === "failed"
+                : draft.lastDay === "hide"
+                ? false
+                : draft.lastDay === "all"
+                    ? true
+                    : task.status === draft.lastDay;
+            return statusMatch && matches(task);
+        }).length;
+        return isRearrangeMode ? today : today + yesterday;
+    };
+
+    const tabCounts: Record<TodoPreviewTab, number> = {
+        all: filterAll.length,
+        pending: filterPending.length,
+        completed: filterCompleted.length,
+        missed: yesterdayTasks.filter((task) => task.status === "failed").length,
+    };
+
+    // filters that differ from their defaults (shown on the Filters button)
+    const activeFilterCount =
+        (activeYesterdayFilter !== "all" ? 1 : 0) +
+        (activeCategory !== "all" ? 1 : 0) +
+        (activeContainerColor !== "all" ? 1 : 0);
+
+    const closeFilters = useCallback(() => setIsFilterOpen(false), []);
+
+    // scroll-list rule: the last visible task shows half when more are below
+    const todoListRef = useRef<HTMLDivElement>(null);
+    const todoListHeight = useHalfRowCut(todoListRef, displayTasks.length, ".task-item-container", true);
 
     useEffect(() => {
         const loadYesterdayTasks = async () => {
@@ -208,6 +248,10 @@ const TodoPreview: React.FC = () => {
                 : { distance: 9999 } // effectively disables drag in normal mode
         })
     );
+    const [justDropped, setJustDropped] = useState<string | null>(null);
+    const dropTimer = useRef<number | undefined>(undefined);
+    useEffect(() => () => window.clearTimeout(dropTimer.current), []);
+
     const handleDragEnd = (event: any) => {
         if (!isRearrangeMode) return;
 
@@ -219,14 +263,42 @@ const TodoPreview: React.FC = () => {
 
         const newOrder = arrayMove(todayTasks, oldIndex, newIndex);
         reorderTasks(newOrder);
+        // the dropped row glows for a moment where it landed
+        setJustDropped(String(active.id));
+        window.clearTimeout(dropTimer.current);
+        dropTimer.current = window.setTimeout(() => setJustDropped(null), 700);
     };
 
     // =====================================================================
     //                        TOGGLE COMPLETION STATUS
     // =====================================================================
+    // A tick is shown for a moment ("tick"), then the row slides out to the
+    // right ("leave"), and only then is the status saved and the row moves to
+    // its new place (pending first, done after).
+    const TICK_MS = 1000;
+    const LEAVE_MS = 450;
+    const [ticking, setTicking] = useState<Record<string, { status: Task["status"]; phase: "tick" | "leave" }>>({});
+    const tickTimers = useRef<number[]>([]);
+    useEffect(() => () => tickTimers.current.forEach((t) => window.clearTimeout(t)), []);
+
     const toggleCompletion = (task: Task) => {
-        const newStatus = task.status === "completed" ? "pending" : "completed";
-        updateTask(task._id, { status: newStatus });
+        if (ticking[task._id]) return; // already on its way
+        const newStatus: Task["status"] = task.status === "completed" ? "pending" : "completed";
+        setTicking((prev) => ({ ...prev, [task._id]: { status: newStatus, phase: "tick" } }));
+        tickTimers.current.push(
+            window.setTimeout(() => {
+                setTicking((prev) => (prev[task._id] ? { ...prev, [task._id]: { ...prev[task._id], phase: "leave" } } : prev));
+            }, TICK_MS),
+            window.setTimeout(async () => {
+                // the row stays folded away until the save lands, then shows in its new place
+                await updateTask(task._id, { status: newStatus });
+                setTicking((prev) => {
+                    const next = { ...prev };
+                    delete next[task._id];
+                    return next;
+                });
+            }, TICK_MS + LEAVE_MS)
+        );
     };
 
     // =====================================================================
@@ -268,7 +340,7 @@ const TodoPreview: React.FC = () => {
     // =====================================================================
     return (
         <div
-            className={`todo-preview-container
+            className={`todo-preview-container index-card
             ${isDeleteMode ? "delete-mode" : ""}
             ${isRearrangeMode ? "rearrange-mode" : ""}
             `}
@@ -276,32 +348,59 @@ const TodoPreview: React.FC = () => {
             {/* =============================================================== */}
             {/*                          HEADER                                 */}
             {/* =============================================================== */}
+            {/* divider tabs sticking up off the card's top edge */}
+            <div className="todo-divider-tabs" role="tablist" aria-label="Task status">
+                {TODO_PREVIEW_TABS.map((tab) => (
+                    <button
+                        type="button"
+                        key={tab}
+                        role="tab"
+                        aria-selected={activeTab === tab}
+                        className={`todo-divider-tab todo-divider-tab--${tab} ${activeTab === tab ? "is-on" : ""}`}
+                        onClick={() => setActiveTab(tab)}
+                    >
+                        {TODO_PREVIEW_TAB_LABELS[tab]}
+                        <span className="todo-divider-tab-count">{tabCounts[tab]}</span>
+                    </button>
+                ))}
+            </div>
+
             <div className="todo-preview-header">
+                <h2 className="todo-preview-title">
+                    <Icons.Todo className="todo-preview-title-icon" />
+                    <span>To-Do List</span>
+                </h2>
+
+                <div
+                    aria-hidden="true"
+                    className="todo-preview-header-flower sticker sticker--placed"
+                    style={{ backgroundImage: `url(${bougainvilleaImage})` }}
+                />
+
                 <div className="todo-mode-label-slot">
                     {isDeleteMode && <span className="mode-label delete">Delete Mode</span>}
                     {isRearrangeMode && <span className="mode-label rearrange">Rearrange Mode</span>}
                 </div>
 
-                <div className="todo-preview-title-wrap">
-                    <h2 className="todo-preview-title">
-                        <Icons.Todo className="todo-preview-title-icon" />
-                        <span>To-Do List</span>
-                    </h2>
-                </div>
-
-                <div
-                    aria-hidden="true"
-                    className="todo-preview-header-flower"
-                    style={{ backgroundImage: `url(${bougainvilleaImage})` }}
-                />
-
                 <div className="todo-preview-actions">
+                    <button
+                        type="button"
+                        className={`btn btn--secondary todo-filter-button ${activeFilterCount ? "is-active" : ""}`}
+                        onClick={() => setIsFilterOpen(true)}
+                        aria-haspopup="dialog"
+                        data-tooltip="Filter tasks"
+                    >
+                        <Icons.Filter aria-hidden="true" />
+                        <span>Filters</span>
+                        {activeFilterCount > 0 && <span className="todo-filter-button-count">{activeFilterCount}</span>}
+                    </button>
 
                     {/* REARRANGE BUTTON */}
                     <button
-                        className={`icon-btn-square ${isRearrangeMode ? "active" : ""}`}
+                        className={`btn btn--icon btn--primary ${isRearrangeMode ? "is-pressed" : ""}`}
+                        aria-pressed={isRearrangeMode}
+                        data-tooltip={isRearrangeMode ? "Cancel rearrange" : "Rearrange tasks"}
                         aria-label={isRearrangeMode ? "Cancel rearrange mode" : "Enable rearrange mode"}
-                        title={isRearrangeMode ? "Cancel rearrange mode" : "Enable rearrange mode"}
                         onClick={() => {
                             setIsRearrangeMode(prev => {
                                 const next = !prev;
@@ -322,7 +421,9 @@ const TodoPreview: React.FC = () => {
 
                     {/* DELETE BUTTON */}
                     <button
-                        className={`icon-btn-square delete ${isDeleteMode ? "active" : ""}`}
+                        className={`btn btn--icon ${isDeleteMode ? "btn--primary" : "btn--danger"}`}
+                        aria-label={isDeleteMode ? "Cancel delete mode" : "Delete tasks"}
+                        data-tooltip={isDeleteMode ? "Cancel delete" : "Delete tasks"}
                         onClick={() => {
                             setIsDeleteMode(prev => {
                                 const next = !prev;
@@ -343,91 +444,22 @@ const TodoPreview: React.FC = () => {
                 </div>
             </div>
 
-            {/* =============================================================== */}
-            {/*                           FILTER TABS                           */}
-            {/* =============================================================== */}
-            <div className="todo-tabs">
-                <SegmentedSwitch
-                    value={activeTab}
-                    options={TODO_PREVIEW_TABS.map((tab) => ({
-                        value: tab,
-                        label: TODO_PREVIEW_TAB_LABELS[tab],
-                    }))}
-                    onChange={setActiveTab}
-                    className="todo-status-switch"
-                />
-
-                <div className="todo-yesterday-menu">
-                    <DropdownMenu
-                        label=""
-                        value={YESTERDAY_FILTER_TRIGGER_LABELS[activeYesterdayFilter]}
-                        selectedValue={activeYesterdayFilter}
-                        options={[...YESTERDAY_FILTER_OPTIONS]}
-                        onChange={(value) => setActiveYesterdayFilter(value as YesterdayPreviewStatus)}
-                        maxHeight={180}
-                    />
-                </div>
-
-                <div className="todo-category-menu">
-                    <DropdownMenu
-                        label="Category"
-                        value={activeCategory === "all" ? "All Categories" : CATEGORY_LABELS[activeCategory]}
-                        selectedValue={activeCategory}
-                        options={categoryOptions}
-                        onChange={(value) => setActiveCategory(value as "all" | TaskCategory)}
-                        maxHeight={235}
-                        renderOption={(option) => {
-                            const IconComp = option.iconKey ? Icons[option.iconKey] : null;
-                            return (
-                                <span className="todo-category-option">
-                                    {IconComp && <IconComp className="todo-category-option-icon" />}
-                                    <span>{option.label}</span>
-                                </span>
-                            );
-                        }}
-                    />
-                </div>
-
-                <div className="todo-color-menu">
-                    <DropdownMenu
-                        label="Container Color"
-                        value="Container Color"
-                        selectedValue={activeContainerColor}
-                        options={[
-                            { value: "all", label: "All", swatch: "transparent" },
-                            ...colorOptions,
-                        ]}
-                        onChange={(value) => setActiveContainerColor(value)}
-                        maxHeight={260}
-                        menuClassName="todo-color-grid-menu"
-                        itemClassName="todo-color-grid-item"
-                        renderValue={(selected) => {
-                            const swatchColor = selected?.value === "all" ? "transparent" : selected?.swatch;
-                            return (
-                                <span className="todo-color-trigger-value">
-                                    <span
-                                        className={`todo-color-trigger-swatch ${selected?.value === "all" ? "all" : ""}`}
-                                        style={swatchColor ? { backgroundColor: swatchColor } : undefined}
-                                    />
-                                    <span className="todo-filter-text">{selected?.value === "all" || !selected ? "All Colors" : "Color"}</span>
-                                </span>
-                            );
-                        }}
-                        renderOption={(option, isActive) => (
-                            option.value === "all" ? (
-                                <span className={`todo-color-all-option ${isActive ? "active" : ""}`}>
-                                    All
-                                </span>
-                            ) : (
-                                <span
-                                    className={`todo-color-option-fill ${isActive ? "active" : ""}`}
-                                    style={{ backgroundColor: option.swatch }}
-                                />
-                            )
-                        )}
-                    />
-                </div>
-            </div>
+            <TodoFilterModal
+                open={isFilterOpen}
+                onClose={closeFilters}
+                lastDay={activeYesterdayFilter}
+                lastDayOptions={YESTERDAY_FILTER_OPTIONS}
+                category={activeCategory}
+                categoryOptions={categoryOptions}
+                color={activeContainerColor}
+                colorOptions={[{ value: "all", label: "All colours" }, ...colorOptions]}
+                onApply={(draft) => {
+                    setActiveYesterdayFilter(draft.lastDay);
+                    setActiveCategory(draft.category as "all" | TaskCategory);
+                    setActiveContainerColor(draft.color);
+                }}
+                countFor={countForFilters}
+            />
 
             {/* =============================================================== */}
             {/*                     TASK LIST + DRAG & DROP                     */}
@@ -446,7 +478,11 @@ const TodoPreview: React.FC = () => {
                         items={displayTasks.map((t) => t._id)}
                         strategy={verticalListSortingStrategy}
                     >
-                        <div className="todo-list">
+                        <div
+                            ref={todoListRef}
+                            className="todo-list"
+                            style={todoListHeight ? { height: todoListHeight, maxHeight: todoListHeight, flex: "0 0 auto" } : undefined}
+                        >
                             {displayTasks.map(task => {
                                 const isYesterdayTask = (task as YesterdayPreviewTask).previewOrigin === "yesterday";
                                 const renderKey = isYesterdayTask
@@ -456,11 +492,13 @@ const TodoPreview: React.FC = () => {
                                 return (
                                 <SortableTaskItem
                                     key={renderKey}
-                                    task={task}
+                                    task={ticking[task._id] && !isYesterdayTask ? { ...task, status: ticking[task._id].status } : task}
+                                    phase={isYesterdayTask ? null : ticking[task._id]?.phase ?? null}
+                                    justDropped={justDropped === task._id}
                                     isRearrangeMode={isRearrangeMode}
                                     isDeleteMode={isDeleteMode}
                                     isReadOnly={isYesterdayTask}
-                                    badgeLabel={isYesterdayTask ? "Task Yesterday" : undefined}
+                                    badgeLabel={isYesterdayTask ? "Last Active Day" : undefined}
                                     selectedToDelete={selectedToDelete}
                                     toggleDeleteSelection={toggleDeleteSelection}
                                     toggleCompletion={toggleCompletion}
@@ -475,16 +513,19 @@ const TodoPreview: React.FC = () => {
                 {/* ==================== ADD TASK ===================== */}
                 {!isDeleteMode && !isRearrangeMode && (
                     <button
-                        className="btn-primary-rect primary-btn todo-list-add-btn"
+                        type="button"
+                        className="btn btn--success btn--block todo-list-add-btn"
                         onClick={() => openModal("add")}
                     >
-                        <Icons.Add /> <span className="todo-main-action-text">Add Task</span>
+                        <Icons.Add />
+                        <span className="todo-main-action-text">Add Task</span>
                     </button>
                 )}
 
                 {isDeleteMode && (
                     <button
-                        className="btn-danger-rect primary-btn todo-list-add-btn todo-list-mode-btn"
+                        type="button"
+                        className="btn btn--danger btn--block todo-list-add-btn todo-list-mode-btn"
                         disabled={selectedToDelete.length === 0}
                         onClick={openDeleteConfirm}
                     >
@@ -495,13 +536,14 @@ const TodoPreview: React.FC = () => {
 
                 {!isDeleteMode && isRearrangeMode && (
                     <button
-                        className="btn-info-rect primary-btn todo-list-add-btn todo-list-mode-btn"
+                        type="button"
+                        className="btn btn--success btn--block todo-list-add-btn todo-list-mode-btn"
                         onClick={() => {
                             setIsRearrangeMode(false)
                         }}
                     >
                         <Icons.Check />
-                        <span className="todo-main-action-text">Confirm Arrangment</span>
+                        <span className="todo-main-action-text">Confirm order</span>
                     </button>
                 )}
             </div>

@@ -2,12 +2,18 @@ const Task = require("../models/taskModel.js");
 const User = require("../models/userModel.js");
 const { repeatTasksForUser } = require("../utils/repeatTasks.js");
 const { getTaskArchiveEntriesForUser } = require("../utils/taskArchiveQuery.js");
-const { getRepeatReviewForUser } = require("../utils/repeatReview.js");
+const { completeRepeatReviewForUser, getRepeatReviewForUser } = require("../utils/repeatReview.js");
 const {
     repeatTaskArchiveEntryForUser,
     deleteTaskArchiveEntryForUser
 } = require("../utils/taskArchiveActions.js");
 const { syncPreviousCycleTasksToArchiveForUser } = require("../utils/taskArchiveSync.js");
+const {
+    deletePlanForTask,
+    ensureTodayPlanTasks,
+    syncMemoFromTask,
+    syncPlanFromTask
+} = require("../utils/itemLinks.js");
 
 const {
     validCategories,
@@ -92,6 +98,9 @@ exports.getTasks = async (req, res) => {
             userPreference: user?.preference ?? null
         });
 
+        // today's plans made on an earlier day get their To-Do task now
+        await ensureTodayPlanTasks(req.user._id);
+
         const tasks = await Task.find({ userId: req.user._id })
             .sort({ orderIndex: 1, createdAt: -1 });
 
@@ -138,6 +147,21 @@ exports.getRepeatReview = async (req, res) => {
         });
     } catch (err) {
         res.status(500).json({ message: "Error Fetching Repeat Review", error: err.message });
+    }
+};
+
+// --------------------------- COMPLETE REPEAT REVIEW ---------------------------
+// POST /api/tasks/review/complete { archiveEntryIds }
+// After the user repeats some / all of a review, the rest are "review-done".
+exports.completeRepeatReview = async (req, res) => {
+    try {
+        const result = await completeRepeatReviewForUser({
+            userId: req.user._id,
+            archiveEntryIds: req.body?.archiveEntryIds || []
+        });
+        res.json({ message: "Review completed", ...result });
+    } catch (err) {
+        res.status(500).json({ message: "Error Completing Review", error: err.message });
     }
 };
 
@@ -206,6 +230,12 @@ exports.updateTask = async (req, res) => {
             );
         }
 
+        // linked items follow: the memo's note, and the plan this task belongs to
+        if (updated) {
+            if (description !== undefined) await syncMemoFromTask(updated);
+            await syncPlanFromTask(updated);
+        }
+
         res.json({ message: "Task Updated", task: updated });
     } catch (err) {
         res.status(500).json({ message: "Error Updating Task", error: err.message })
@@ -220,6 +250,9 @@ exports.deleteTask = async (req, res) => {
         const deleted = await Task.findOneAndDelete({ _id: id, userId: req.user._id });
 
         if (!deleted) return res.status(404).json({ message: "Task Not Deleted" })
+
+        // a plan's task: deleting it deletes the plan too (fully linked)
+        await deletePlanForTask(deleted);
 
         res.json({ message: "Task Deleted" })
     } catch (err) {
@@ -289,6 +322,9 @@ exports.markComplete = async (req, res) => {
                 { $inc: { "stats.totalTasksCompleted": 1 } }
             );
         }
+
+        // its plan is ticked too
+        await syncPlanFromTask(existing);
 
         res.json({
             message: "Task Completed",

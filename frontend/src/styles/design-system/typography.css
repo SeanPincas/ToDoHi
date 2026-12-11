@@ -1,0 +1,99 @@
+/* ==========================================================================
+   design-system/typography.css
+   Text sizes that fit the paper ruling (design-system/rule.css).
+   ==========================================================================
+
+   Measured from the Kalam font: letters reach 0.81 em above the baseline
+   and 0.25 em below it. With line-height = one rule, the browser places the
+   text so that:
+
+     .type-display  big title. Sized so its letters fill one row, keeping
+                    --rule-inset clear above and below. Titles rarely have
+                    descenders, so it is nudged down 0.14 em to sit centred.
+     .type-note     small text: subtitles, field labels, helper text,
+                    footers. About 45% of a row, centred with an even gap
+                    to the line above and the line below.
+     .type-body     text typed into fields; a touch larger than notes.
+
+   Every class has line-height: var(--rule), so text that wraps onto a
+   second line moves down exactly one row.
+   ========================================================================== */
+
+:root {
+    --font-cap-ratio: 0.81;
+    --type-display: calc((var(--rule) - 2 * var(--rule-inset)) / var(--font-cap-ratio));
+    --type-note: calc(var(--rule) * 0.5);
+    --type-body: calc(var(--rule) * 0.52);
+}
+
+/* Boxes with their own --rule (see rule.css) recompute the sizes too. */
+.rule-scope {
+    --type-display: calc((var(--rule) - 2 * var(--rule-inset)) / var(--font-cap-ratio));
+    --type-note: calc(var(--rule) * 0.5);
+    --type-body: calc(var(--rule) * 0.52);
+}
+
+.type-display,
+.type-note,
+.type-body {
+    margin: 0;
+    line-height: var(--rule);
+}
+
+.type-display {
+    position: relative;
+    top: 0.14em;
+    font-family: var(--font-heading);
+    /* Never wider than its container (a card with container-type:
+       inline-size, else the screen): about 14 characters per line.
+       Smaller text still sits inside the row. */
+    font-size: min(var(--type-display), 13.5cqi);
+    font-weight: 700;
+    color: var(--text-main);
+    white-space: nowrap;
+}
+
+.type-note {
+    font-family: var(--font-body);
+    font-size: var(--type-note);
+    font-weight: 400;
+    color: var(--text-muted);
+}
+
+.type-body {
+    font-family: var(--font-body);
+    font-size: var(--type-body);
+    color: var(--text-main);
+}
+
+/* Centred block of text, e.g. a subtitle under a title. */
+.type-center {
+    text-align: center;
+}
+
+/* Stays on one row when it fits; when the width is too narrow it wraps
+   into evenly balanced lines (no lonely last word), each one row. Use
+   instead of forced <br /> line breaks. Set --type-measure to cap the
+   line length. */
+.type-balance {
+    text-wrap: balance;
+    margin-inline: auto;
+    max-inline-size: var(--type-measure, none);
+}
+
+/* Inline link inside a note. */
+.type-link {
+    color: var(--blue-dark);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.type-link:hover {
+    color: var(--info-border);
+}
+
+.type-link:focus-visible {
+    outline: 2px solid var(--blue-dark);
+    outline-offset: 2px;
+    border-radius: 3px;
+}

@@ -208,8 +208,6 @@
     min-width: 0;
     box-sizing: border-box;
     overflow-x: hidden;
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--blue-dark) 22%, transparent 78%) transparent;
 }
 
 .repeat-modal-color-menu .dropdown-menu {
@@ -224,8 +222,6 @@
     gap: 4px;
     padding: 5px;
     overflow-x: hidden;
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--blue-dark) 22%, transparent 78%) transparent;
     justify-items: center;
 }
 
@@ -235,27 +231,6 @@
     width: 100%;
     min-width: 100%;
     max-width: 100%;
-}
-
-.repeat-modal-category-menu .dropdown-menu::-webkit-scrollbar,
-.repeat-modal-color-menu .dropdown-menu::-webkit-scrollbar {
-    width: 4px;
-}
-
-.repeat-modal-category-menu .dropdown-menu::-webkit-scrollbar-track,
-.repeat-modal-color-menu .dropdown-menu::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.repeat-modal-category-menu .dropdown-menu::-webkit-scrollbar-thumb,
-.repeat-modal-color-menu .dropdown-menu::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--blue-dark) 18%, transparent 82%);
-    border-radius: 999px;
-}
-
-.repeat-modal-category-menu .dropdown-menu::-webkit-scrollbar-thumb:hover,
-.repeat-modal-color-menu .dropdown-menu::-webkit-scrollbar-thumb:hover {
-    background: color-mix(in srgb, var(--blue-dark) 28%, transparent 72%);
 }
 
 .repeat-modal-category-menu .dropdown-item {
@@ -389,8 +364,8 @@
 }
 
 /* Hide scrollbar but keep scroll */
-.repeat-task-list::-webkit-scrollbar {
-    width: 0;
+.repeat-task-list {
+    --floating-scrollbar: none;
 }
 
 /* ---------------- TASK ITEM ---------------- */

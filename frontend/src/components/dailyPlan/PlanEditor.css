@@ -1,0 +1,361 @@
+/* ==========================================================================
+   PlanEditor.css  the Add Plan modal (built on Create Task's spiral page:
+   AddTaskModal.css .add-task-page styles the fields, swatches and buttons)
+   ========================================================================== */
+
+/* above the Daily Planner modal it can open from */
+.plan-editor-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1001;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(20, 16, 10, 0.38);
+}
+
+/* pairs side by side (Category | Date, Start | End): label row + control slot each */
+.plan-editor-page .plan-editor-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: calc(var(--rule) * 0.5);
+}
+
+/* filled from a preset: the times are the only fields left, so they stand out */
+.plan-editor-page .plan-editor-times.is-needed .plan-editor-time.is-empty {
+    border-style: dashed;
+    border-color: #b0476a;
+    background: #fff6f6;
+}
+
+.plan-editor-page input[type="time"].field-input {
+    font-variant-numeric: tabular-nums;
+}
+
+/* one-row notes: where it came from, and the length / clash line */
+.plan-editor-page .plan-editor-from,
+.plan-editor-page .plan-editor-hint {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    height: var(--rule);
+    font-size: var(--type-note, 13px);
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.plan-editor-page .plan-editor-from {
+    color: #3d6b38;
+}
+
+.plan-editor-page .plan-editor-from > span,
+.plan-editor-page .plan-editor-hint > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transform: translateY(0.12em);
+}
+
+.plan-editor-page .plan-editor-from svg,
+.plan-editor-page .plan-editor-hint svg {
+    flex: 0 0 auto;
+    width: 15px;
+    height: 15px;
+}
+
+.plan-editor-page .plan-editor-clear {
+    margin-left: auto;
+    height: auto;
+    padding: 0;
+    font-size: var(--type-note, 13px);
+}
+
+.plan-editor-page .plan-editor-hint {
+    color: var(--text-muted, #6f6a60);
+}
+
+.plan-editor-page .plan-editor-hint.is-warning {
+    color: #9a3a30;
+}
+
+.plan-editor-page input[type="date"].field-input {
+    font-variant-numeric: tabular-nums;
+}
+
+/* the time buttons sit straight in their field, like any control */
+.plan-editor-page .plan-editor-time-slot {
+    display: contents;
+}
+
+.plan-editor-page .plan-editor-time {
+    font-variant-numeric: tabular-nums;
+}
+
+.plan-editor-page .plan-editor-time.is-empty .add-task-select-value {
+    color: var(--text-muted, #6f6a60);
+}
+
+/* ==========================================================================
+   "Time already planned": a flash card over Add Plan
+   ========================================================================== */
+.plan-conflict-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1003;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(20, 16, 10, 0.3);
+}
+
+.flash-card.plan-conflict-card {
+    width: min(94vw, 500px);
+}
+
+.plan-conflict-card .flash-card-title svg {
+    color: #9a3a30;
+}
+
+.plan-conflict-intro {
+    margin: 0 0 6px;
+    font-size: 14.5px;
+}
+
+.plan-conflict-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.plan-conflict-card .flash-card-foot {
+    justify-content: flex-start;
+}
+
+/* ---- the conflict picture: green = new plan, blue = already planned, red = overlap ---- */
+.plan-conflict-card {
+    --pc-new: #3d8b2f;
+    --pc-new-fill: #dff2d0;
+    --pc-old: #2f6fb5;
+    --pc-old-fill: #dcebfb;
+    --pc-clash: #c0392b;
+}
+
+/* the "now" picture sits plainly on the page: no box, so it never reads as a choice */
+.plan-conflict-now {
+    margin: 4px 0 12px;
+}
+
+.plan-conflict-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-pen, #1b2a4a);
+}
+
+.plan-conflict-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.plan-conflict-legend i {
+    width: 16px;
+    height: 10px;
+    border-radius: 3px;
+}
+
+.plan-conflict-legend i.is-new { border: 2px solid var(--pc-new); background: var(--pc-new-fill); }
+.plan-conflict-legend i.is-old { border: 2px solid var(--pc-old); background: var(--pc-old-fill); }
+.plan-conflict-legend i.is-clash { border-inline: 2px solid var(--pc-clash); background: rgba(192, 57, 43, 0.18); }
+
+.plan-conflict-timeline {
+    display: block;
+    margin: 6px 0 4px;
+}
+
+.plan-conflict-rows {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 0;
+}
+
+.plan-conflict-row {
+    position: relative;
+    z-index: 1;
+    display: block;
+    height: 24px;
+}
+
+.plan-conflict-bar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    box-sizing: border-box;
+    min-width: 4px;
+    padding: 0 6px;
+    overflow: hidden;
+    border: 2.5px solid var(--bar-ink);
+    border-radius: 6px;
+    background: var(--bar-fill);
+    color: var(--bar-ink);
+}
+
+.plan-conflict-bar--new { --bar-ink: var(--pc-new); --bar-fill: var(--pc-new-fill); }
+.plan-conflict-bar--old { --bar-ink: var(--pc-old); --bar-fill: var(--pc-old-fill); }
+
+.plan-conflict-bar-dot {
+    flex: 0 0 auto;
+    width: 9px;
+    height: 9px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+}
+
+.plan-conflict-bar-text {
+    overflow: hidden;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: color-mix(in srgb, var(--bar-ink) 70%, #000);
+}
+
+/* time the plan gives up: a faded, dashed ghost in its own colour */
+.plan-conflict-bar.is-ghost {
+    border-style: dashed;
+    border-width: 2px;
+    opacity: 0.55;
+    background: repeating-linear-gradient(-45deg, var(--bar-fill) 0 5px, transparent 5px 9px);
+}
+
+/* the overlap: a red wash between two red lines */
+.plan-conflict-band {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: rgba(192, 57, 43, 0.12);
+    pointer-events: none;
+}
+
+.plan-conflict-cut {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 2;
+    width: 3px;
+    margin-left: -1.5px;
+    border-radius: 2px;
+    background: var(--pc-clash);
+    pointer-events: none;
+}
+
+.plan-conflict-axis {
+    position: relative;
+    display: block;
+    height: 14px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--pc-clash);
+}
+
+.plan-conflict-axis span {
+    position: absolute;
+    transform: translateX(-50%);
+    white-space: nowrap;
+}
+
+/* ---- the two choices: green card / blue card ---- */
+.plan-conflict-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.plan-conflict-choice {
+    --choice: var(--pc-old);
+    --choice-tint: #f1f7fe;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 9px 12px;
+    border: 2px dashed color-mix(in srgb, var(--choice) 55%, transparent);
+    border-radius: 10px;
+    background: var(--choice-tint);
+    color: var(--ink-pen, #1b2a4a);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, transform 0.15s;
+}
+
+.plan-conflict-choice--new {
+    --choice: var(--pc-new);
+    --choice-tint: #f3faec;
+}
+
+.plan-conflict-choice:hover:not(:disabled) {
+    border-style: solid;
+    border-color: var(--choice);
+    background: color-mix(in srgb, var(--choice) 12%, #fff);
+    transform: translateY(-1px);
+}
+
+.plan-conflict-choice:focus-visible {
+    outline: 2px solid var(--choice);
+    outline-offset: 2px;
+}
+
+.plan-conflict-choice:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.plan-conflict-choice > b {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    color: color-mix(in srgb, var(--choice) 60%, #000);
+}
+
+.plan-conflict-badge {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--choice);
+    color: #fff;
+    font-size: 12px;
+}
+
+.plan-conflict-choice small {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: color-mix(in srgb, var(--choice) 55%, #333);
+}
+
+.plan-conflict-key {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--text-muted, #6f6a60);
+}
+
+.plan-conflict-key i {
+    width: 22px;
+    height: 10px;
+    border: 2px dashed rgba(27, 42, 74, 0.45);
+    border-radius: 3px;
+    background: repeating-linear-gradient(-45deg, rgba(27, 42, 74, 0.18) 0 4px, transparent 4px 7px);
+}

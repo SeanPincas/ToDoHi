@@ -1,0 +1,41 @@
+/* ==========================================================================
+   design-system/layout.css
+   THE book frame: how much room the wooden table and the leather cover
+   take around the paper, on every page (cover, dashboard, any future
+   landing page). Height on screen goes to content, not to frame.
+   ==========================================================================
+
+     ┌──────────── screen ────────────┐
+     │  --table-gap  (wood showing)   │
+     │  ┌──────── leather book ─────┐ │
+     │  │  --book-frame-pad (top/bottom), --book-frame-pad-x (sides)
+     │  │  ┌──── content ────────┐  │ │
+     │  │  │ --book-inner-pad    │  │ │   (top/bottom breathing room
+     │  │  │   …                 │  │ │    inside the cover, if any)
+     │  │  └─────────────────────┘  │ │
+     │  └───────────────────────────┘ │
+     └────────────────────────────────┘
+
+   Rules
+     - Pages use these tokens, never their own numbers, for the table gap
+       and the leather frame. Change them here, everything follows.
+     - They are deliberately small (half of the old values): vertical space
+       is the scarcest thing on laptops, where the browser leaves 600-900px.
+     - They scale with the screen height (vh), so short screens give back
+       the most room.
+   ========================================================================== */
+
+:root {
+    /* wood showing between the screen edge and the book */
+    --table-gap: clamp(6px, 1.2vh, 14px);
+
+    /* thickness of the leather frame around the paper (top and bottom) */
+    --book-frame-pad: clamp(6px, 1vh, 10px);
+
+    /* the leather at the left and right sides: an open book shows more of
+       its cover at the sides, and width is rarely the scarce dimension */
+    --book-frame-pad-x: clamp(10px, 1.8vw, 28px);
+
+    /* breathing room at the top and bottom inside the cover */
+    --book-inner-pad: clamp(4px, 1vh, 10px);
+}

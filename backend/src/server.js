@@ -16,6 +16,7 @@ const memoRoutes = require("./routes/memoRoute.js");
 const dailyPlanRoutes = require("./routes/dailyPlanRoute.js");
 const quoteRoutes = require("./routes/quoteRoute.js");
 const statsRoutes = require("./routes/statsRoute.js");
+const taskPresetRoutes = require("./routes/taskPresetRoute.js");
 
 // Environment Setup
 dotenv.config();
@@ -39,6 +40,8 @@ app.use("/api/tasks", taskRoutes);
 app.use("/api/memoboard", memoRoutes);
 app.use("/api/daily-plans", dailyPlanRoutes);
 app.use("/api/quotes", quoteRoutes);
+app.use("/api/stats", statsRoutes);
+app.use("/api/task-presets", taskPresetRoutes);
 
 app.use("/uploads", express.static("uploads")); // Serve uploaded files
 

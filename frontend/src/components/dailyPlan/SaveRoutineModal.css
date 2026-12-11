@@ -1,0 +1,111 @@
+/* ==========================================================================
+   SaveRoutineModal.css  "Save as Day Routine" on a flash card
+   ========================================================================== */
+.save-routine-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1001; /* above the Daily Planner */
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(20, 16, 10, 0.38);
+}
+
+.flash-card.save-routine-card {
+    width: min(94vw, 420px);
+}
+
+.save-routine-intro {
+    margin: 0 0 8px;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--text-main);
+}
+
+.save-routine-card .field-control {
+    height: 40px;
+}
+
+.save-routine-hint {
+    min-height: 18px;
+    margin: 4px 0 6px;
+    font-size: 12.5px;
+    color: var(--text-muted, #6f6a60);
+}
+
+.save-routine-hint.is-update {
+    color: #8a6d12;
+}
+
+.save-routine-plans-head {
+    margin-bottom: 2px;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.save-routine-plans {
+    max-height: 168px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-y: auto;
+    border-top: 1px dashed rgba(27, 42, 74, 0.18);
+}
+
+.save-routine-plans li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 28px;
+    border-bottom: 1px dashed rgba(27, 42, 74, 0.12);
+    font-size: 14px;
+}
+
+.save-routine-plans i {
+    flex: 0 0 auto;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+}
+
+.save-routine-time {
+    flex: 0 0 auto;
+    width: 6.4em;
+    font-size: 12.5px;
+    color: var(--text-muted, #6f6a60);
+    font-variant-numeric: tabular-nums;
+}
+
+.save-routine-title {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.save-routine-card .flash-card-foot {
+    border-top: 2px solid var(--index-card-red, rgba(196, 85, 74, 0.55));
+    padding-top: 12px;
+}
+
+/* tight field block: the flash card has no ruled rows, so the label and the
+   input don't take the notebook's row slots */
+.save-routine-card .field {
+    gap: 4px;
+    margin-bottom: 10px;
+}
+
+.save-routine-card .field-label {
+    line-height: 1.3;
+    font-size: 14px;
+    margin: 0;
+}
+
+.save-routine-card .field-control {
+    margin: 0;
+}
+
+.save-routine-hint {
+    min-height: 0;
+    margin: -4px 0 10px;
+}

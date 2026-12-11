@@ -177,3 +177,152 @@
         font-size: 14px;
     }
 }
+
+/* ============================================================================
+   STAMPS + FOLDING LEDGER (dashboard layout step 2)
+   Four inked stamps show the numbers worth a glance. Clicking any stamp
+   unfolds the full ledger (the two-column table above) beneath them.
+   ============================================================================ */
+
+.stats-glance {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.stats-stamps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    padding: 8px 0 6px;
+}
+
+.stats-stamp {
+    --stamp-ink: #2f6475;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 7px 9px;
+    border: 1.5px dashed color-mix(in srgb, var(--stamp-ink) 55%, transparent);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--stamp-ink) 6%, transparent);
+    color: var(--stamp-ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+.stats-stamp:nth-child(odd) { transform: rotate(-0.6deg); }
+.stats-stamp:nth-child(even) { transform: rotate(0.5deg); }
+
+.stats-stamp:hover {
+    background: color-mix(in srgb, var(--stamp-ink) 12%, transparent);
+}
+
+.stats-stamp:focus-visible {
+    outline: 2px solid var(--stamp-ink);
+    outline-offset: 2px;
+}
+
+.stats-stamp--green { --stamp-ink: #3d6b38; }
+.stats-stamp--amber { --stamp-ink: #b06a1c; }
+.stats-stamp--violet { --stamp-ink: #6b4f9a; }
+.stats-stamp--red { --stamp-ink: #8e3229; }
+.stats-stamp--muted { --stamp-ink: #7a6f60; }
+
+.stats-stamp-visual {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+}
+
+.stats-stamp-icon {
+    width: 26px;
+    height: 26px;
+}
+
+.stats-stamp-ring {
+    width: 34px;
+    height: 34px;
+    transform: rotate(-90deg);
+}
+
+.stats-stamp-ring circle {
+    fill: none;
+    stroke-width: 4;
+}
+
+.stats-stamp-ring-track {
+    stroke: color-mix(in srgb, var(--stamp-ink) 18%, transparent);
+}
+
+.stats-stamp-ring-fill {
+    stroke: var(--stamp-ink);
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.5s ease;
+}
+
+.stats-stamp-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.1;
+}
+
+.stats-stamp-value {
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.stats-stamp-label {
+    overflow: hidden;
+    font-size: 0.74rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.85;
+}
+
+/* the ledger folds open beneath the stamps */
+.stats-ledger {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.28s ease;
+}
+
+.stats-glance.is-ledger-open .stats-ledger {
+    grid-template-rows: 1fr;
+}
+
+.stats-ledger-inner {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.stats-glance.is-ledger-open .stats-ledger-inner {
+    padding: 4px 0 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .stats-ledger,
+    .stats-stamp,
+    .stats-stamp-ring-fill {
+        transition: none;
+    }
+}
+
+/* narrow pages: 2 x 2 stamps */
+@media (max-width: 1180px) {
+    .stats-stamps {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+body[data-theme="dark"] .stats-stamp--green { --stamp-ink: #8fc48a; }
+body[data-theme="dark"] .stats-stamp--amber { --stamp-ink: #e0a560; }
+body[data-theme="dark"] .stats-stamp--violet { --stamp-ink: #b9a3e3; }
+body[data-theme="dark"] .stats-stamp--red { --stamp-ink: #e08a80; }
+body[data-theme="dark"] .stats-stamp--muted { --stamp-ink: #a9a092; }

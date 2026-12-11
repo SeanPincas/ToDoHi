@@ -25,6 +25,12 @@ interface SortableTaskProps {
     toggleCompletion: (task: Task) => void;
 
     onOpenView: () => void;
+
+    /** after a tick: "tick" shows the new state for a moment, "leave" slides
+     *  the row out to the right before it moves to its new place */
+    phase?: "tick" | "leave" | null;
+    /** just dropped in rearrange mode: a short glow where it landed */
+    justDropped?: boolean;
 }
 
 export const SortableTaskItem = ({
@@ -37,6 +43,8 @@ export const SortableTaskItem = ({
     toggleDeleteSelection,
     toggleCompletion,
     onOpenView,
+    phase = null,
+    justDropped = false,
 }: SortableTaskProps) => {
     const {
         attributes,
@@ -45,7 +53,11 @@ export const SortableTaskItem = ({
         transform,
         transition,
         isDragging,
-    } = useSortable({ id: task._id });
+    } = useSortable({
+        id: task._id,
+        // the other rows glide out of the way, and the dropped one glides home
+        transition: { duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+    });
 
     const containerStyle = getTaskItemStyle(
         transform,
@@ -64,6 +76,17 @@ export const SortableTaskItem = ({
     };
 
     const accentColor = getTaskAccentColor(task.containerColor);
+
+    // The checkbox circle takes the task colour too, except colours too pale
+    // to see on the paper (white, light shades), which keep the ink colour.
+    const isTooPale = (hex: string) => {
+        const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex);
+        if (!m) return false;
+        const full = m[1].length === 3 ? m[1].split("").map((c) => c + c).join("") : m[1];
+        const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) / 255);
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.82;
+    };
+    const checkboxColor = isTooPale(accentColor) ? undefined : accentColor;
     const CategoryIcon = Icons[getTaskCategoryIconKey(task.category)];
     const StatusIcon = Icons[getTaskStatusIconKey(task.status)];
 
@@ -92,13 +115,14 @@ export const SortableTaskItem = ({
         <div
             ref={setNodeRef}
             style={rowStyle}
-            className={`task-item-container ${isDragging ? "dragging" : ""} ${isRearrangeMode ? "rearrange-row" : ""} ${isReadOnly ? "read-only-row" : ""}`}
+            className={`task-item-container ${phase ? `is-${phase}` : ""} ${isDragging ? "dragging" : ""} ${justDropped ? "just-dropped" : ""} ${isRearrangeMode ? "rearrange-row" : ""} ${isReadOnly ? "read-only-row" : ""}`}
             onClick={handleContainerClick}
         >
             <div className="task-left-section">
                 {!isDeleteMode && !isRearrangeMode && (
                     <div
                         className={`task-checkbox ${isReadOnly ? "disabled" : ""}`}
+                        style={checkboxColor ? { color: checkboxColor } : undefined}
                         onClick={(e) => {
                             e.stopPropagation();
                             if (isReadOnly) return;
@@ -106,7 +130,7 @@ export const SortableTaskItem = ({
                         }}
                     >
                         {task.status === "completed" ? (
-                            <Icons.Check className="checkbox-icon completed" />
+                            <Icons.Check className={`checkbox-icon completed ${phase ? "is-ticked" : ""}`} />
                         ) : (
                             <Icons.Uncheck className="checkbox-icon" />
                         )}
@@ -147,7 +171,7 @@ export const SortableTaskItem = ({
                     className="task-color-line"
                     style={{ backgroundColor: accentColor }}
                     aria-hidden="true"
-                    title={`Task color: ${task.containerColor}`}
+                    data-tooltip={`Task colour: ${task.containerColor}`}
                 />
 
                 <div className="task-subinfo-right">

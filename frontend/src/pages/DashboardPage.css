@@ -31,7 +31,7 @@
             var(--page-line-color) var(--page-line-gap)
         );
     border: 1px solid var(--border-ink-strong, var(--blue-dark));
-    border-radius: var(--book-shell-radius, clamp(18px, 2vw, 26px));
+    border-radius: var(--notebook-sheet-radius, 0); /* square paper corners (Layout.css) */
     padding: var(--page-gutter);
     box-shadow: var(--shadow-paper-lift, var(--shadow-soft));
     background-repeat: no-repeat, repeat;
@@ -528,17 +528,15 @@
         0 8px 12px -10px var(--paper-attach-shadow-deep);
 }
 
+/* The fold between the pages is drawn on the whole sheet (Layout.css,
+   .notebook-sheet::before) so it runs the full height of the paper. The
+   spine column only keeps the two pages apart. */
 .book-spine {
+    position: relative;
     align-self: stretch;
     height: auto;
     min-height: 100%;
-    border-radius: 999px;
-    background: linear-gradient(
-        to right,
-        rgba(46, 66, 89, 0.2),
-        rgba(46, 66, 89, 0.06),
-        rgba(46, 66, 89, 0.2)
-    );
+    background: transparent;
 }
 
 .dashboard-greeting-bar {
@@ -729,15 +727,6 @@
     min-height: 0;
     overflow-y: auto;
     box-sizing: border-box;
-}
-
-.bento-scroll::-webkit-scrollbar {
-    width: 6px;
-}
-
-.bento-scroll::-webkit-scrollbar-thumb {
-    background: var(--blue-light);
-    border-radius: 8px;
 }
 
 .dashboard-charts {
@@ -1329,7 +1318,7 @@
 
     .dashboard-container {
         padding: var(--page-gutter);
-        border-radius: var(--book-shell-radius, 14px);
+        border-radius: var(--notebook-sheet-radius, 0);
     }
 
     .dashboard-greeting-bar {
@@ -1412,4 +1401,809 @@
     .memo-pane-scroll {
         padding: 0 7px 8px 0;
     }
+}
+
+/* ========================================================================== */
+/* RIGHT PAGE: INDEX CARDS                                                    */
+/* Each feature is an index card pasted on the page (design-system/cards.css)*/
+/* ========================================================================== */
+
+.right-book-page {
+    gap: clamp(12px, 1.6vh, 18px);
+    padding-top: 6px; /* room for the washi tape */
+}
+
+.journal-section--glance {
+    flex: 0 0 auto;
+}
+
+.journal-section--schedule {
+    flex: 1.35 1 0; /* the planner gets the larger share */
+}
+
+.journal-section--charts {
+    flex: 1 1 0;
+    min-height: 190px; /* enough for a readable chart */
+}
+
+/* inside a card, older wrappers drop their own frames */
+.index-card .right-page-chart-stack,
+.index-card .right-page-planner,
+.index-card .dashboard-stats-wrapper {
+    flex: 1 1 auto;
+    min-height: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.index-card .right-page-chart-stack {
+    overflow-y: auto;
+}
+
+.index-card .chart-card {
+    background: transparent;
+}
+
+/* ========================================================================== */
+/* LEFT PAGE: TO-DO AND MEMOS AS INDEX CARDS                                  */
+/* Header (title, tools, filters) above the red line; the list below sits on  */
+/* the card's blue lines. Old frames inside the cards are removed.            */
+/* ========================================================================== */
+
+/* room around each card for its shadow */
+.left-page-todo .todo-pane-scroll,
+.left-page-memo .memo-pane-scroll {
+    padding: 4px 6px 6px; /* just enough for the shadow edge */
+}
+
+/* To-Do: the filter row closes the header, so the red line runs under it */
+.todo-preview-container.index-card .todo-tabs {
+    padding-bottom: 8px;
+    border-bottom: 1.5px solid var(--index-card-red);
+}
+
+.todo-preview-container.index-card .todo-list-container,
+.memo-preview-card.index-card .memo-preview-list-container {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background-color: transparent;
+    background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(var(--index-card-rule) - 1px),
+        var(--index-card-blue) calc(var(--index-card-rule) - 1px),
+        var(--index-card-blue) var(--index-card-rule)
+    );
+    background-attachment: local;
+}
+
+/* Memos: the header row closes with the red line */
+.memo-preview-card.index-card .memo-preview-header {
+    padding-bottom: 8px;
+    border-bottom: 1.5px solid var(--index-card-red);
+}
+
+/* ========================================================================== */
+/* TO-DO: DIVIDER TABS ON TOP + ONE-ROW HEADER                                */
+/* All / Ongoing / Done stick up off the card's top edge like a recipe-box    */
+/* divider; the header below is one row (title, flower, Filters, actions).    */
+/* Filters open TodoFilterModal.                                              */
+/* ========================================================================== */
+
+.left-page-todo .todo-pane-scroll {
+    padding-top: 30px; /* room for the tabs above the card */
+}
+
+.todo-preview-container.index-card {
+    overflow: visible;
+}
+
+.todo-divider-tabs {
+    position: absolute;
+    z-index: 3;
+    left: 14px;
+    bottom: 100%;
+    display: flex;
+    gap: 3px;
+}
+
+/* tab colours: All follows the notebook cover (user preference),
+   Ongoing yellow, Done green, Missed red */
+.todo-divider-tab--all { --tab-ink: var(--leather-cover-base, #1f3557); }
+.todo-divider-tab--pending { --tab-ink: #d9a520; }
+.todo-divider-tab--completed { --tab-ink: #3d8a45; }
+.todo-divider-tab--missed { --tab-ink: #c4453a; }
+
+.todo-divider-tab {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    height: 27px;
+    margin-bottom: -1px;
+    padding: 0 16px;
+    border: 0.5px solid var(--index-card-edge);
+    border-bottom: 0;
+    background: color-mix(in srgb, var(--tab-ink, #c9b896) 16%, var(--index-card-bg));
+    box-shadow: inset 0 3px 0 color-mix(in srgb, var(--tab-ink, #c9b896) 70%, transparent);
+    color: var(--text-muted, #6f6a60);
+    font: inherit;
+    font-size: 14px;
+    line-height: 27px;
+    cursor: pointer;
+    clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 100%, 0 100%);
+}
+
+.todo-divider-tab:hover {
+    color: var(--text-main);
+}
+
+.todo-divider-tab.is-on {
+    position: relative;
+    z-index: 1;
+    height: 28px;
+    /* the selected tab is part of the card: same paper, coloured top strip,
+       and the card's hairline edge down both slanted sides */
+    background-color: var(--index-card-bg);
+    background-image:
+        linear-gradient(to bottom right,
+            transparent calc(50% - 0.7px),
+            var(--index-card-edge) 50%,
+            transparent calc(50% + 0.7px)),
+        linear-gradient(to top right,
+            transparent calc(50% - 0.7px),
+            var(--index-card-edge) 50%,
+            transparent calc(50% + 0.7px));
+    background-size: 7px 100%, 7px 100%;
+    background-position: left top, right top;
+    background-repeat: no-repeat;
+    box-shadow: inset 0 4px 0 var(--tab-ink, #c9b896);
+    color: var(--text-main);
+    font-weight: 700;
+}
+
+.todo-divider-tab:focus-visible {
+    outline: 2px solid var(--ink-pen-focus, #0b1630);
+    outline-offset: -2px;
+}
+
+.todo-divider-tab-count {
+    font-size: 11px;
+    font-weight: 400;
+    opacity: 0.7;
+}
+
+/* one-row header; the red line runs under it */
+.todo-preview-container.index-card .todo-preview-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--index-card-head);
+    border-bottom: 1.5px solid var(--index-card-red);
+}
+
+.todo-preview-container.index-card .todo-preview-title {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
+.todo-preview-container.index-card .todo-preview-header-flower {
+    position: static;
+    flex: 0 1 150px;
+    min-width: 60px;
+    height: 40px;
+    transform: rotate(var(--sticker-tilt, 0deg));
+    background-size: contain;
+    background-position: left center;
+}
+
+.todo-preview-container.index-card .todo-mode-label-slot {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: flex-end;
+}
+
+.todo-preview-container.index-card .todo-tabs {
+    display: none;
+}
+
+.todo-filter-button svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* the count bubble is centred like an icon, not nudged like a label */
+.todo-filter-button .todo-filter-button-count {
+    transform: none; /* a badge, not a label: no Kalam nudge */
+}
+
+.todo-filter-button-count {
+    display: grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.92);
+    color: #5a3a1a;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+
+
+/* To-Do: the task rows draw their own dividers, so the card's blue lines
+   are left off here (two sets of lines clashed). */
+.todo-preview-container.index-card .todo-list-container {
+    background-image: none;
+}
+
+/* The floating ribbon scrollbar sits over the list's right edge, so the
+   rows keep a gutter that wide and the status icons stay clear of it. */
+/* The ribbon scrollbar sits outside the task list, in the card's right
+   margin: the list runs to its container's edge (no inner right padding),
+   and the card keeps a lane on its right just wide enough for the ribbon. */
+/* the lane: gap + ribbon + gap, so the ribbon sits centred between the
+   list's edge and the card's edge */
+.todo-preview-container.index-card {
+    --todo-scroll-gap: 6px;
+    padding-right: calc(var(--scrollbar-size, 11px) + 2 * var(--todo-scroll-gap));
+}
+
+.todo-preview-container.index-card .todo-list-container {
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.todo-preview-container.index-card .todo-list {
+    --floating-scrollbar-placement: outside;
+    --floating-scrollbar-gap: var(--todo-scroll-gap);
+    margin-right: 0;
+    box-sizing: border-box;
+}
+
+/* header and Add Task keep the card's usual 12px right edge */
+.todo-preview-container.index-card .todo-preview-header,
+.todo-preview-container.index-card .todo-list-add-btn {
+    margin-right: calc(12px - var(--scrollbar-size, 11px) - 2 * var(--todo-scroll-gap));
+}
+
+
+/* Title sits optically centred in the row: Kalam's tall line box pushed the
+   words up, so the text box is trimmed to the letters. */
+.todo-preview-container.index-card .todo-preview-title {
+    line-height: 1;
+}
+
+.todo-preview-container.index-card .todo-preview-title > span {
+    display: block;
+    line-height: 1;
+    transform: translateY(0.12em);
+}
+
+.todo-preview-container.index-card .todo-preview-actions {
+    gap: 6px;
+}
+
+/* To-Do main action (Add Task / Delete selected / Confirm order): a full-
+   width leather tab, a little taller than the card's tool buttons. */
+.todo-preview-container.index-card .todo-list-add-btn {
+    height: var(--index-card-control-h, 38px);
+    min-height: 0;
+    margin: 8px 0 0;
+    font-size: 16px;
+}
+
+.todo-preview-container.index-card .todo-list-add-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+
+/* a toggle button that is switched on looks pressed into the leather */
+.todo-preview-container.index-card .btn.is-pressed,
+.memo-preview-card.index-card .btn.is-pressed {
+    filter: brightness(0.88);
+    box-shadow:
+        inset 0 0 0 1px rgba(0, 0, 0, 0.35),
+        inset 0 0 7px rgba(0, 0, 0, 0.5);
+}
+
+/* Tab labels: centred in the part of the tab below the coloured strip, with
+   the same Kalam nudge as buttons (--btn-label-nudge, ui-button-standards) */
+.todo-divider-tab {
+    --tab-strip: 3px;
+    box-sizing: border-box;
+    align-items: center;
+    line-height: 1;
+    padding-top: calc(var(--tab-strip) + 2 * var(--btn-label-nudge, 0.12em));
+}
+
+.todo-divider-tab.is-on {
+    --tab-strip: 4px;
+}
+
+.todo-divider-tab-count {
+    align-self: center;
+}
+
+/* the memo flower is centred with a translate; keep it while it tilts as a sticker */
+.memo-preview-card .memo-preview-header-flower.sticker {
+    transform: translateY(-48%) rotate(var(--sticker-tilt));
+}
+
+/* the bougainvillea sticker stretches to the right, about 2x its natural
+   width at this height (the branch reads as a longer spray) */
+.todo-preview-container.index-card .todo-preview-header-flower {
+    flex: 0 0 auto;
+    width: 128px;
+    background-size: 100% 100%;
+}
+
+/* ========================================================================== */
+/* MEMOS CARD HEADER                                                          */
+/* ========================================================================== */
+
+/* a little paper above the header row, like the To-Do card */
+.memo-preview-card.index-card .memo-preview-header {
+    min-height: var(--index-card-head);
+    padding-top: 6px;
+}
+
+.memo-preview-card.index-card .memo-preview-actions {
+    gap: 6px;
+}
+
+/* title: icon and word on one optical line (Kalam sits high) */
+.memo-preview-card.index-card .memo-preview-title > span {
+    display: block;
+    line-height: 1;
+    transform: translateY(0.12em);
+}
+
+.memo-preview-card.index-card .memo-preview-title-icon {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+}
+
+/* the A-Z / Z-A stack inside the sort button */
+.memo-preview-card.index-card .memo-preview-alpha-btn .memo-preview-sort-stack {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+    font-size: 9px;
+}
+
+.memo-preview-card.index-card .memo-preview-alpha-btn svg {
+    width: 13px;
+    height: 13px;
+}
+
+/* Task rows keep their contents pinned to both edges at every screen size:
+   checkbox + title on the left, category + status on the right. Only the
+   colour line between them grows or shrinks. (SortableTaskItem.css adds big
+   side padding on short screens, which centred the row; undone here.) */
+.todo-preview-container.index-card .task-item-container {
+    padding-left: 4px;
+    padding-right: 0;
+}
+
+.todo-preview-container.index-card .task-color-line {
+    flex: 1 1 0;
+}
+
+/* Memos header uses the To-Do layout: title on the left, sticker right after
+   it, all tools on the right ending with the green Add. */
+.memo-preview-card.index-card .memo-preview-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1.5px solid var(--index-card-red);
+}
+
+.memo-preview-card.index-card .memo-preview-title {
+    flex: 0 0 auto;
+    justify-self: auto;
+}
+
+.memo-preview-card.index-card .memo-preview-header-flower.sticker {
+    position: static;
+    flex: 0 1 128px;
+    min-width: 60px;
+    width: 128px;
+    height: 40px;
+    transform: rotate(var(--sticker-tilt));
+    background-size: contain;
+    background-position: left center;
+}
+
+.memo-preview-card.index-card .memo-preview-actions {
+    flex-wrap: nowrap;
+    margin-left: auto;
+}
+
+/* Memos header: same height as the To-Do header (no extra top/bottom
+   padding), so the small memo card keeps its room for memos */
+.memo-preview-card.index-card .memo-preview-header {
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+/* ========================================================================== */
+/* HEADER STICKERS: placed freely over the header (stickers.css,             */
+/* .sticker--placed). They take no room and may overflow the header.         */
+/* The earlier in-row sizing rules above are overridden here.                */
+/* ========================================================================== */
+.todo-preview-container.index-card .todo-preview-header,
+.memo-preview-card.index-card .memo-preview-header {
+    position: relative;
+    overflow: visible;
+}
+
+.todo-preview-container.index-card .todo-preview-header .sticker.sticker--placed {
+    --sticker-x: 170px;
+    --sticker-y: 65%;
+    --sticker-w: 170px;
+    --sticker-h: 58px;
+    --sticker-fit: 100% 100%;
+    position: absolute;
+    flex: none;
+    width: var(--sticker-w);
+    height: var(--sticker-h);
+    min-width: 0;
+    background-size: var(--sticker-fit);
+    transform: translateY(-50%) rotate(var(--sticker-tilt));
+}
+
+.memo-preview-card.index-card .memo-preview-header .sticker.sticker--placed {
+    --sticker-x: 146px; /* after the Memoboard button + "Memos" */
+    --sticker-y: 46%;
+    --sticker-w: 170px;
+    --sticker-h: 58px;
+    --sticker-fit: 100% 100%;
+    position: absolute;
+    flex: none;
+    width: var(--sticker-w);
+    height: var(--sticker-h);
+    min-width: 0;
+    background-size: var(--sticker-fit);
+    transform: translateY(-50%) rotate(var(--sticker-tilt));
+}
+
+/* the straw hat sticker sits after "Welcome Back!" */
+.greeting-left h2 {
+    gap: 6px;
+}
+
+.greeting-left h2 .greeting-user-icon {
+    width: clamp(18px, 1.4vw, 24px);
+    height: clamp(18px, 1.4vw, 24px);
+}
+
+/* the A-Z sort stack is an icon, not a label: no Kalam nudge */
+.memo-preview-card.index-card .memo-preview-alpha-btn > .memo-preview-sort-stack {
+    transform: none;
+}
+
+/* ========================================================================== */
+/* MEMO PAPERS: WASHI TAPE                                                    */
+/* Each memo is a slip of paper taped onto the card with a short strip of    */
+/* patterned washi tape in its pin colour. Seen from above: an even edge,    */
+/* a 2px shadow straight down only, and a small tilt per memo.               */
+/* ========================================================================== */
+
+.memo-preview-card.index-card .memo-preview-list.grid-layout {
+    padding-top: 10px; /* room for the tape over the top edge */
+}
+
+.memo-preview-card.index-card .memo-preview-list.list-layout {
+    padding-left: 10px; /* room for the tape over the left edge */
+}
+
+/* (selected memos in delete mode keep their red selection frame) */
+.memo-preview-card.index-card .memo-preview-item:not(.selected) {
+    border: 0.5px solid rgba(0, 0, 0, 0.1);
+    border-radius: 0;
+    box-shadow: 0 2px 0 rgba(60, 40, 20, 0.16);
+}
+
+.memo-preview-card.index-card .memo-preview-item:nth-child(3n + 1) { transform: rotate(-1.2deg); }
+.memo-preview-card.index-card .memo-preview-item:nth-child(3n + 2) { transform: rotate(0.8deg); }
+.memo-preview-card.index-card .memo-preview-item:nth-child(3n) { transform: rotate(-0.4deg); }
+
+.memo-preview-card.index-card .memo-preview-item.list-layout {
+    transform: none; /* rows stay straight in a list */
+}
+
+.memo-preview-card.index-card .memo-preview-item:hover {
+    filter: brightness(1.03);
+    box-shadow: 0 2px 0 rgba(60, 40, 20, 0.22);
+}
+
+/* the tape */
+.memo-preview-card.index-card .memo-washi {
+    --washi: #c4453a;
+    position: absolute;
+    z-index: 2;
+    width: 44px;
+    height: 14px;
+    border-radius: 0;
+    background-color: color-mix(in srgb, var(--washi) 55%, transparent);
+    background-image: repeating-linear-gradient(
+        45deg,
+        rgba(255, 255, 255, 0.35) 0 4px,
+        transparent 4px 8px
+    );
+    /* torn ends */
+    clip-path: polygon(0 8%, 4% 0, 8% 10%, 12% 0, 100% 0, 96% 92%, 92% 100%, 88% 90%, 84% 100%, 0 100%);
+    pointer-events: none;
+}
+
+.memo-preview-card.index-card .memo-preview-item.grid-layout .memo-washi {
+    top: -7px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.memo-preview-card.index-card .memo-preview-item.list-layout .memo-washi {
+    position: absolute;
+    top: 50%;
+    left: -19px;
+    width: 36px;
+    transform: translateY(-50%) rotate(-90deg);
+}
+
+/* grid memos: the title no longer needs to clear a pin dot */
+.memo-preview-card.index-card .memo-preview-item.grid-layout {
+    padding-top: 14px;
+}
+
+body[data-theme="dark"] .memo-preview-card.index-card .memo-washi {
+    background-color: color-mix(in srgb, var(--washi) 65%, transparent);
+}
+
+/* Schedule card header: title on the left, the date selector on the right */
+.journal-schedule-head {
+    /* title | date selector (centred) | buttons */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    min-height: var(--index-card-head);
+}
+
+.journal-schedule-date {
+    justify-self: center;
+}
+
+.journal-schedule-actions {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.journal-schedule-actions .btn[aria-disabled="true"] {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.journal-schedule-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    white-space: nowrap;
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: clamp(16px, calc(var(--index-card-head) * 0.52), 21px);
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text-main);
+}
+
+.journal-schedule-title > span {
+    line-height: 1;
+    transform: translateY(0.12em); /* Kalam nudge, like the other card titles */
+}
+
+.journal-schedule-title-icon {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+}
+
+/* the sort button shows just "A-Z" / "Z-A" */
+.memo-preview-card.index-card .memo-preview-alpha-btn > .memo-preview-sort-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    line-height: 1;
+}
+
+/* less paper under the last thing in the To-Do and Memos cards */
+.memo-preview-card.index-card .memo-preview-list-container {
+    padding-bottom: 2px;
+}
+
+.todo-preview-container.index-card .todo-list-container {
+    padding-bottom: 0;
+}
+
+/* The space under Add Task was flex "free space": the half-row rule makes the
+   task list a little shorter than its box, and the leftover fell to the
+   bottom of the card. The button now sits on the card's bottom edge and the
+   leftover (always less than one row) goes between the list and the button. */
+.todo-preview-container.index-card .todo-list-container {
+    display: flex;
+    flex-direction: column;
+}
+
+.todo-preview-container.index-card .todo-list-add-btn {
+    margin-top: auto;
+}
+
+.todo-preview-container.index-card .todo-list {
+    margin-bottom: 4px;
+}
+
+/* Equal space above and below Add Task: the list fills its space exactly
+   (its last row is cut wherever it ends), then 12px, the button, and the
+   card's own 12px bottom padding. */
+.todo-preview-container.index-card .todo-list {
+    margin-bottom: 12px;
+}
+
+/* ========================================================================== */
+/* ONE INSET AND ONE GAP FOR EVERY INDEX CARD ON BOTH PAGES                   */
+/* The left cards sat 6px in from the page edge while the right cards touched */
+/* it, and the gap between cards differed (left 4-7px, right 12-18px).        */
+/* ========================================================================== */
+.dashboard-page {
+    --journal-card-inset: 6px; /* page edge → card, on every side */
+    --journal-card-gap: clamp(10px, 1.4vh, 16px); /* card → card */
+}
+
+.right-book-page {
+    gap: var(--journal-card-gap);
+    padding: var(--journal-card-inset);
+}
+
+.left-page-stack {
+    gap: var(--journal-card-gap);
+}
+
+.left-page-todo .todo-pane-scroll {
+    padding: 30px var(--journal-card-inset) var(--journal-card-inset); /* 30px: room for the divider tabs; bottom: room for the shadow */
+}
+
+.left-page-memo .memo-pane-scroll {
+    padding: 0 var(--journal-card-inset) var(--journal-card-inset);
+}
+
+/* memo list box: no side padding (memos use the card's own edge), a small top */
+.memo-preview-card.index-card .memo-preview-list-container {
+    padding-top: 3px;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+/* memo grid: no right or bottom padding (the top keeps room for the tape) */
+.memo-preview-card.index-card .memo-preview-list.grid-layout {
+    padding-right: 0;
+    padding-bottom: 0;
+}
+
+/* ========================================================================== */
+/* MEMOS: more room between memo rows, and the To-Do scrollbar rule:          */
+/* the list scrolls inside the card, and its ribbon scrollbar runs in its own */
+/* lane outside the list, centred between the list and the card edge.         */
+/* ========================================================================== */
+.memo-preview-card.index-card .memo-preview-list.grid-layout {
+    row-gap: 18px; /* room for the next row's washi tape */
+}
+
+.memo-preview-card.index-card {
+    --memo-scroll-gap: 6px;
+    padding-right: calc(var(--scrollbar-size, 11px) + 2 * var(--memo-scroll-gap));
+}
+
+.memo-preview-card.index-card .memo-preview-list {
+    --floating-scrollbar-placement: outside;
+    --floating-scrollbar-gap: var(--memo-scroll-gap);
+}
+
+/* the header keeps the card's usual 12px right edge */
+.memo-preview-card.index-card .memo-preview-header {
+    margin-right: calc(12px - var(--scrollbar-size, 11px) - 2 * var(--memo-scroll-gap));
+}
+
+/* (replaced by --topbar-cut on the sheet, Layout.css; kept off) */
+.dashboard-greeting-bar::before {
+    display: none;
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: -40px;
+    bottom: -2px;
+    left: calc(-1 * var(--page-gutter, 16px) - 4px);
+    right: calc(-1 * var(--page-gutter, 16px) + 2px);
+    background-color: var(--paper-bg);
+    pointer-events: none;
+}
+
+/* the page's own ruled lines also start below the top bar (--topbar-cut is
+   measured in DashboardPage.tsx and set on the sheet, inherited here) */
+.dashboard-container {
+    background-image:
+        linear-gradient(to bottom, var(--paper-bg) 0, var(--paper-bg) var(--topbar-cut, 0px), transparent var(--topbar-cut, 0px)),
+        linear-gradient(180deg, var(--page-line-top-fade), var(--page-line-bottom-fade)),
+        repeating-linear-gradient(
+            to bottom,
+            transparent 0,
+            transparent calc(var(--page-line-gap) - var(--page-line-thickness)),
+            var(--page-line-color) calc(var(--page-line-gap) - var(--page-line-thickness)),
+            var(--page-line-color) var(--page-line-gap)
+        );
+    background-repeat: no-repeat, no-repeat, repeat;
+    background-size: 100% 100%, 100% 100%, 100% var(--page-line-gap);
+}
+
+/* plain paper above --topbar-cut; the first ruled line sits a small gap
+   (--topbar-line-gap) below it, then every --page-line-gap */
+.dashboard-container {
+    background-position: 0 0, 0 0, 0 calc(var(--topbar-cut, 0px) + var(--topbar-line-gap, 6px) - var(--page-line-gap));
+}
+
+/* left page: the To-Do card already has its 6px shadow room under it, so the
+   stack gap is that much smaller; card-to-card matches the right page */
+.left-page-stack {
+    gap: calc(var(--journal-card-gap) - var(--journal-card-inset));
+}
+
+/* ---- the Daily Planner card's progress, after its title: a small bar + % ----
+   Gold until 80% (the streak's share), then green: the day counts */
+.journal-schedule-progress {
+    --progress-ink: #b8862b;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 10px;
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--progress-ink);
+    white-space: nowrap;
+}
+
+.journal-schedule-progress.is-counted {
+    --progress-ink: var(--success-accent, #3d6b38);
+}
+
+.journal-schedule-progress-bar {
+    position: relative;
+    width: 54px;
+    height: 8px;
+    overflow: hidden;
+    border: 1.5px solid var(--progress-ink);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--progress-ink) 12%, transparent);
+}
+
+.journal-schedule-progress-bar::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--progress);
+    background: var(--progress-ink);
+    transition: width 0.3s ease;
+}
+
+.journal-schedule-progress b {
+    transform: translateY(0.1em);
 }

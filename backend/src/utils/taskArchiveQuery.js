@@ -33,8 +33,28 @@ function normalizeArchiveLimit(value) {
     return Math.min(parsed, MAX_ARCHIVE_LIMIT);
 }
 
+function dedupeArchiveEntries(entries = []) {
+    const seenOriginalTaskIds = new Set();
+
+    return entries.filter((entry) => {
+        const dedupeKey = entry.originalTaskId
+            ? String(entry.originalTaskId)
+            : String(entry._id);
+
+        if (seenOriginalTaskIds.has(dedupeKey)) {
+            return false;
+        }
+
+        seenOriginalTaskIds.add(dedupeKey);
+        return true;
+    });
+}
+
 function buildTaskArchiveQuery({ userId, archiveType, archiveReason, cycleKey }) {
-    const query = { userId };
+    const query = {
+        userId,
+        repeatedAt: null
+    };
 
     const normalizedType = normalizeArchiveTypeFilter(archiveType);
     const normalizedReason = normalizeArchiveReasonFilter(archiveReason);
@@ -49,8 +69,6 @@ function buildTaskArchiveQuery({ userId, archiveType, archiveReason, cycleKey })
 
     if (cycleKey) {
         query.sourceCycleKey = cycleKey;
-    } else {
-        query.repeatedAt = null;
     }
 
     return query;
@@ -84,7 +102,7 @@ async function getTaskArchiveEntriesForUser({
         .sort({ archivedAt: -1, createdAt: -1, orderIndex: 1 })
         .limit(normalizedLimit);
 
-    const totalArchivedCount = await TaskArchive.countDocuments(query);
+    const dedupedEntries = dedupeArchiveEntries(archivedEntries);
 
     return {
         filters: {
@@ -93,8 +111,8 @@ async function getTaskArchiveEntriesForUser({
             cycleKey: cycleKey ?? null,
             limit: normalizedLimit
         },
-        totalCount: totalArchivedCount,
-        entries: archivedEntries.map((entry) => ({
+        totalCount: dedupedEntries.length,
+        entries: dedupedEntries.map((entry) => ({
             ...entry.toObject(),
             source: "archive"
         }))
@@ -107,6 +125,7 @@ module.exports = {
     normalizeArchiveTypeFilter,
     normalizeArchiveReasonFilter,
     normalizeArchiveLimit,
+    dedupeArchiveEntries,
     buildTaskArchiveQuery,
     getTaskArchiveEntriesForUser
 };

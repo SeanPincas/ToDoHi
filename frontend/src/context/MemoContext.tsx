@@ -9,10 +9,12 @@
 // - Backend sync happens ONLY on explicit "Done" (future step)
 // ============================================================================
 
+import { announce, MEMOS_CHANGED, TASKS_CHANGED, type TaskChangeDetail } from "../utils/linkEvents";
 import React, {
     createContext,
     useContext,
     useEffect,
+    useRef,
     useState
 } from "react";
 
@@ -112,9 +114,12 @@ export const useMemoContext = () => {
 // ====================================================================================
 
 export const MemoProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const { refreshUser } = useAuthContext();
+    const { refreshUser, token, user, loading: authLoading } = useAuthContext();
 
     const [memos, setMemos] = useState<Memo[]>([]);
+    // latest memos for event listeners (no stale closure)
+    const memosRef = useRef<Memo[]>([]);
+    memosRef.current = memos;
     const [loading, setLoading] = useState(false);
     const [boardMode, setBoardMode] = useState<BoardMode>("view");
 
@@ -177,6 +182,8 @@ export const MemoProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setMemos(prev =>
             prev.map(m => (m._id === id ? updated : m))
         );
+        // a memo made from a task shares its note with that task
+        if (updated?.taskSourceId) announce(MEMOS_CHANGED);
     };
 
     // -------------------------------------------------------------------------
@@ -270,9 +277,32 @@ export const MemoProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // -------------------------------------------------------------------------
     // INITIAL LOAD
     // -------------------------------------------------------------------------
+    // Reload whenever the signed-in account changes (sign in, guest, sign
+    // out): loading only once at app start missed accounts signed in later.
     useEffect(() => {
+        if (authLoading) return;
+        if (!token || !user) {
+            setMemos([]);
+            return;
+        }
         loadMemos();
-    }, []);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [authLoading, token, user?._id]);
+
+    // a task's description is its memo's note: reload when tasks change
+    useEffect(() => {
+        if (!token) return;
+        // only when a task's description changed and a memo was made from it
+        const reload = (event: Event) => {
+            const detail = (event as CustomEvent<TaskChangeDetail | undefined>).detail;
+            if (!detail?.noteChanged) return;
+            if (!memosRef.current.some((m) => String(m.taskSourceId ?? "") === detail.taskId)) return;
+            loadMemos();
+        };
+        window.addEventListener(TASKS_CHANGED, reload);
+        return () => window.removeEventListener(TASKS_CHANGED, reload);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [token, user?._id]);
 
     // -------------------------------------------------------------------------
     // PROVIDER VALUE
