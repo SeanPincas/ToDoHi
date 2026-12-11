@@ -34,7 +34,25 @@ const authLimiter = rateLimit({
     },
 });
 
+// -------------------------------------------------------------
+// GUEST LIMITER
+// Each guest is a new account: cap how many one visitor can create
+// -------------------------------------------------------------
+
+const guestLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000, // 1 hour
+    max: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+
+    message: {
+        success: false,
+        message: "Too many guest notebooks opened. Try again in an hour.",
+    },
+});
+
 module.exports = {
     apiLimiter,
     authLimiter,
+    guestLimiter,
 };

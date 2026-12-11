@@ -42,35 +42,32 @@ function splitOverMidnight(startMin, endMin) {
 
 // --------------------------- HELPER #5: Overwrite Logic ---------------------------
 function overwriteExistingPlans(existingPlans, newStart, newEnd) {
-    return existingPlans.map(plan => {
-        const pStart = timeToMinutes(plan.startTime);
-        const pEnd = timeToMinutes(plan.endTime);
+    // Plain copies, not the stored sub-documents: changing those in place and
+    // putting them back made Mongoose save only the new plan's $push, so the
+    // trimmed times were never written.
+    return existingPlans
+        .map((stored) => (typeof stored?.toObject === "function" ? stored.toObject() : { ...stored }))
+        .flatMap((plan) => {
+            const pStart = timeToMinutes(plan.startTime);
+            const pEnd = timeToMinutes(plan.endTime);
 
-        // No overlap
-        if (pEnd <= newStart || pStart >= newEnd) return plan;
+            // No overlap
+            if (pEnd <= newStart || pStart >= newEnd) return [plan];
 
-        // CASE A: new covers start part of old
-        if (newStart <= pStart && newEnd < pEnd) {
-            plan.startTime = minutesToTime(newEnd);
-        }
+            // new fully covers old: removed
+            if (newStart <= pStart && newEnd >= pEnd) return [];
 
-        // CASE B: new covers end part of old
-        else if (newStart > pStart && newEnd >= pEnd) {
-            plan.endTime = minutesToTime(newStart);
-        }
-
-        // CASE C: new fully covers old
-        else if (newStart <= pStart && newEnd >= pEnd) {
-            plan._delete = true;
-        }
-
-        // CASE D: new in the middle
-        else if (newStart > pStart && newEnd < pEnd) {
-            plan.startTime = minutesToTime(newEnd);
-        }
-
-        return plan;
-    }).filter(p => !p._delete);
+            // new covers the start part of old, or sits in its middle: old keeps the part after
+            if (newStart <= pStart || (newStart > pStart && newEnd < pEnd)) {
+                plan.startTime = minutesToTime(newEnd);
+            }
+            // new covers the end part of old
+            else {
+                plan.endTime = minutesToTime(newStart);
+            }
+            plan.duration = (timeToMinutes(plan.endTime) - timeToMinutes(plan.startTime) + 1440) % 1440 || 1440;
+            return [plan];
+        });
 }
 
 // --------------------------- HELPER #6: Get Next Date ---------------------------

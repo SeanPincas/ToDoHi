@@ -27,6 +27,8 @@ export const updateUserPreferences = async (data: {
     bookmarkStyle?: string;
     wallpaperStyle?: string;
     frameStyle?: string;
+    coverColor?: string;
+    tableWood?: string;
     quoteCategory?: string[];
 }) => {
     const res = await axios.patch(

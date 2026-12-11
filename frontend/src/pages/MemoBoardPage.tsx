@@ -409,7 +409,7 @@ const MemoBoardPage: React.FC = () => {
                                     });
                                 }}
                                 aria-label="Open theme settings"
-                                title="Theme settings"
+                                data-tooltip="Theme settings"
                             >
                                 <Icons.Shirt />
                             </button>
@@ -465,7 +465,7 @@ const MemoBoardPage: React.FC = () => {
                                                 className="icon-btn-square memo-toolbar-icon-btn"
                                                 onClick={() => setBoardMode("edit")}
                                                 aria-label="Stack memos"
-                                                title="Stack memos"
+                                                data-tooltip="Stack memos"
                                             >
                                                 <Icons.Drag />
                                             </button>
@@ -475,7 +475,7 @@ const MemoBoardPage: React.FC = () => {
                                                 onClick={handleEnterMultiDeleteMode}
                                                 disabled={memos.length === 0}
                                                 aria-label="Enable multi delete mode"
-                                                title="Enable multi delete mode"
+                                                data-tooltip="Enable multi delete mode"
                                             >
                                                 <Icons.Delete />
                                             </button>
@@ -484,7 +484,7 @@ const MemoBoardPage: React.FC = () => {
                                                 className="icon-btn-square memo-toolbar-icon-btn memo-toolbar-icon-btn-add"
                                                 onClick={handleAddMemo}
                                                 aria-label="Add memo"
-                                                title="Add memo"
+                                                data-tooltip="Add memo"
                                             >
                                                 <Icons.Add />
                                             </button>
@@ -500,7 +500,7 @@ const MemoBoardPage: React.FC = () => {
                                                 onClick={handleCancelMultiDeleteMode}
                                                 disabled={busyDelete}
                                                 aria-label="Cancel multi delete mode"
-                                                title="Cancel"
+                                                data-tooltip="Cancel"
                                             >
                                                 <span className="memo-toolbar-btn-content">
                                                     <span className="memo-btn-icon-anchor">
@@ -517,7 +517,7 @@ const MemoBoardPage: React.FC = () => {
                                                 onClick={handleDeleteSelectedMemos}
                                                 disabled={selectedDeleteCount === 0 || busyDelete}
                                                 aria-label="Delete selected memos"
-                                                title="Delete selected memos"
+                                                data-tooltip="Delete selected memos"
                                             >
                                                 <span className="memo-toolbar-btn-content">
                                                     <span className="memo-btn-icon-anchor">
@@ -577,7 +577,7 @@ const MemoBoardPage: React.FC = () => {
                                         className="btn-green-rect memo-toolbar-btn memo-toolbar-btn-done"
                                         onClick={handleDone}
                                         aria-label="Done arranging memos"
-                                        title="Done"
+                                        data-tooltip="Done"
                                     >
                                         <span className="memo-toolbar-btn-content">
                                             <span className="memo-btn-icon-anchor">

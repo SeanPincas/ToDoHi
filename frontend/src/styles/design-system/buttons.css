@@ -1,0 +1,516 @@
+/* ==========================================================================
+   design-system/buttons.css
+   GOLD STANDARD for every button in ToDoHi.
+   ==========================================================================
+
+   New code uses the .btn API:
+
+     <button class="btn btn--primary">Save</button>
+     <button class="btn btn--secondary btn--block">Cancel</button>
+     <button class="btn btn--icon btn--secondary" aria-label="Edit"><Icon/></button>
+     <button class="btn btn--link">Privacy Policy</button>
+
+     Look      LEATHER TAB: leather grain, cream stitch, padded bevel
+     Variants  btn--primary (cover colour)  btn--secondary (tan)
+               btn--danger (oxblood)  btn--success (forest)  btn--info (teal)
+               btn--ghost (stitch only)  btn--link (plain text link)
+     Sizes     (default) a two-row slot like the fields: centred on the
+                         ruled line between the rows, free space above and
+                         below (--control-gap-ratio)
+               btn--block   full width
+               btn--icon    square icon-only button
+               btn--tall    two rows, for a hero action
+               btn--corner  small, out of the row flow (a modal's close
+                            button in its corner): one row tall, no slot
+
+   The older class names further down (btn-primary-rect, icon-btn-square,
+   btn-primary, …) still work and share the same colour tokens; move
+   components to .btn as they are touched.
+   ========================================================================== */
+
+/* ---- .btn API: LEATHER TAB ---------------------------------------------
+   Every button is a small leather tab sewn onto the page: real leather
+   grain (styles/textures.css) over a dye colour, a cream running stitch
+   inside the edge, a padded bevel and a short drop. Same family as the
+   notebook cover and the stitched logo label.
+
+   Colours: one dye per variant, set with --btn-leather. Primary follows
+   the user's chosen cover colour, so buttons always match their book. */
+
+:root {
+    --btn-leather-primary: var(--leather-cover-base, #1e4276);
+    --btn-leather-secondary: #8c5c2e; /* saddle tan: dark enough for the cream text + stitch (about 5:1) */
+    --btn-leather-danger: #8e3229;
+    --btn-leather-success: #3d6b38;
+    --btn-leather-info: #2f6475;
+    --btn-leather-ink: #fff8ea;
+    --btn-stitch: rgba(250, 236, 205, 0.85);
+    /* BUTTON GEOMETRY (context/ui-button-standards.md): one set of numbers,
+       the same on all four sides of every button */
+    --btn-stitch-inset: 3px;   /* leather edge → stitch */
+    --btn-stitch-width: 1.5px; /* the stitch line */
+    --btn-stitch-gap: 4px;     /* stitch → content: kept clear on every side */
+    --btn-pad: calc(var(--btn-stitch-inset) + var(--btn-stitch-width) + var(--btn-stitch-gap));
+    --btn-radius: 10px;
+}
+
+.btn {
+    --btn-leather: var(--btn-leather-primary);
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    position: relative;
+    z-index: 1;
+    /* two-row slot, centred on the line between the rows */
+    height: calc(2 * var(--rule) * (1 - var(--control-gap-ratio)));
+    margin-block: calc(var(--rule) * var(--control-gap-ratio));
+    padding: var(--btn-pad);
+    border: 0;
+    border-radius: var(--btn-radius);
+    background-color: var(--btn-leather);
+    background-image: var(--leather-texture);
+    background-size: var(--leather-texture-size);
+    background-repeat: repeat;
+    background-blend-mode: var(--leather-texture-blend);
+    /* seen straight from above: every edge and shadow is even all round,
+       nothing is offset to one side */
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--btn-leather) 60%, #000 40%),
+        inset 0 0 4px rgba(0, 0, 0, 0.28),
+        0 0 0 0.5px rgba(20, 12, 4, 0.35),
+        0 0 4px rgba(20, 12, 4, 0.28);
+    color: var(--btn-leather-ink);
+    text-shadow: 0 0 1px rgba(0, 0, 0, 0.35);
+    font-family: var(--font-body);
+    font-size: calc(var(--rule) * 0.5);
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        filter 0.16s ease,
+        box-shadow 0.16s ease,
+        transform 0.12s ease;
+}
+
+/* ---- text and icon share one optical centre -------------------------
+   Padding stays equal on all sides. Kalam draws its letters above the
+   middle of their line box, so only the LABEL (a <span>) moves down by
+   --btn-label-nudge; icons are not moved. Put every text label in a span. */
+.btn {
+    --btn-label-nudge: 0.12em;
+}
+
+.btn > span {
+    position: relative;
+    z-index: 1;
+    line-height: 1;
+    transform: translateY(var(--btn-label-nudge));
+}
+
+.btn > svg,
+.btn > img {
+    position: relative;
+    z-index: 1;
+    /* never larger than the clear space inside the stitch */
+    max-width: 100%;
+    max-height: 100%;
+}
+
+/* the cream running stitch: the same distance from every edge, drawn
+   under the content and never taking clicks */
+.btn::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    inset: var(--btn-stitch-inset);
+    border: var(--btn-stitch-width) dashed var(--btn-stitch);
+    border-radius: calc(var(--btn-radius) - var(--btn-stitch-inset));
+    pointer-events: none;
+}
+
+.btn svg {
+    flex: 0 0 auto;
+    /* one icon size in every button, like the one button height */
+    width: var(--btn-icon-size, 16px);
+    height: var(--btn-icon-size, 16px);
+    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.35));
+}
+
+.btn:hover {
+    filter: brightness(1.08);
+}
+
+/* pressed: the tab sinks into the page */
+.btn:active {
+    filter: brightness(0.92);
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--btn-leather) 55%, #000 45%),
+        inset 0 0 6px rgba(0, 0, 0, 0.4);
+}
+
+.btn:focus-visible {
+    outline: 2px solid var(--blue-dark);
+    outline-offset: 3px;
+}
+
+.btn:disabled,
+.btn[aria-disabled="true"] {
+    filter: grayscale(0.6) brightness(1.05);
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.btn--primary { --btn-leather: var(--btn-leather-primary); }
+.btn--secondary { --btn-leather: var(--btn-leather-secondary); }
+.btn--danger { --btn-leather: var(--btn-leather-danger); }
+.btn--success { --btn-leather: var(--btn-leather-success); }
+.btn--info { --btn-leather: var(--btn-leather-info); }
+
+/* Ghost: no leather, just the stitch, for quiet actions. */
+/* Ghost (Cancel, Clear all, Back): the same stitched leather tab, in white
+   leather with ink stitching, so it stays quiet next to the coloured
+   main action but is still clearly a button. */
+.btn--ghost {
+    --btn-leather: #fbf8f1;
+    --btn-stitch: color-mix(in srgb, var(--ink-pen, #1b2a4a) 45%, transparent);
+    color: var(--ink-pen, #1b2a4a);
+    text-shadow: none;
+    box-shadow:
+        inset 0 0 0 1px rgba(60, 40, 20, 0.28),
+        inset 0 0 4px rgba(60, 40, 20, 0.12),
+        0 0 0 0.5px rgba(20, 12, 4, 0.3),
+        0 0 4px rgba(20, 12, 4, 0.18);
+}
+
+.btn--ghost svg {
+    filter: none;
+}
+
+.btn--ghost:hover {
+    filter: brightness(0.97);
+}
+
+body[data-theme="dark"] .btn--ghost {
+    --btn-leather: #2a3446;
+    --btn-stitch: rgba(184, 199, 230, 0.5);
+    color: #e3ebfa;
+}
+
+.btn--link {
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    text-shadow: none;
+    color: var(--blue-dark);
+    font-size: inherit;
+    font-weight: 400;
+    line-height: inherit;
+}
+
+.btn--link::before {
+    display: none;
+}
+
+.btn--link:hover {
+    filter: none;
+    color: var(--info-border);
+    box-shadow: none;
+    transform: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.btn--link:active {
+    box-shadow: none;
+    transform: none;
+}
+
+.btn--block {
+    display: flex;
+    width: 100%;
+}
+
+.btn--icon {
+    width: calc(2 * var(--rule) * (1 - var(--control-gap-ratio)));
+    padding: var(--btn-pad);
+}
+
+/* Out of the row flow, e.g. a close button pinned in a corner. */
+.btn--corner {
+    width: var(--rule-control);
+    height: var(--rule-control);
+    margin: 0;
+    padding: var(--btn-pad);
+}
+
+.btn--tall {
+    /* three-row slot */
+    height: calc(var(--rule) * (3 - 2 * var(--control-gap-ratio)));
+}
+
+/* ---- legacy class names (kept working) -------------------------------- */
+
+/* -------------------------------------------------------------------------- */
+/* Shared Notebook Button System                                              */
+/* -------------------------------------------------------------------------- */
+
+:root {
+    --button-radius: 10px;
+    --button-border: 1px solid var(--border-ink-strong);
+    --button-shadow: 0 1px 2px rgba(28, 44, 60, 0.12);
+    --button-shadow-hover: 0 2px 6px rgba(28, 44, 60, 0.16);
+    --button-shadow-active: 0 1px 2px rgba(28, 44, 60, 0.12);
+    --button-paper-bg: color-mix(in srgb, var(--sheet-bg) 88%, #fff 12%);
+    --button-paper-hover: color-mix(in srgb, var(--sheet-bg) 70%, #fff 30%);
+    --button-muted-bg: color-mix(in srgb, var(--paper-bg) 82%, #fff 18%);
+    --button-muted-hover: color-mix(in srgb, var(--paper-bg) 65%, #fff 35%);
+    --button-primary-bg: var(--btn-primary);
+    --button-primary-hover: var(--btn-primary-hover);
+    --button-primary-border: color-mix(in srgb, var(--blue-dark) 82%, #fff 18%);
+    --button-danger-bg: var(--btn-danger);
+    --button-danger-hover: var(--btn-danger-hover);
+    --button-danger-border: color-mix(in srgb, var(--red-accent) 74%, #763530 26%);
+    --button-info-bg: color-mix(in srgb, var(--info-accent) 85%, #fff 15%);
+    --button-info-hover: color-mix(in srgb, var(--info-accent-hover) 82%, #fff 18%);
+    --button-success-bg: color-mix(in srgb, var(--success-accent) 86%, #fff 14%);
+    --button-success-hover: color-mix(in srgb, var(--success-accent) 76%, #fff 24%);
+    --button-filter-active-bg: color-mix(in srgb, var(--btn-primary) 78%, #fff 22%);
+}
+
+.btn-shared-base,
+.btn-primary-rect,
+.btn-danger-rect,
+.btn-info-rect,
+.btn-secondary-rect,
+.btn-green-rect {
+    border: var(--button-border);
+    border-radius: var(--button-radius);
+    box-shadow: var(--button-shadow);
+    color: var(--text-main);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.1;
+    padding: 9px 14px;
+    transition:
+        background-color 0.16s ease,
+        border-color 0.16s ease,
+        color 0.16s ease,
+        box-shadow 0.16s ease,
+        transform 0.12s ease;
+}
+
+.btn-shared-base svg,
+.btn-primary-rect svg,
+.btn-danger-rect svg,
+.btn-info-rect svg,
+.btn-secondary-rect svg,
+.btn-green-rect svg {
+    display: block;
+    flex-shrink: 0;
+}
+
+.button-label-handwritten {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 1em;
+    margin: 0;
+    padding: 0;
+    line-height: 1;
+    transform: translateY(0.04em);
+}
+
+.btn-shared-base:hover,
+.btn-primary-rect:hover,
+.btn-danger-rect:hover,
+.btn-info-rect:hover,
+.btn-secondary-rect:hover,
+.btn-green-rect:hover {
+    box-shadow: var(--button-shadow-hover);
+    transform: translateY(-1px);
+}
+
+.btn-shared-base:active,
+.btn-primary-rect:active,
+.btn-danger-rect:active,
+.btn-info-rect:active,
+.btn-secondary-rect:active,
+.btn-green-rect:active {
+    box-shadow: var(--button-shadow-active);
+    transform: translateY(0);
+}
+
+.btn-shared-base:focus-visible,
+.btn-primary-rect:focus-visible,
+.btn-danger-rect:focus-visible,
+.btn-info-rect:focus-visible,
+.btn-secondary-rect:focus-visible,
+.btn-green-rect:focus-visible,
+.icon-btn-square:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--blue-light) 62%, #fff 38%);
+    outline-offset: 1px;
+}
+
+.btn-shared-base:disabled,
+.btn-primary-rect:disabled,
+.btn-danger-rect:disabled,
+.btn-info-rect:disabled,
+.btn-secondary-rect:disabled,
+.btn-green-rect:disabled,
+.icon-btn-square:disabled {
+    opacity: 0.58;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+/* Rectangle action variants (legacy-compatible classes) */
+.btn-primary-rect,
+.btn-danger-rect,
+.btn-info-rect {
+    width: 100%;
+}
+
+.btn-primary-rect {
+    background: var(--button-primary-bg);
+    border-color: var(--button-primary-border);
+}
+
+.btn-primary-rect:hover {
+    background: var(--button-primary-hover);
+}
+
+.btn-danger-rect {
+    background: var(--button-danger-bg);
+    border-color: var(--button-danger-border);
+    color: var(--sheet-bg);
+}
+
+.btn-danger-rect:hover {
+    background: var(--button-danger-hover);
+}
+
+.btn-info-rect {
+    background: var(--button-info-bg);
+    border-color: color-mix(in srgb, var(--info-border) 78%, #fff 22%);
+}
+
+.btn-info-rect:hover {
+    background: var(--button-info-hover);
+}
+
+.btn-secondary-rect {
+    width: auto;
+    background: var(--button-paper-bg);
+}
+
+.btn-secondary-rect:hover {
+    background: var(--button-paper-hover);
+}
+
+.btn-green-rect {
+    width: auto;
+    background: var(--button-success-bg);
+    border-color: color-mix(in srgb, var(--success-accent) 74%, #3d6f3a 26%);
+}
+
+.btn-green-rect:hover {
+    background: var(--button-success-hover);
+}
+
+/* Shared icon action buttons */
+.icon-btn-square {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0;
+    border: var(--button-border);
+    border-radius: 8px;
+    background: var(--button-paper-bg);
+    color: var(--text-main);
+    box-shadow: var(--button-shadow);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+        background-color 0.16s ease,
+        border-color 0.16s ease,
+        color 0.16s ease,
+        box-shadow 0.16s ease,
+        transform 0.12s ease;
+}
+
+.icon-btn-square:hover {
+    background: var(--button-paper-hover);
+    box-shadow: var(--button-shadow-hover);
+    transform: translateY(-1px);
+}
+
+.icon-btn-square:active {
+    transform: translateY(0);
+}
+
+.icon-btn-square svg {
+    width: 16px;
+    height: 16px;
+}
+
+.icon-btn-square.delete {
+    background: color-mix(in srgb, var(--button-danger-bg) 25%, var(--sheet-bg) 75%);
+    border-color: color-mix(in srgb, var(--button-danger-border) 58%, #fff 42%);
+    color: color-mix(in srgb, var(--button-danger-border) 78%, #802b23 22%);
+}
+
+.icon-btn-square.delete:hover {
+    background: color-mix(in srgb, var(--button-danger-bg) 34%, var(--sheet-bg) 66%);
+}
+
+/* Oldest button classes (were in src/index.css) */
+.btn-primary {
+    background: var(--btn-primary);
+    border: 1.5px solid var(--border-ink-strong);
+    padding: 8px 14px;
+    color: var(--text-main);
+    border-radius: 8px;
+    cursor: pointer;
+    transition:
+        background-color 0.35s ease,
+        color 0.35s ease,
+        border-color 0.35s ease;
+}
+
+.btn-primary:hover {
+    background: var(--btn-primary-hover);
+}
+
+.btn-danger {
+    background: var(--btn-danger);
+    border: 1.5px solid var(--border-ink-strong);
+    padding: 8px 14px;
+    color: var(--white);
+    border-radius: 8px;
+    cursor: pointer;
+    transition:
+        background-color 0.35s ease,
+        color 0.35s ease,
+        border-color 0.35s ease;
+}
+
+.btn-danger:hover {
+    background: var(--btn-danger-hover);
+}
+

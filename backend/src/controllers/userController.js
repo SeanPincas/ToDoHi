@@ -5,7 +5,7 @@ const { validateUsername } = require("../utils/usernameValidation");
 // --------------------------- UPDATE USER PREFERENCE ---------------------------
 exports.updatePreference = async (req, res) => {
     try {
-        const { resetHour, dayTaskDelete, quoteDelay, theme, quoteCategory, bookmarkStyle, wallpaperStyle, frameStyle } = req.body;
+        const { resetHour, dayTaskDelete, quoteDelay, theme, quoteCategory, bookmarkStyle, wallpaperStyle, frameStyle, coverColor, tableWood } = req.body;
 
         const updatePayload = {};
 
@@ -39,6 +39,14 @@ exports.updatePreference = async (req, res) => {
 
         if (frameStyle !== undefined) {
             updatePayload["preference.frameStyle"] = frameStyle;
+        }
+
+        if (coverColor !== undefined) {
+            updatePayload["preference.coverColor"] = coverColor;
+        }
+
+        if (tableWood !== undefined) {
+            updatePayload["preference.tableWood"] = tableWood;
         }
 
         if (quoteCategory !== undefined) {

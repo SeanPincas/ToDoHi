@@ -13,6 +13,20 @@ import { QUOTE_CATEGORIES, QUOTE_DELAY_LABELS, QUOTE_DELAY_OPTIONS } from "../..
 import { BOOKMARK_STYLE_LABELS, BOOKMARK_STYLE_OPTIONS } from "../../../utils/bookmarkStyles";
 import { DEFAULT_FRAME_STYLE, FRAME_STYLE_LABELS, FRAME_STYLE_OPTIONS } from "../../../utils/frameStyles";
 import { WALLPAPER_STYLE_LABELS, WALLPAPER_STYLE_OPTIONS } from "../../../utils/wallpaperStyles";
+import {
+    COVER_PRESETS,
+    DEFAULT_COVER_COLOR,
+    applyCoverColor,
+    getCoverPresetName,
+    normalizeCoverColor,
+} from "../../../utils/coverStyles";
+import {
+    DEFAULT_TABLE_WOOD,
+    TABLE_WOODS,
+    applyTableWood,
+    getTableWood,
+    getTableWoodVars,
+} from "../../../utils/tableWoodStyles";
 import ThemeToggle from "../themeToggle/ThemeToggle";
 import ProfilePictureCropModal from "./ProfilePictureCropModal";
 import ChangePasswordModal from "./ChangePasswordModal";
@@ -79,6 +93,12 @@ const UserSettingsModal = ({ onClose }: Props) => {
     const [wallpaperStyle, setWallpaperStyle] = useState("wallpaper-1");
     const [frameStyle, setFrameStyle] = useState<string>(DEFAULT_FRAME_STYLE);
     const [bookmarkStyle, setBookmarkStyle] = useState("bookmark-1");
+    const [tableWood, setTableWood] = useState(() =>
+        getTableWood(user?.preference?.tableWood ?? DEFAULT_TABLE_WOOD).id
+    );
+    const [coverColor, setCoverColor] = useState(() =>
+        normalizeCoverColor(user?.preference?.coverColor ?? DEFAULT_COVER_COLOR)
+    );
     const [accountMessage, setAccountMessage] = useState("");
     const [preferenceMessage, setPreferenceMessage] = useState("");
     const [accountError, setAccountError] = useState("");
@@ -97,10 +117,36 @@ const UserSettingsModal = ({ onClose }: Props) => {
         setWallpaperStyle(user.preference?.wallpaperStyle ?? "wallpaper-1");
         setFrameStyle(user.preference?.frameStyle ?? DEFAULT_FRAME_STYLE);
         setBookmarkStyle(user.preference?.bookmarkStyle ?? "bookmark-1");
+        setCoverColor(normalizeCoverColor(user.preference?.coverColor));
+        setTableWood(getTableWood(user.preference?.tableWood).id);
 
         const selectedQuote = user.preference?.quoteCategory?.[0];
         setQuotePreference(selectedQuote ? selectedQuote : "Random");
     }, [user]);
+
+    // Live preview: the book behind the modal takes the picked colour right away.
+    useEffect(() => {
+        applyCoverColor(coverColor, { persist: false });
+    }, [coverColor]);
+
+    useEffect(() => {
+        applyTableWood(tableWood, { persist: false });
+    }, [tableWood]);
+
+    const savedTableWood = user?.preference?.tableWood;
+    useEffect(() => {
+        return () => {
+            applyTableWood(savedTableWood);
+        };
+    }, [savedTableWood]);
+
+    // Closing without saving puts the account's saved colour back.
+    const savedCoverColor = user?.preference?.coverColor;
+    useEffect(() => {
+        return () => {
+            applyCoverColor(savedCoverColor);
+        };
+    }, [savedCoverColor]);
 
     const profilePictureSrc = useMemo(
         () => getProfilePictureSrc(user?.profilePicture),
@@ -161,6 +207,8 @@ const UserSettingsModal = ({ onClose }: Props) => {
                 wallpaperStyle,
                 frameStyle,
                 bookmarkStyle,
+                coverColor,
+                tableWood,
                 quoteCategory: quotePreference === "Random" ? [] : [quotePreference as QuoteCategory],
             });
             await refreshUser();
@@ -364,6 +412,64 @@ const UserSettingsModal = ({ onClose }: Props) => {
                                     maxHeight={180}
                                 />
                             </div>
+
+                            <fieldset className="user-settings-cover">
+                                <legend className="user-settings-theme-label">Book Cover</legend>
+                                <div className="user-settings-cover-body">
+                                    <div className="user-settings-cover-swatches">
+                                        {COVER_PRESETS.map((preset) => (
+                                            <button
+                                                key={preset.id}
+                                                type="button"
+                                                className="user-settings-cover-swatch texture-leather"
+                                                style={{ "--leather-cover-base": preset.color } as React.CSSProperties}
+                                                aria-label={`${preset.name} leather cover`}
+                                                aria-pressed={coverColor === preset.color}
+                                                data-tooltip={preset.name}
+                                                onClick={() => setCoverColor(preset.color)}
+                                            />
+                                        ))}
+                                        <label
+                                            className="user-settings-cover-swatch user-settings-cover-custom"
+                                            data-tooltip="Custom colour"
+                                        >
+                                            <input
+                                                type="color"
+                                                value={coverColor}
+                                                aria-label="Custom cover colour"
+                                                onChange={(event) => setCoverColor(normalizeCoverColor(event.target.value))}
+                                            />
+                                            <span aria-hidden="true">+</span>
+                                        </label>
+                                    </div>
+                                    <span className="user-settings-theme-value">
+                                        {getCoverPresetName(coverColor)} · {coverColor}
+                                    </span>
+                                </div>
+                            </fieldset>
+
+                            <fieldset className="user-settings-cover">
+                                <legend className="user-settings-theme-label">Table Wood</legend>
+                                <div className="user-settings-cover-body">
+                                    <div className="user-settings-wood-swatches">
+                                        {TABLE_WOODS.map((wood) => (
+                                            <button
+                                                key={wood.id}
+                                                type="button"
+                                                className="user-settings-wood-swatch texture-wood"
+                                                style={getTableWoodVars(wood.id) as React.CSSProperties}
+                                                aria-label={`${wood.name} table`}
+                                                aria-pressed={tableWood === wood.id}
+                                                data-tooltip={wood.name}
+                                                onClick={() => setTableWood(wood.id)}
+                                            />
+                                        ))}
+                                    </div>
+                                    <span className="user-settings-theme-value">
+                                        {getTableWood(tableWood).name}
+                                    </span>
+                                </div>
+                            </fieldset>
 
                             <div className="user-settings-theme-row">
                                 <div className="user-settings-theme-copy">

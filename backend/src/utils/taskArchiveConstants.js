@@ -12,7 +12,9 @@ const archiveReasonList = [
     "repeat-unselected",
     "repeat-selected-source",
     "review-window-expired",
-    "manual-clear"
+    "manual-clear",
+    // reviewed but not repeated: kept until retention, never offered again
+    "review-done"
 ];
 
 module.exports = {

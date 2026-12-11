@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import { useAuthContext } from "../../../context/AuthContext";
 import { useTodo } from "../../../context/TodoContext";
-import { repeatTaskApi, repeatTaskArchiveEntryApi } from "../../../api/taskApi";
+import { completeRepeatReviewApi, repeatTaskApi, repeatTaskArchiveEntryApi } from "../../../api/taskApi";
 import { modalOverlayStyle } from "../../../styles/modalStyles";
 import { Icons } from "../../../styles/iconLibrary";
 import {
@@ -75,6 +75,11 @@ const RepeatConfirmModal: React.FC = () => {
                 : await repeatTaskApi(repeatIds);
 
             console.log("[RepeatConfirmModal] repeatTaskApi response:", response);
+
+            // the rest of the review is decided: the server stops asking (every device)
+            if (reviewSource === "archive") {
+                await completeRepeatReviewApi(allTaskIds);
+            }
 
             await fetchTasks();
             await refreshUser();

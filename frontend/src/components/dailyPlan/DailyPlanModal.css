@@ -1,0 +1,1116 @@
+/* ==========================================================================
+   DailyPlanModal.css  the Daily Planner on a wide spiral page
+     Plan Presets | dial (centred) | the day's plans
+   Side columns are equal, so the dial sits in the middle under the date.
+   Rows follow the page's rule (--rule): one list row = one ruled line.
+   ========================================================================== */
+
+.planner-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(20, 16, 10, 0.38);
+    animation: planner-fade 0.16s ease-out;
+}
+
+.spiral-page.planner-page {
+    width: min(96vw, 1200px);
+}
+
+/* ---- title row: title | date selector (centred) | Today + close ---- */
+.planner-page .planner-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+}
+
+.planner-page .planner-date {
+    justify-self: center;
+}
+
+.planner-page .planner-head-actions {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.planner-page .planner-head-actions .btn {
+    height: var(--index-card-control-h, 38px);
+    margin: 0;
+    font-size: 16px;
+}
+
+.planner-page .planner-head-actions .spiral-page-close {
+    margin: 0;
+}
+
+/* ---- three columns, a fixed number of rows tall ---- */
+.planner-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, calc(var(--rule) * 12)) minmax(0, 1fr);
+    column-gap: calc(var(--rule) * 0.8);
+    height: calc(var(--rule) * 17);
+}
+
+.planner-col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+/* red margin lines between the columns */
+.planner-presets {
+    padding-right: calc(var(--rule) * 0.6);
+    border-right: 2px solid var(--index-card-red, rgba(196, 85, 74, 0.55));
+}
+
+.planner-day {
+    padding-left: calc(var(--rule) * 0.6);
+    border-left: 2px solid var(--index-card-red, rgba(196, 85, 74, 0.55));
+}
+
+/* column headings: one row */
+.planner-col-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+    height: var(--rule);
+    margin: 0;
+    font-size: calc(var(--rule) * 0.42);
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-pen, #1b2a4a);
+}
+
+.planner-col-title > span,
+.planner-col-title > small {
+    transform: translateY(0.12em);
+}
+
+.planner-col-title > small {
+    margin-left: auto;
+    font-size: 12px;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text-muted, #6f6a60);
+}
+
+/* sort chips: one row */
+.planner-chips {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    height: var(--rule);
+}
+
+.planner-chips .todo-filter-chip {
+    height: min(26px, calc(var(--rule) - 6px));
+}
+
+/* scrolling lists, rows on the ruled lines */
+.planner-rows {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-y: auto;
+}
+
+.planner-note {
+    min-height: var(--rule);
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+    color: var(--text-muted, #6f6a60);
+}
+
+/* small icon buttons in rows (pin, delete) */
+.planner-icon-btn {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: calc(var(--rule) * 0.85);
+    height: calc(var(--rule) * 0.85);
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted, #6f6a60);
+    cursor: pointer;
+    opacity: 0.55;
+}
+
+.planner-icon-btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+.planner-icon-btn:hover,
+.planner-icon-btn:focus-visible {
+    opacity: 1;
+    background: rgba(27, 42, 74, 0.07);
+}
+
+.planner-icon-btn.is-on {
+    opacity: 1;
+    color: var(--gold, #c9a227);
+}
+
+.planner-icon-btn--danger:hover {
+    color: #9a3a30;
+}
+
+/* ---- presets: two rows each ---- */
+.planner-preset {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: calc(var(--rule) * 2);
+}
+
+.planner-preset-use {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    padding: 0 6px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.planner-preset-use:hover {
+    background: rgba(27, 42, 74, 0.05);
+}
+
+.planner-preset-use:focus-visible {
+    outline: 2px solid var(--ink-pen-focus, #0b1630);
+    outline-offset: -2px;
+}
+
+/* a strip of washi tape in the preset's colour */
+.planner-preset-tape {
+    --washi: #c4453a;
+    flex: 0 0 auto;
+    width: 30px;
+    height: 13px;
+    background-color: color-mix(in srgb, var(--washi) 70%, transparent);
+    background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.35) 0 4px, transparent 4px 8px);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+}
+
+.planner-preset-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.planner-preset-text b,
+.planner-preset-text small {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.planner-preset-text b {
+    font-size: 16px;
+    line-height: 1.15;
+}
+
+.planner-preset-text small {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12.5px;
+    color: var(--text-muted, #6f6a60);
+}
+
+.planner-preset-text small i {
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+}
+
+/* ---- centre: the dial, then Add Plan ---- */
+.planner-centre {
+    align-items: center;
+    justify-content: center;
+}
+
+.planner-page .dailyplan-dial-wrap.planner-dial {
+    width: min(100%, calc(var(--rule) * 13));
+    height: auto;
+    max-height: none;
+    aspect-ratio: 1;
+    align-self: center;
+}
+
+.planner-centre-actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: calc(var(--rule) * 2);
+}
+
+.planner-centre-actions .btn {
+    height: var(--index-card-control-h, 38px);
+    margin: 0;
+    font-size: 16px;
+}
+
+/* ---- the day's plans: one row each ---- */
+.planner-plan {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: var(--rule);
+    padding: 0 4px 0 6px;
+    font-size: 15.5px;
+}
+
+.planner-plan-dot {
+    flex: 0 0 auto;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.planner-plan-time {
+    flex: 0 0 auto;
+    min-width: 7.2em;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted, #6f6a60);
+    transform: translateY(0.12em);
+}
+
+.planner-plan-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    transform: translateY(0.12em);
+}
+
+.planner-plan-left {
+    flex: 0 0 auto;
+    font-size: 12px;
+    color: #9a7a12;
+}
+
+.planner-plan.is-past {
+    opacity: 0.55;
+}
+
+/* hover (linked with its slice) and now: the plan's own colour field */
+.planner-plan.is-hovered,
+.planner-plan.is-now {
+    background: var(--row-color);
+}
+
+.planner-plan.is-now {
+    box-shadow: inset 3px 0 0 var(--gold, #c9a227);
+}
+
+@keyframes planner-fade {
+    from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .planner-overlay {
+        animation: none;
+    }
+}
+
+/* ---- tablets and phones: one column (dial, plans, presets), page scrolls ---- */
+@media (max-width: 900px) {
+    .spiral-page.planner-page {
+        max-height: 92dvh;
+        overflow-y: auto;
+    }
+
+    .planner-page .planner-head {
+        grid-template-columns: minmax(0, 1fr) auto;
+        height: auto;
+        row-gap: 6px;
+    }
+
+    .planner-page .planner-date {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .planner-body {
+        grid-template-columns: minmax(0, 1fr);
+        height: auto;
+        row-gap: var(--rule);
+    }
+
+    .planner-centre { order: 1; }
+    .planner-day { order: 2; }
+    .planner-presets { order: 3; }
+
+    .planner-presets,
+    .planner-day {
+        padding: 0;
+        border: 0;
+    }
+
+    .planner-rows {
+        max-height: calc(var(--rule) * 8);
+    }
+}
+
+/* ==========================================================================
+   Polish
+   ========================================================================== */
+
+/* the title row sits higher, level with the page's top band */
+.spiral-page.planner-page .planner-head {
+    transform: translateY(calc(var(--rule) * -0.62));
+}
+
+/* date selector arrows: the standard 38px, not the page's two-row slot */
+.planner-page .planner-date .btn {
+    width: var(--index-card-control-h, 38px);
+    height: var(--index-card-control-h, 38px);
+    min-height: 0;
+    margin: 0;
+}
+
+/* column titles read as headings: bolder, with the red line under them */
+.planner-col-title {
+    box-sizing: border-box; /* the line stays inside the row, so rows keep to the rules */
+    font-weight: 700;
+    border-bottom: 2px solid var(--index-card-red, rgba(196, 85, 74, 0.55));
+}
+
+/* plans: time | name, split by a thin ink line */
+.planner-plan-time {
+    width: 9.6em;
+    min-width: 0;
+    padding-right: 8px;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.planner-plan-title {
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    border-left: 1px solid rgba(27, 42, 74, 0.25);
+    transform: none;
+}
+
+.planner-plan-title::before {
+    content: none;
+}
+
+.planner-plan-title > span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    transform: translateY(0.12em);
+}
+
+/* the plan on now, one row above the dial */
+.planner-now {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex: 0 0 auto;
+    width: 100%;
+    height: var(--rule);
+    margin: 0;
+    font-size: 16px;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.planner-now-dot {
+    flex: 0 0 auto;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--gold, #c9a227);
+}
+
+.planner-now-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transform: translateY(0.12em);
+}
+
+.planner-now-text b {
+    color: var(--ink-pen, #1b2a4a);
+}
+
+/* column titles in strong ink (fields.css standard) */
+.planner-col-title {
+    color: var(--label-ink, #1b2a4a);
+    font-weight: var(--label-weight, 700);
+}
+
+/* done is manual: only ticked plans are struck and faded; past-but-unticked
+   plans stay readable, their time in red ink */
+.planner-plan.is-past {
+    opacity: 1;
+}
+
+.planner-plan.is-past:not(.is-done) .planner-plan-time {
+    color: #9a3a30;
+}
+
+.planner-plan.is-done {
+    opacity: 0.55;
+}
+
+.planner-plan.is-done .planner-plan-title > span {
+    text-decoration: line-through;
+}
+
+.planner-centre-actions {
+    gap: 8px;
+}
+
+/* ==========================================================================
+   Left column tabs: Plan Presets | Day Routines (in the column-title row)
+   ========================================================================== */
+.planner-tabs {
+    gap: 14px;
+}
+
+.planner-tab {
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: calc(var(--rule) * 0.42);
+    font-weight: var(--label-weight, 700);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted, #6f6a60);
+    cursor: pointer;
+    box-shadow: inset 0 -3px 0 transparent;
+}
+
+.planner-tab > span {
+    display: inline-block;
+    transform: translateY(0.12em);
+}
+
+.planner-tab.is-on {
+    color: var(--label-ink, #1b2a4a);
+    box-shadow: inset 0 -3px 0 var(--label-ink, #1b2a4a);
+}
+
+.planner-tab:focus-visible {
+    outline: 2px solid var(--ink-pen-focus, #0b1630);
+    outline-offset: 2px;
+}
+
+/* ---- Day Routines ---- */
+.planner-routine {
+    border-bottom: 1px dashed rgba(27, 42, 74, 0.12);
+}
+
+.planner-routine-main {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: calc(var(--rule) * 2);
+}
+
+.planner-routine-text {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.planner-routine-text b,
+.planner-routine-text small {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.planner-routine-text b {
+    font-size: 16px;
+}
+
+.planner-routine-text small {
+    font-size: 12.5px;
+    color: var(--text-muted, #6f6a60);
+    font-variant-numeric: tabular-nums;
+}
+
+.planner-page .planner-routine-use.btn {
+    height: 32px;
+    padding-inline: 10px;
+    font-size: 14px;
+}
+
+.planner-routine-ask {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: var(--rule);
+    padding-bottom: 6px;
+}
+
+.planner-routine-ask small {
+    width: 100%;
+    font-size: 12.5px;
+    color: var(--text-muted, #6f6a60);
+}
+
+.planner-routine-ask .todo-filter-chip {
+    height: 26px;
+}
+
+.planner-chip--danger {
+    border-color: rgba(154, 58, 48, 0.5);
+    color: #9a3a30;
+}
+
+/* save the day as a routine: one field + a button, at the column's foot */
+.planner-routine-save {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    height: calc(var(--rule) * 2);
+    border-top: 2px solid var(--index-card-red, rgba(196, 85, 74, 0.55));
+}
+
+.planner-routine-save .field-control {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 38px;
+    margin: 0;
+}
+
+.planner-routine-save .btn {
+    height: 38px;
+    margin: 0;
+    font-size: 15px;
+}
+
+/* same in the planner: arrow over the rows, hand over the buttons */
+.planner-plan,
+.planner-plan * {
+    cursor: default;
+    user-select: none;
+}
+
+.planner-plan .plan-done-toggle,
+.planner-plan .planner-icon-btn {
+    cursor: pointer;
+}
+
+/* the hand (pointer) over the whole row */
+.planner-plan,
+.planner-plan * {
+    cursor: pointer;
+}
+
+/* ==========================================================================
+   Plan presets as long memo strips: a paper strip lightly tinted with the
+   preset's colour, held on by a strip of washi tape at its left end, with a
+   soft bottom shadow (top view). One per two ruled lines, a little paper
+   between them.
+   ========================================================================== */
+.planner-preset-list {
+    padding: 2px 4px 2px 10px;
+}
+
+.planner-preset {
+    --strip: #1b2a4a;
+    position: relative;
+    box-sizing: border-box;
+    height: calc(var(--rule) * 2 - 8px);
+    margin: 4px 0;
+    padding-right: 4px;
+    background: color-mix(in srgb, var(--strip) 10%, #fffef9);
+    box-shadow:
+        0 0 0 0.5px rgba(110, 84, 52, 0.28),
+        0 1.5px 2px rgba(10, 6, 2, 0.16);
+}
+
+/* every other strip lies a touch crooked, like stuck down by hand */
+.planner-preset:nth-child(odd) {
+    transform: rotate(-0.4deg);
+}
+
+.planner-preset:nth-child(even) {
+    transform: rotate(0.35deg);
+}
+
+.planner-preset:hover {
+    background: color-mix(in srgb, var(--strip) 16%, #fffef9);
+}
+
+.planner-preset-use {
+    padding-left: 22px;
+}
+
+.planner-preset-use:hover {
+    background: transparent;
+}
+
+/* the tape: over the strip's left end, running off its edge */
+.planner-preset-tape {
+    position: absolute;
+    left: -10px;
+    top: 50%;
+    width: 30px;
+    height: 14px;
+    transform: translateY(-50%) rotate(-8deg);
+    --washi: var(--strip);
+    background-color: color-mix(in srgb, var(--washi) 55%, transparent);
+    background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.4) 0 4px, transparent 4px 8px);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.1);
+}
+
+.planner-preset:nth-child(even) .planner-preset-tape {
+    transform: translateY(-50%) rotate(6deg);
+}
+
+/* filled with the plan colour itself; the writing follows --strip-ink */
+.planner-preset {
+    background: var(--strip-fill, #fffef9);
+    color: var(--strip-ink, #1b2a4a);
+}
+
+.planner-preset:hover {
+    background: color-mix(in srgb, var(--strip-fill, #fffef9) 88%, #000);
+}
+
+.planner-preset .planner-preset-text b,
+.planner-preset .planner-preset-text small {
+    color: var(--strip-ink, #1b2a4a);
+}
+
+.planner-preset .planner-preset-text small {
+    opacity: 0.8;
+}
+
+.planner-preset .planner-preset-text small i {
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--strip-ink, #1b2a4a) 60%, transparent);
+}
+
+.planner-preset .planner-icon-btn {
+    color: var(--strip-ink, #1b2a4a);
+    opacity: 0.6;
+}
+
+.planner-preset .planner-icon-btn.is-on {
+    color: var(--gold, #c9a227);
+    opacity: 1;
+    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.45));
+}
+
+/* tape on a coloured strip: paper-white tape so it still shows */
+.planner-preset .planner-preset-tape {
+    background-color: rgba(255, 253, 248, 0.6);
+}
+
+/* no tape: the strip starts right at its edge */
+.planner-preset-list {
+    padding-left: 4px;
+}
+
+.planner-preset-use {
+    padding-left: 10px;
+}
+
+/* scrollbars sit in their own lane beside the lists (like the dashboard
+   cards), never over the strips or rows */
+.planner-page .planner-rows {
+    --floating-scrollbar-placement: outside;
+    --floating-scrollbar-gap: 4px;
+    margin-right: calc(var(--scrollbar-size, 11px) + 8px);
+}
+
+/* the category dot's ring sits inside its line (the line clips for its "…") */
+.planner-preset .planner-preset-text small {
+    padding: 2px 0 2px 2.5px;
+}
+
+.planner-preset .planner-preset-text b {
+    padding-left: 1px;
+}
+
+.planner-preset .planner-preset-text small i {
+    width: 8px;
+    height: 8px;
+}
+
+/* title + line sit a little lower, centred by eye in the strip (Kalam rides high) */
+.planner-preset .planner-preset-text {
+    transform: translateY(3px);
+}
+
+/* strips run further right: the presets column keeps only a hair of paper
+   before its red line, and the scrollbar lane moves out with them */
+.planner-page .planner-presets {
+    padding-right: 6px;
+}
+
+.planner-page .planner-presets .planner-rows {
+    --floating-scrollbar-gap: 3px;
+    margin-right: calc(var(--scrollbar-size, 11px) + 6px);
+}
+
+/* the column titles' red lines run right up to the red margin lines, so
+   they join into one ruled frame */
+.planner-page .planner-presets .planner-col-title {
+    margin-right: -6px;
+    padding-right: 6px;
+}
+
+.planner-page .planner-day .planner-col-title {
+    margin-left: calc(var(--rule) * -0.6);
+    padding-left: calc(var(--rule) * 0.6);
+}
+
+/* ==========================================================================
+   Plan rows: no colour fill at rest, the current plan included (it keeps its
+   gold bar). Hovering fills the row with the plan's colour, and the writing
+   switches to --row-text (paper-white on dark colours).
+   ========================================================================== */
+.planner-plan.is-now {
+    background: none;
+}
+
+.planner-plan.is-hovered {
+    background: var(--row-color);
+}
+
+.planner-plan.is-hovered .planner-plan-title,
+.planner-plan.is-hovered .planner-plan-time,
+.planner-plan.is-hovered .planner-icon-btn {
+    color: var(--row-text, #1b2a4a);
+}
+
+.planner-plan.is-hovered .planner-plan-title {
+    border-left-color: color-mix(in srgb, var(--row-text, #1b2a4a) 40%, transparent);
+}
+
+.planner-plan.is-hovered .plan-done-toggle {
+    border-color: var(--row-text, #1b2a4a);
+}
+
+.planner-plan.is-hovered .plan-done-toggle.is-done {
+    background: var(--row-text, #1b2a4a);
+    color: var(--row-color);
+}
+
+/* narrower time column (just fits "12:00 AM–6:30 AM"), the title gets the room */
+.planner-plan {
+    gap: 6px;
+}
+
+.planner-plan-time {
+    width: 8.1em;
+    padding-right: 6px;
+    font-size: 12px;
+    letter-spacing: -0.01em;
+}
+
+.planner-plan-title {
+    padding-left: 8px;
+}
+
+/* 24-hour times ("07:00–07:30"): an even narrower column */
+.planner-plan-time {
+    width: 6.9em;
+    font-size: 12.5px;
+    letter-spacing: 0;
+}
+
+/* the plans list starts right at the red margin line (the title row keeps
+   its own inset) */
+.planner-page .planner-day .planner-rows {
+    margin-left: calc(var(--rule) * -0.6);
+}
+
+/* time sits right after the tick: 24-hour times are all one length, so the
+   column can hug them (left-aligned) and the divider still lines up */
+.planner-plan {
+    gap: 4px;
+}
+
+.planner-plan-time {
+    width: auto;
+    padding-left: 2px;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+}
+
+/* a fixed time column again (the handwriting font's digits aren't all the
+   same width, so "auto" let the divider wander), left-aligned with a modest
+   gap after the tick */
+.planner-plan {
+    gap: 8px;
+}
+
+.planner-plan-time {
+    flex: 0 0 auto;
+    width: 6.6em;
+    padding-left: 0;
+    padding-right: 4px;
+    text-align: left;
+}
+
+/* times centred in their fixed column */
+.planner-plan-time {
+    padding-right: 0;
+    text-align: center;
+}
+
+/* "DAY : [Ongoing | Done]" beside Add Plan */
+.planner-day-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 6px;
+}
+
+.planner-day-switch .field-title {
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transform: translateY(0.12em);
+}
+
+/* under the dial: Add Plan centred on its row, the DAY switch on the next
+   row, against the column's left side */
+.planner-centre-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    height: auto;
+    gap: 4px;
+}
+
+.planner-centre-actions > .btn {
+    align-self: center;
+}
+
+.planner-centre-actions .planner-day-switch {
+    align-self: flex-start;
+    height: var(--rule);
+    margin-left: 0;
+}
+
+/* ==========================================================================
+   Centre column on the ruled lines (rows of --rule):
+     now-line 1 · dial 12 · Add Plan 2 (38px button centred in its slot) ·
+     DAY switch 1
+   Stacked from the top with no gaps, so every piece starts on a line.
+   ========================================================================== */
+.planner-centre {
+    justify-content: flex-start;
+}
+
+.planner-page .dailyplan-dial-wrap.planner-dial {
+    flex: 0 0 auto;
+    width: min(100%, calc(var(--rule) * 12));
+    height: calc(var(--rule) * 12);
+    aspect-ratio: auto;
+}
+
+.planner-centre-actions {
+    gap: 0;
+}
+
+.planner-centre-actions > .btn {
+    margin-block: calc((var(--rule) * 2 - var(--index-card-control-h, 38px)) / 2);
+}
+
+.planner-centre-actions .planner-day-switch {
+    height: var(--rule);
+}
+
+/* ==========================================================================
+   The day's name above the now-line: one ruled line, with one empty line
+   of paper above it. Rows: space 1 · name 1 · now 1 · dial 11 · Add Plan 2 ·
+   DAY switch 1 = 17 (the body).
+   ========================================================================== */
+.planner-day-name {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    width: 100%;
+    height: var(--rule);
+    margin: var(--rule) 0 0;
+    font-family: var(--font-heading);
+    font-size: calc(var(--rule) * 0.58);
+    font-weight: 700;
+    color: var(--label-ink, #1b2a4a);
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.planner-day-name > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transform: translateY(0.12em);
+}
+
+.planner-day-name > small {
+    flex: 0 0 auto;
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text-muted, #6f6a60);
+    transform: translateY(0.12em);
+}
+
+/* the dial gives up one line to the name */
+.planner-page .dailyplan-dial-wrap.planner-dial {
+    width: min(100%, calc(var(--rule) * 11));
+    height: calc(var(--rule) * 11);
+}
+
+/* the save-as-routine button beside the day's name, and its name field */
+.planner-day-name .planner-day-save {
+    margin-left: 2px;
+    opacity: 0.7;
+}
+
+.planner-day-name .planner-day-save:hover:not(:disabled) {
+    opacity: 1;
+    color: var(--label-ink, #1b2a4a);
+}
+
+.planner-day-name.is-naming {
+    gap: 4px;
+    padding: 0 4px;
+    font-family: var(--font-body);
+    font-weight: 400;
+}
+
+.planner-day-name.is-naming .field-control {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: calc(var(--rule) - 4px);
+    margin: 0;
+}
+
+.planner-day-name .planner-icon-btn.is-save {
+    color: var(--btn-success, #3d6b38);
+    opacity: 1;
+}
+
+/* Add Plan + Save as Routine, centred together in the two-line slot */
+.planner-centre-buttons {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    height: calc(var(--rule) * 2);
+}
+
+.planner-centre-buttons .btn {
+    height: var(--index-card-control-h, 38px);
+    margin: 0;
+    font-size: 16px;
+}
+
+/* the name moves up a line (no empty line above it); the dial takes that
+   line, so the buttons below stay exactly where they are:
+   name 1 · now 1 · dial 12 · buttons 2 · DAY switch 1 = 17 */
+.planner-day-name {
+    margin-top: 0;
+}
+
+.planner-page .dailyplan-dial-wrap.planner-dial {
+    width: min(100%, calc(var(--rule) * 12));
+    height: calc(var(--rule) * 12);
+}
+
+/* draggable preset strips */
+.planner-preset[draggable="true"] .planner-preset-use {
+    cursor: grab;
+}
+
+.planner-preset[draggable="true"]:active .planner-preset-use {
+    cursor: grabbing;
+}
+
+/* ---- the day's name: click to rename, a pencil on its right ---- */
+button.planner-day-name {
+    padding: 0 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+}
+
+button.planner-day-name:hover:not(:disabled) {
+    background: rgba(27, 42, 74, 0.06);
+}
+
+button.planner-day-name:focus-visible {
+    outline: 2px solid var(--ink-pen-focus, #0b1630);
+    outline-offset: 2px;
+}
+
+button.planner-day-name:disabled {
+    cursor: default;
+}
+
+.planner-day-name-icon {
+    flex: 0 0 auto;
+    width: 17px;
+    height: 17px;
+    opacity: 0.55;
+    transition: opacity 0.15s;
+}
+
+button.planner-day-name:hover .planner-day-name-icon {
+    opacity: 1;
+}
+
+.planner-day-name.is-editing .planner-day-name-icon {
+    opacity: 1;
+}
+
+.planner-day-name-input {
+    width: min(100%, 15em);
+    height: calc(var(--rule) - 4px);
+    padding: 0 8px;
+    border: 0;
+    border-bottom: 2px solid var(--ink-pen, #1b2a4a);
+    background: rgba(255, 255, 255, 0.6);
+    font: inherit;
+    color: inherit;
+    text-align: center;
+    outline: none;
+}

@@ -1,0 +1,263 @@
+/* ==========================================================================
+   design-system/modals.css
+   Papers laid over the book for modals (context/ui-paper-spacing-rules.md):
+
+     .spiral-page   BIG modals (create/edit forms, planner, settings):
+                    a page torn out of a spiral notebook: a column of punched
+                    holes down the left (no rings), ruled lines, no margin line. Every row lines up
+                    with the rule system: the title sits centred in the first
+                    row, labels take one row, controls a two-row slot.
+
+   Close button: .btn.btn--secondary.btn--icon.spiral-page-close (pinned on
+   the first line, see below).
+
+   Use with .ruled-paper and .rule-scope:
+     <div class="spiral-page ruled-paper rule-scope" role="dialog">
+         <header class="spiral-page-head">
+             <h3 class="spiral-page-title">…</h3>
+             <button class="btn btn--secondary btn--icon btn--corner">✕</button>
+         </header>
+         …rows…
+     </div>
+
+   Rows needed by the page decide its height; set --spiral-rows (default 20)
+   so the rule shrinks on short screens and the page always fits.
+   ========================================================================== */
+
+.spiral-page {
+    --spiral-w: 34px; /* the strip that holds the rings */
+    --rule: min(var(--rule-base), 34px);
+    position: relative;
+    box-sizing: border-box;
+    width: min(94vw, 560px);
+    /* top/bottom padding are exactly one row, so the lines line up */
+    padding: var(--rule) calc(var(--rule) * 0.9) var(--rule) calc(var(--spiral-w) + var(--rule) * 0.7);
+    border-radius: 0;
+    color: var(--text-main);
+    /* seen from above: an even edge and soft shadow all round */
+    box-shadow:
+        0 0 0 0.5px rgba(110, 84, 52, 0.35),
+        0 0 16px rgba(10, 6, 2, 0.35);
+}
+
+/* the page always fits the screen: the rule shrinks with the height */
+@supports (height: round(down, 10px, 1px)) {
+    .spiral-page {
+        --rule: round(down, clamp(22px, calc((92dvh - 2px) / var(--spiral-rows, 20)), min(var(--rule-base), 34px)), 1px);
+    }
+}
+
+/* punched holes: one centred on every row, the dim table showing through */
+.spiral-page::before {
+    content: "";
+    position: absolute;
+    top: var(--rule);
+    bottom: var(--rule);
+    left: 12px;
+    width: 12px;
+    background: radial-gradient(circle at 6px 50%, rgba(30, 20, 10, 0.75) 4.5px, transparent 5px) 0 0 / 12px var(--rule) repeat-y;
+    pointer-events: none;
+}
+
+/* title row: one row, centred between two lines, close button on the right */
+.spiral-page-head {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--rule) * 0.3);
+    height: var(--rule);
+}
+
+.spiral-page-title {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--rule) * 0.3);
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: calc(var(--rule) * 0.72);
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.spiral-page-title > span {
+    transform: translateY(0.12em); /* Kalam nudge, like every title */
+}
+
+.spiral-page-title > svg {
+    flex: 0 0 auto;
+    width: calc(var(--rule) * 0.62);
+    height: calc(var(--rule) * 0.62);
+}
+
+body[data-theme="dark"] .spiral-page {
+    box-shadow:
+        0 0 0 0.5px rgba(0, 0, 0, 0.6),
+        0 0 16px rgba(0, 0, 0, 0.55);
+}
+
+/* Close (✕): a standard icon button (same size as every other icon button,
+   --index-card-control-h), pinned top-right and centred on the page's
+   first ruled line. It takes no room in the title row. */
+.spiral-page .spiral-page-close {
+    position: absolute;
+    z-index: 2;
+    top: calc(var(--rule) - var(--index-card-control-h, 38px) / 2);
+    right: calc(var(--rule) * 0.9);
+    width: var(--index-card-control-h, 38px);
+    height: var(--index-card-control-h, 38px);
+    margin: 0;
+    font-size: 15px;
+}
+
+/* No ruled line above the title: the top margin and the title row are plain
+   paper; the lines begin under the title. */
+.spiral-page.ruled-paper {
+    background-image:
+        linear-gradient(var(--paper-bg), var(--paper-bg)),
+        linear-gradient(180deg, var(--page-line-top-fade), var(--page-line-bottom-fade)),
+        repeating-linear-gradient(
+            to bottom,
+            transparent 0,
+            transparent calc(var(--rule) - var(--page-line-thickness)),
+            var(--page-line-color) calc(var(--rule) - var(--page-line-thickness)),
+            var(--page-line-color) var(--rule)
+        );
+    background-size: 100% calc(var(--rule) + 1px), auto, auto;
+    background-repeat: no-repeat, repeat, repeat;
+    background-position: 0 0, 0 0, 0 0;
+}
+
+/* The title and its icon move up to the close button: both are centred on
+   the page's first (unlined) line. The form below keeps its rows. */
+.spiral-page .spiral-page-head {
+    transform: translateY(calc(var(--rule) * -0.5));
+}
+
+/* Final: the close button lives in the title row itself (it is a child of
+   .spiral-page-head), so the row's own centring lines it up with the title
+   and icon exactly, whatever the rule size. */
+.spiral-page .spiral-page-head .spiral-page-close {
+    /* stays position: relative (not absolute): the stitch is drawn inside it */
+    position: relative;
+    top: auto;
+    right: auto;
+    flex: 0 0 auto;
+    margin: 0 0 0 auto;
+}
+
+/* ==========================================================================
+   .flash-card   SMALL modals (pickers, confirms, quick choices): a plain
+   white punched flash card: one hole at the top centre, no lines, square
+   corners, seen from above (even soft shadow). Title row with the standard
+   icon close button; buttons in the standard 38px size.
+
+     <div class="flash-card" role="dialog">
+         <header class="flash-card-head">
+             <h3 class="flash-card-title"><svg/><span>…</span></h3>
+             <button class="btn btn--secondary btn--icon flash-card-close">✕</button>
+         </header>
+         …
+         <div class="flash-card-foot">…buttons…</div>
+     </div>
+   ========================================================================== */
+.flash-card {
+    position: relative;
+    box-sizing: border-box;
+    width: min(94vw, 420px);
+    max-height: 92dvh;
+    overflow: auto;
+    padding: 30px 18px 16px;
+    border-radius: 0;
+    background: #fffefb;
+    color: var(--text-main);
+    outline: none;
+    box-shadow:
+        0 0 0 0.5px rgba(110, 84, 52, 0.35),
+        0 0 16px rgba(10, 6, 2, 0.35);
+}
+
+/* the punched hole: the dim table shows through */
+.flash-card::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    width: 11px;
+    height: 11px;
+    margin-left: -5.5px;
+    border-radius: 50%;
+    background: rgba(30, 20, 10, 0.75);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+    pointer-events: none;
+}
+
+.flash-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.flash-card-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.flash-card-title > span {
+    transform: translateY(0.12em); /* Kalam nudge */
+}
+
+.flash-card-title > svg {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+}
+
+.flash-card .flash-card-close {
+    position: relative;
+    flex: 0 0 auto;
+    width: var(--index-card-control-h, 38px);
+    height: var(--index-card-control-h, 38px);
+    margin: 0 0 0 auto;
+}
+
+.flash-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.flash-card .btn {
+    height: var(--index-card-control-h, 38px);
+    margin: 0;
+    font-size: 16px;
+}
+
+.flash-card .btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+body[data-theme="dark"] .flash-card {
+    background: #f4efe4;
+    color: #1b2a4a;
+}
+
+/* Only whole holes: utils/spiralHoles.ts sets --spiral-holes-h to a whole
+   number of lines (until it runs, the old top/bottom inset is used). */
+.spiral-page::before {
+    bottom: auto;
+    height: var(--spiral-holes-h, calc(100% - 2 * var(--rule)));
+}

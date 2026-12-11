@@ -4,6 +4,7 @@ const User = require('../models/userModel'); // Mongoose User model
 const { reconcileUserCompletedTaskStat } = require("../utils/completedTaskStats");
 const { reconcileUserFailedTasksYesterdayStat } = require("../utils/failedTaskYesterdayStats");
 const { validateUsername } = require("../utils/usernameValidation");
+const { createGuestUser, seedGuestData, GUEST_TTL_HOURS } = require("../utils/guestAccounts");
 
 // --------------------------- REGISTER USER ---------------------------
 exports.register = async (req, res) => {
@@ -71,7 +72,8 @@ exports.login = async (req, res) => {
         const { email, password } = req.body;
 
         // ------------------- Find User -------------------
-        const user = await User.findOne({ email });
+        // guest notebooks have no known password: never log into one by email
+        const user = await User.findOne({ email, isGuest: { $ne: true } });
         if (!user) return res.status(404).json({ message: "User Not Found" });
 
         // ------------------- Compare Password -------------------
@@ -89,6 +91,32 @@ exports.login = async (req, res) => {
         res.json({ token, username: user.username });
     } catch (err) {
         res.status(500).json({ message: "Login Failed", error: err.message });
+    }
+};
+
+// --------------------------- GUEST LOGIN ---------------------------
+// "Try as guest": a fresh temporary account per visitor, with sample data.
+// It expires (and is deleted with its data) after GUEST_TTL_HOURS.
+exports.guestLogin = async (req, res) => {
+    try {
+        const user = await createGuestUser();
+        // the visitor's local date, so today's schedule lands on their today
+        await seedGuestData(user._id, { todayKey: req.body?.today });
+
+        const token = jwt.sign(
+            { id: user._id },
+            process.env.JWT_SECRET,
+            { expiresIn: `${GUEST_TTL_HOURS}h` }
+        );
+
+        res.status(201).json({
+            token,
+            username: user.username,
+            isGuest: true,
+            guestExpiresAt: user.guestExpiresAt,
+        });
+    } catch (err) {
+        res.status(500).json({ message: "Could not open a guest notebook", error: err.message });
     }
 };
 

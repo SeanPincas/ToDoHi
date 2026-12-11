@@ -28,7 +28,6 @@ const getProfilePictureSrc = (profilePicture?: string) => {
 
 const Sidebar = () => {
     const [open, setOpen] = useState(false);
-    const [hoveredTab, setHoveredTab] = useState<string | null>(null);
     const [username, setUsername] = useState("Username");
     const [showUserSettingsModal, setShowUserSettingsModal] = useState(false);
     const [sidebarMetrics, setSidebarMetrics] = useState<React.CSSProperties>({});
@@ -37,6 +36,9 @@ const Sidebar = () => {
 
     const navigate = useNavigate();
     const location = useLocation();
+    // which page the rail marks as current (gold-tooled leather patch)
+    const onDashboard = location.pathname === "/";
+    const onMemoBoard = location.pathname.startsWith("/memoboard");
     const { logout, theme, toggleTheme, user } = useAuthContext();
     const { currentQuote } = useQuote();
     const { openModal } = useTodo();
@@ -45,7 +47,6 @@ const Sidebar = () => {
 
     const [failedTasksYesterday, setFailedTasksYesterday] = useState<FailedYesterdayItem[]>([]);
 
-    const hoverCollapseTimeout = useRef<number | null>(null);
     const sidebarRef = useRef<HTMLElement | null>(null);
     const dragStateRef = useRef<{
         startX: number;
@@ -61,34 +62,13 @@ const Sidebar = () => {
     const toggleSidebar = () => setOpen((prev) => !prev);
     const closeSidebar = () => setOpen(false);
 
-    const clearHoverTimeout = () => {
-        if (hoverCollapseTimeout.current) {
-            clearTimeout(hoverCollapseTimeout.current);
-            hoverCollapseTimeout.current = null;
-        }
-    };
-
-    const handleTabHoverStart = (tabId: string) => {
-        if (open) return;
-        clearHoverTimeout();
-        setHoveredTab(tabId);
-    };
-
-    const handleTabHoverEnd = () => {
-        if (open) return;
-        clearHoverTimeout();
-        hoverCollapseTimeout.current = window.setTimeout(() => {
-            setHoveredTab(null);
-        }, 1150);
-    };
-
     useEffect(() => {
         const loadSidebarMeta = async () => {
             try {
                 const user = await getMe();
 
                 if (user?.username) {
-                    setUsername(user.username);
+                    setUsername(user.isGuest ? "Guest" : user.username);
                 }
 
                 const failedPreview = await getFailedTasksYesterdayPreview();
@@ -134,19 +114,6 @@ const Sidebar = () => {
     }, [location.pathname]);
 
     useEffect(() => {
-        if (open) {
-            clearHoverTimeout();
-            setHoveredTab(null);
-        }
-    }, [open]);
-
-    useEffect(() => {
-        return () => {
-            clearHoverTimeout();
-        };
-    }, []);
-
-    useEffect(() => {
         if (!open) return;
 
         const handlePointerDownOutside = (event: MouseEvent | PointerEvent) => {
@@ -169,8 +136,6 @@ const Sidebar = () => {
     useEffect(() => {
         const handleOpenSidebarBookmark = () => {
             setOpen(true);
-            clearHoverTimeout();
-            setHoveredTab(null);
         };
 
         window.addEventListener("todohi:open-sidebar-bookmark", handleOpenSidebarBookmark);
@@ -308,70 +273,66 @@ const Sidebar = () => {
                 />
                 <div className="sidebar-tab sidebar-tab-top" aria-label="Sidebar quick actions">
                     <button
-                        className={`sidebar-rail-btn sidebar-rail-toggle ${hoveredTab === "settings" ? "hover-stretch" : ""}`}
+                        className={`sidebar-rail-btn sidebar-rail-toggle`}
                         onClick={toggleSidebar}
                         aria-expanded={open}
                         aria-label={open ? "Collapse sidebar settings" : "Open sidebar settings"}
-                        onMouseEnter={() => handleTabHoverStart("settings")}
-                        onMouseLeave={handleTabHoverEnd}
+                        data-tooltip="Menu"
+                        data-tooltip-side="right"
                     >
                         <span className="sidebar-rail-btn-icons">
                             <Icons.Menu />
                         </span>
-                        <span className={`sidebar-rail-btn-label ${hoveredTab === "settings" ? "visible" : ""}`}>Menu</span>
                     </button>
                     <button
-                        className={`sidebar-rail-btn ${hoveredTab === "dashboard" ? "hover-stretch" : ""}`}
+                        className={`sidebar-rail-btn ${onDashboard ? "is-active" : ""}`}
                         onClick={() => navigate("/")}
                         aria-label="Go to Dashboard"
-                        onMouseEnter={() => handleTabHoverStart("dashboard")}
-                        onMouseLeave={handleTabHoverEnd}
+                        data-tooltip="Dashboard"
+                        data-tooltip-side="right"
+                        aria-current={onDashboard ? "page" : undefined}
                     >
                         <Icons.Home />
-                        <span className={`sidebar-rail-btn-label ${hoveredTab === "dashboard" ? "visible" : ""}`}>Dashboard</span>
                     </button>
                     <button
-                        className={`sidebar-rail-btn ${hoveredTab === "memo" ? "hover-stretch" : ""}`}
+                        className={`sidebar-rail-btn ${onMemoBoard ? "is-active" : ""}`}
                         onClick={() => navigate("/memoboard")}
                         aria-label="Go to Memo Board"
-                        onMouseEnter={() => handleTabHoverStart("memo")}
-                        onMouseLeave={handleTabHoverEnd}
+                        data-tooltip="Memo Board"
+                        data-tooltip-side="right"
+                        aria-current={onMemoBoard ? "page" : undefined}
                     >
                         <Icons.Memo />
-                        <span className={`sidebar-rail-btn-label ${hoveredTab === "memo" ? "visible" : ""}`}>Memo Board</span>
                     </button>
                     <button
-                        className={`sidebar-rail-btn ${hoveredTab === "task-archive" ? "hover-stretch" : ""}`}
+                        className={`sidebar-rail-btn`}
                         onClick={() => openModal("taskArchive")}
                         aria-label="Open Task Archive"
-                        onMouseEnter={() => handleTabHoverStart("task-archive")}
-                        onMouseLeave={handleTabHoverEnd}
+                        data-tooltip="Task Archive"
+                        data-tooltip-side="right"
                     >
                         <Icons.Archive />
-                        <span className={`sidebar-rail-btn-label ${hoveredTab === "task-archive" ? "visible" : ""}`}>Task Archive</span>
                     </button>
                 </div>
 
                 <div className="sidebar-tab sidebar-tab-bottom-group" aria-label="Sidebar account quick actions">
                     <button
-                        className={`sidebar-rail-btn ${hoveredTab === "user-settings" ? "hover-stretch" : ""}`}
+                        className={`sidebar-rail-btn`}
                         onClick={() => setShowUserSettingsModal(true)}
                         aria-label="Open user settings"
-                        onMouseEnter={() => handleTabHoverStart("user-settings")}
-                        onMouseLeave={handleTabHoverEnd}
+                        data-tooltip="User settings"
+                        data-tooltip-side="right"
                     >
                         <Icons.User />
-                        <span className={`sidebar-rail-btn-label ${hoveredTab === "user-settings" ? "visible" : ""}`}>User Settings</span>
                     </button>
                     <button
-                        className={`sidebar-rail-btn sidebar-rail-btn-logout ${hoveredTab === "logout" ? "hover-stretch" : ""}`}
+                        className={`sidebar-rail-btn sidebar-rail-btn-logout`}
                         onClick={logout}
                         aria-label="Logout"
-                        onMouseEnter={() => handleTabHoverStart("logout")}
-                        onMouseLeave={handleTabHoverEnd}
+                        data-tooltip="Log out"
+                        data-tooltip-side="right"
                     >
                         <Icons.Off />
-                        <span className={`sidebar-rail-btn-label ${hoveredTab === "logout" ? "visible" : ""}`}>Logout</span>
                     </button>
                 </div>
 
@@ -415,7 +376,7 @@ const Sidebar = () => {
                         className="sidebar-panel-burger"
                         onClick={closeSidebar}
                         aria-label="Collapse sidebar"
-                        title="Collapse sidebar"
+                        data-tooltip="Collapse sidebar"
                     >
                         <Icons.Menu />
                     </button>
@@ -472,10 +433,10 @@ const Sidebar = () => {
                     <div className="sidebar-divider" aria-hidden="true" />
 
                     <div className="sidebar-section failed-section">
-                        <h4 className="section-title">Failed Tasks Yesterday</h4>
+                        <h4 className="section-title">Failed Tasks Last Active Day</h4>
                         <div className="failed-task-container">
                             <ul className="failed-task-list">
-                                {failedTasksYesterday.length === 0 && <li className="failed-task-empty">No Failed Tasks Yesterday... Congratz ^o^</li>}
+                                {failedTasksYesterday.length === 0 && <li className="failed-task-empty">No Failed Tasks From Last Active Day... Congratz ^o^</li>}
                                 {failedTasksYesterday.map((task) => (
                                     <li key={task._id} className="failed-task-item">
                                         {task.title}

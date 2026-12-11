@@ -6,8 +6,7 @@
 import React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
-import LoginPage from "../pages/LoginPage";
-import RegisterPage from "../pages/RegisterPage";
+import CoverPage from "../pages/CoverPage";
 import DashboardPage from "../pages/DashboardPage";
 import MemoBoardPage from "../pages/MemoBoardPage";
 
@@ -39,8 +38,12 @@ const AppRouter: React.FC = () => {
                         <MemoProvider>
                             <Routes>
                                 {/* ---------- Public Routes ---------- */}
-                                <Route path="/login" element={<LoginPage />} />
-                                <Route path="/register" element={<RegisterPage />} />
+                                {/* One cover page for both URLs: it stays mounted while
+                                    switching, so only the card turns (no page reload). */}
+                                <Route element={<CoverPage />}>
+                                    <Route path="/login" element={null} />
+                                    <Route path="/register" element={null} />
+                                </Route>
 
                                 {/* ---------- Protected Routes ---------- */}
                                 <Route element={<ProtectedRoute />}>

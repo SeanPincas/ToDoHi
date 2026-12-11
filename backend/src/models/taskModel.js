@@ -56,6 +56,15 @@ const taskSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     },
+    // A plan's own To-Do task (utils/itemLinks.js): the plan's day + its id
+    linkedPlanDate: {
+        type: String, // YYYY-MM-DD
+        default: null
+    },
+    linkedPlanId: {
+        type: mongoose.Schema.Types.ObjectId,
+        default: null
+    },
     // Optional: link between a Task and a Memo entry
     memoId: {
         type: mongoose.Schema.Types.ObjectId,

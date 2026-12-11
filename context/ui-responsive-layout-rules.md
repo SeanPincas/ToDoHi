@@ -162,3 +162,33 @@ For each size, verify:
 
 ## Final Guiding Rule
 Responsive behavior should preserve the opened-book identity where it is useful, but usability and readability come first.
+
+## Book Frame Spacing (standard since 2026-12-02)
+Vertical space is the scarcest resource: laptop browsers often leave only 600-900px of height. The wooden table and the leather cover must not eat it.
+
+Source of truth: `frontend/src/styles/design-system/layout.css`. Every page (cover, dashboard, any future landing page) uses these tokens instead of its own numbers:
+
+| Token | What it is | Value |
+|---|---|---|
+| `--table-gap` | Wood showing between the screen edge and the book | `clamp(6px, 1.2vh, 14px)` |
+| `--book-frame-pad` | Thickness of the leather frame around the paper | `clamp(6px, 1vh, 10px)` |
+| `--book-frame-pad-x` | Leather at the left and right sides of the book (wider: an open book shows more cover at its sides) | `clamp(10px, 1.8vw, 28px)` |
+| `--book-inner-pad` | Top/bottom breathing room inside the cover | `clamp(4px, 1vh, 10px)` |
+
+Rules:
+- These are half of the old values. Do not add page-specific paddings on top of them.
+- They scale with screen height (`vh`), so short screens give back the most room.
+- Space that is left over goes to the content and the header (logo, titles), never to the frame.
+- On short screens, trim decoration before shrinking content: smaller label, then hide the tagline, then let the paper rows shrink (see `context/ui-paper-spacing-rules.md`).
+
+Wired in: `pages/CoverPage.css` (cover), `components/layout/Layout.css` (dashboard: `--shell-outer-pad`, `--book-shell-pad`).
+
+
+## Scroll Lists: Half-Row Cut
+
+Every scrolling list of rows (Daily Planner schedule, To-Do tasks, and any new list) shows its last visible row cut in half when there are more rows below. The half row is the "more to scroll" sign; no fade, no arrow.
+
+- Use `useHalfRowCut(listRef, rowCount, rowSelector?)` (`frontend/src/hooks/useHalfRowCut.ts`) and give the list the height it returns (`height` and `max-height`). It returns `null` when everything fits, so short lists keep their natural height.
+- It re-measures with a ResizeObserver on the list's box, so the rule holds on every screen size (phone, tablet, desktop) and when the window or card is resized.
+- Rows must share one height (task rows are fixed at 40px / 34px; planner rows are equal).
+- Anything else inside the same box (for example the Add Task button) is subtracted from the space first.

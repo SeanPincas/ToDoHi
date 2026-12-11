@@ -45,6 +45,25 @@ const userSchema = new mongoose.Schema({
         bookmarkStyle: { type: String, default: "bookmark-1" },
         wallpaperStyle: { type: String, default: "default" },
         frameStyle: { type: String, default: "frame-oak" },
+        // Leather book cover colour (#rrggbb). Presets live in the frontend's
+        // utils/coverStyles.ts; any valid hex is accepted for custom colours.
+        coverColor: {
+            type: String,
+            default: "#1e4276",
+            lowercase: true,
+            trim: true,
+            match: [/^#[0-9a-f]{6}$/i, "Cover color must be a hex color like #1e4276"],
+        },
+        // Wooden table under the notebook. Ids match the frontend's
+        // utils/tableWoodStyles.ts presets.
+        tableWood: {
+            type: String,
+            enum: [
+                "white-oak", "maple", "birch", "ash", "cherry", "walnut",
+                "narra", "acacia", "mahogany", "kamagong", "whitewash", "weathered",
+            ],
+            default: "white-oak",
+        },
         quoteCategory: {
             type: [String],
             validate: {
@@ -78,6 +97,17 @@ const userSchema = new mongoose.Schema({
     createdAt: {
         type: Date,
         default: Date.now
+    },
+    // "Try as guest": a temporary account for portfolio visitors.
+    // Deleted with all its data once guestExpiresAt passes (utils/guestAccounts.js).
+    isGuest: {
+        type: Boolean,
+        default: false
+    },
+    guestExpiresAt: {
+        type: Date,
+        default: null,
+        index: true
     }
 });
 

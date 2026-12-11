@@ -2,6 +2,7 @@ import React from "react";
 import { useTodo } from "../../../context/TodoContext";
 import { modalOverlayStyle } from "../../../styles/modalStyles";
 import { Icons } from "../../../styles/iconLibrary";
+import { deleteTaskArchiveEntryApi } from "../../../api/taskApi";
 
 import "./DeleteConfirmModal.css";
 import "./modalBaseTheme.css";
@@ -15,7 +16,8 @@ const DeleteConfirmModal: React.FC = () => {
     // ------------------ GUARD ------------------
     if (!modal.isOpen || modal.type !== "deleteConfirm") return null;
 
-    const { taskIds = [], onAfterDelete } = modal.data || {};
+    // fromArchive: the ids are Task Archive entries (the last active day review)
+    const { taskIds = [], onAfterDelete, fromArchive = false } = modal.data || {};
     const count = taskIds.length;
     const handleCancel = () => {
         if (modal.data?.returnContext) {
@@ -31,7 +33,8 @@ const DeleteConfirmModal: React.FC = () => {
 
         try {
             for (const id of taskIds) {
-                await deleteTask(id);
+                if (fromArchive) await deleteTaskArchiveEntryApi(id);
+                else await deleteTask(id);
             }
 
             await fetchTasks();

@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useId, useMemo, useState } from "react";
 import "./DashboardStats.css";
 
 import { useAuthContext } from "../../context/AuthContext";
@@ -19,19 +19,6 @@ const DashboardStats: React.FC = () => {
         return computeDailyDashboardStats(tasks, user);
     }, [tasks, user?.preference?.resetHour]);
 
-    const liveTotalTasksCompleted = useMemo(() => {
-        const storedTotal = user?.stats?.totalTasksCompleted ?? 0;
-        const storedCompletedToday = user?.stats?.tasksCompletedToday ?? 0;
-        const currentCompletedToday = daily?.totalTasksCompletedToday ?? 0;
-        const historicalBase = Math.max(0, storedTotal - storedCompletedToday);
-
-        return historicalBase + currentCompletedToday;
-    }, [
-        daily?.totalTasksCompletedToday,
-        user?.stats?.totalTasksCompleted,
-        user?.stats?.tasksCompletedToday,
-    ]);
-
     // ------------------ BASE STATS FROM BACKEND ------------------
     const todoStats = [
         {
@@ -42,7 +29,7 @@ const DashboardStats: React.FC = () => {
         },
         {
             label: "Total Tasks Completed",
-            value: liveTotalTasksCompleted,
+            value: user?.stats?.totalTasksCompleted ?? 0,
             icon: Icons.Check,
             tone: "green",
         },
@@ -59,7 +46,7 @@ const DashboardStats: React.FC = () => {
             tone: "blue",
         },
         {
-            label: "Failed Tasks Yesterday",
+            label: "Failed Tasks Last Active Day",
             value: user?.stats?.tasksFailedYesterday ?? 0,
             icon: Icons.Alert,
             tone: "red",
@@ -100,8 +87,90 @@ const DashboardStats: React.FC = () => {
         },
     ];
 
+    // ------------------ STAMPS (the four numbers worth a glance) ------------------
+    const doneToday = daily?.totalTasksCompletedToday ?? 0;
+    const openToday = daily?.ongoingTasksToday ?? 0;
+    const plannedToday = doneToday + openToday;
+    const progress = plannedToday > 0 ? doneToday / plannedToday : 0;
+    const failed = user?.stats?.tasksFailedYesterday ?? 0;
+
+    const [ledgerOpen, setLedgerOpen] = useState(false);
+    const ledgerId = useId();
+    const toggleLedger = () => setLedgerOpen((open) => !open);
+    const stampTip = ledgerOpen ? "Hide all stats" : "Show all stats";
+
+    // ring geometry (viewBox 0 0 40 40)
+    const RING_R = 16;
+    const RING_C = 2 * Math.PI * RING_R;
+
+    const stamps = [
+        {
+            key: "today",
+            tone: "green",
+            label: "Done today",
+            value: `${doneToday}/${plannedToday}`,
+            visual: (
+                <svg className="stats-stamp-ring" viewBox="0 0 40 40" aria-hidden="true">
+                    <circle className="stats-stamp-ring-track" cx="20" cy="20" r={RING_R} />
+                    <circle
+                        className="stats-stamp-ring-fill"
+                        cx="20"
+                        cy="20"
+                        r={RING_R}
+                        strokeDasharray={RING_C}
+                        strokeDashoffset={RING_C * (1 - progress)}
+                    />
+                </svg>
+            ),
+        },
+        {
+            key: "streak",
+            tone: "amber",
+            label: "Day streak",
+            value: user?.stats?.dailyStreak ?? 0,
+            visual: <Icons.Flame className="stats-stamp-icon" aria-hidden="true" />,
+        },
+        {
+            key: "memos",
+            tone: "violet",
+            label: "Memos",
+            value: memos?.length ?? 0,
+            visual: <Icons.Memo className="stats-stamp-icon" aria-hidden="true" />,
+        },
+        {
+            key: "failed",
+            tone: failed > 0 ? "red" : "muted",
+            label: "Missed last day",
+            value: failed,
+            visual: <Icons.Alert className="stats-stamp-icon" aria-hidden="true" />,
+        },
+    ];
+
     // --------------------------- RENDER -------------------------------------
     return (
+        <div className={`stats-glance ${ledgerOpen ? "is-ledger-open" : ""}`}>
+            <div className="stats-stamps">
+                {stamps.map((stamp) => (
+                    <button
+                        type="button"
+                        key={stamp.key}
+                        className={`stats-stamp stats-stamp--${stamp.tone}`}
+                        onClick={toggleLedger}
+                        aria-expanded={ledgerOpen}
+                        aria-controls={ledgerId}
+                        data-tooltip={stampTip}
+                    >
+                        <span className="stats-stamp-visual">{stamp.visual}</span>
+                        <span className="stats-stamp-text">
+                            <span className="stats-stamp-value">{stamp.value}</span>
+                            <span className="stats-stamp-label">{stamp.label}</span>
+                        </span>
+                    </button>
+                ))}
+            </div>
+
+            <div className="stats-ledger" id={ledgerId} inert={!ledgerOpen}>
+            <div className="stats-ledger-inner">
         <div className="stats-bar">
             <div className="stats-column">
                 {todoStats.map((item) => (
@@ -125,6 +194,9 @@ const DashboardStats: React.FC = () => {
                         <span className="stats-value">{item.value}</span>
                     </div>
                 ))}
+            </div>
+        </div>
+            </div>
             </div>
         </div>
     );

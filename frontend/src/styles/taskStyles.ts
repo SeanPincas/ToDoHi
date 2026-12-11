@@ -39,7 +39,10 @@ export const getTaskItemStyle = (
         // DnD transform + animation
         transform: CSS.Transform.toString(transform),
         transition,
-        opacity: isDragging ? 0.5 : 1,
+        // the held row stays solid and rides above the others (lifted in CSS)
+        opacity: 1,
+        position: "relative",
+        zIndex: isDragging ? 5 : undefined,
 
         // ⭐ Task color (from AddTaskModal)
         backgroundColor,

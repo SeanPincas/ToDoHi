@@ -1,4 +1,5 @@
 const Memo = require("../models/memoModel.js");
+const { syncTaskFromMemo } = require("../utils/itemLinks.js");
 const Task = require("../models/taskModel.js");
 const User = require("../models/userModel.js");
 
@@ -98,6 +99,9 @@ exports.createMemoFromTask = async (req, res) => {
             { $inc: { "stats.totalMemosCreated": 1 } }
         );
 
+        // the task remembers its memo (two-way description <-> note)
+        await Task.updateOne({ _id: task._id, userId: req.user._id }, { $set: { memoId: newMemo._id } });
+
         res.status(201).json({ message: "Memo Created From Task", memo: newMemo });
     } catch (err) {
         res.status(500).json({ message: " Error Creating Memo From Task", error: err.message })
@@ -151,6 +155,9 @@ exports.updateMemo = async (req, res) => {
         )
 
         if (!updateMemo) return res.status(404).json({ message: "Memo Not Found" });
+
+        // a memo made from a task: its note is the task's description too
+        await syncTaskFromMemo(updateMemo);
 
         res.json({ message: "Memo Updated Successfully", memo: updateMemo });
     } catch (err) {

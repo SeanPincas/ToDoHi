@@ -384,36 +384,6 @@
         margin-top: 4px;
         padding: 5px 4px 3px;
     }
-
-    .todo-modal-card::-webkit-scrollbar,
-    .todo-modal-form::-webkit-scrollbar,
-    .todo-dropdown-menu::-webkit-scrollbar {
-        width: 6px;
-    }
-
-    .todo-modal-card::-webkit-scrollbar-track,
-    .todo-modal-form::-webkit-scrollbar-track,
-    .todo-dropdown-menu::-webkit-scrollbar-track {
-        background: transparent;
-    }
-
-    .todo-modal-card::-webkit-scrollbar-thumb,
-    .todo-modal-form::-webkit-scrollbar-thumb,
-    .todo-dropdown-menu::-webkit-scrollbar-thumb {
-        background: color-mix(in srgb, var(--paper-attach-border) 70%, #8e7a57 30%);
-        border-radius: 999px;
-    }
-
-    .todo-modal-card {
-        scrollbar-width: thin;
-        scrollbar-color: color-mix(in srgb, var(--paper-attach-border) 70%, #8e7a57 30%) transparent;
-    }
-
-    .todo-modal-form,
-    .todo-dropdown-menu {
-        scrollbar-width: thin;
-        scrollbar-color: color-mix(in srgb, var(--paper-attach-border) 70%, #8e7a57 30%) transparent;
-    }
 }
 
 @media (max-width: 380px) {
@@ -446,4 +416,244 @@
     .todo-color-grid {
         grid-auto-columns: minmax(26px, 34px);
     }
+}
+
+/* ==========================================================================
+   CREATE TASK on a spiral notebook page (design-system/modals.css).
+   Every block is a whole number of ruled rows so the text and controls sit
+   on the lines (context/ui-paper-spacing-rules.md).
+   ========================================================================== */
+
+.add-task-page .add-task-form {
+    display: flex;
+    flex-direction: column;
+}
+
+.add-task-page .add-task-select-wrap {
+    position: relative;
+}
+
+.add-task-page .add-task-select-value {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--field-gap);
+    min-width: 0;
+}
+
+/* colours: filled top to bottom, then the next column (each colour's
+   light / normal / dark shades stack in one column); each swatch row is
+   centred on a ruled row */
+.add-task-page .add-task-swatches {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(3, var(--rule));
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: center;
+    justify-items: center;
+}
+
+.add-task-page .add-task-swatch {
+    width: min(calc(var(--rule) * 0.72), 100%);
+    aspect-ratio: 1;
+    padding: 0;
+    border: 1px solid rgba(0, 0, 0, 0.18);
+    border-radius: 0;
+    cursor: pointer;
+}
+
+.add-task-page .add-task-swatch:hover {
+    transform: scale(1.08);
+}
+
+.add-task-page .add-task-swatch {
+    position: relative;
+}
+
+/* chosen: a hand-drawn ink loop instead of a box */
+.add-task-page .add-task-swatch.is-on {
+    outline: none;
+}
+
+.add-task-page .add-task-swatch svg.add-task-swatch-circle {
+    position: absolute;
+    inset: -8px -9px;
+    width: calc(100% + 18px);
+    height: calc(100% + 16px);
+    transform: none;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.add-task-page .add-task-swatch-circle path {
+    fill: none;
+    stroke: var(--ink-pen);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.add-task-page .add-task-swatch:focus-visible {
+    outline: 2px dashed var(--ink-pen-focus);
+    outline-offset: 3px;
+}
+
+.add-task-page .add-task-swatch:focus-visible {
+    outline: 2px solid var(--ink-pen-focus);
+    outline-offset: 3px;
+}
+
+/* one-row tick option */
+.add-task-page .add-task-tick {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--rule) * 0.3);
+    height: var(--rule);
+    font-family: var(--font-body);
+    font-size: var(--type-body);
+    cursor: pointer;
+}
+
+.add-task-page .add-task-tick input {
+    width: calc(var(--rule) * 0.5);
+    height: calc(var(--rule) * 0.5);
+    margin: 0;
+    accent-color: var(--ink-pen);
+}
+
+.add-task-page .add-task-tick > span {
+    transform: translateY(0.12em);
+}
+
+.add-task-page .add-task-error {
+    height: var(--rule);
+    margin: 0;
+    line-height: var(--rule);
+}
+
+/* buttons: the two-row slot, Cancel left of the main action */
+.add-task-page .add-task-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: calc(var(--rule) * 0.3);
+}
+
+.add-task-page .add-task-tick-hint {
+    font-size: var(--type-note);
+    color: var(--text-muted);
+    transform: translateY(0.12em);
+}
+
+/* Description: like every control, the box is inset from its rows by the
+   control gap, so it never touches the line above */
+.add-task-page .field-control--multiline {
+    height: calc(var(--field-rows, 3) * var(--rule) - 2 * var(--rule) * var(--control-gap-ratio));
+    margin-block: calc(var(--rule) * var(--control-gap-ratio));
+    padding-block: 4px;
+}
+
+.add-task-page .field-control--multiline .field-input {
+    line-height: 1.5;
+}
+
+/* Buttons: the one standard button height (--index-card-control-h, 38px),
+   centred in the two-row slot */
+.add-task-page .add-task-actions {
+    align-items: center;
+    height: calc(var(--rule) * 2);
+}
+
+.add-task-page .add-task-actions .btn {
+    height: var(--index-card-control-h, 38px);
+    margin: 0;
+    font-size: 16px;
+}
+
+/* the colour grid sits in an ink-outlined box like the other fields: three
+   swatch rows, inset from its rows by the control gap */
+.add-task-page .add-task-swatches.field-box {
+    box-sizing: border-box;
+    height: calc(3 * var(--rule) - 2 * var(--rule) * var(--control-gap-ratio));
+    margin-block: calc(var(--rule) * var(--control-gap-ratio));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    padding: 0 var(--field-pad-x);
+    border-style: solid;
+    border-width: var(--ink-nib-width);
+    border-color: var(--field-border);
+    border-radius: var(--field-radius);
+    background: var(--field-bg);
+}
+
+.add-task-page .add-task-swatches.field-box .add-task-swatch {
+    width: min(calc(var(--rule) * 0.62), 100%);
+}
+
+/* less paper under the buttons: they sit just above the bottom edge */
+.add-task-page.spiral-page {
+    padding-bottom: calc(var(--rule) * 0.5);
+}
+
+.add-task-page .add-task-actions {
+    height: auto;
+    padding-top: calc(var(--rule) * 0.35);
+}
+
+/* ---- colour swatches: pen zigzags ---- */
+.add-task-page .add-task-swatches.field-box .add-task-swatch {
+    display: grid;
+    place-items: center;
+    width: min(calc(var(--rule) * 1.05), 100%);
+    aspect-ratio: auto;
+    height: calc(var(--rule) * 0.62);
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+}
+
+.add-task-page .add-task-swatch svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    transform: rotate(5deg);
+}
+
+.add-task-page .add-task-swatch path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: miter;
+    stroke-miterlimit: 8;
+}
+
+.add-task-page .add-task-swatch-edge {
+    stroke: rgba(60, 40, 20, 0.22);
+    stroke-width: 8.4;
+}
+
+.add-task-page .add-task-swatch-ink {
+    stroke-width: 6.5;
+}
+
+.add-task-page .add-task-swatch:hover {
+    transform: scale(1.1);
+}
+
+.add-task-page .add-task-swatch.is-on {
+    outline: 2px solid var(--ink-pen);
+    outline-offset: 2px;
+}
+
+/* the hand-drawn circle is the only "chosen" mark: no box or ring around a
+   swatch in any state (keyboard focus shows the colour's tooltip instead) */
+.add-task-page .add-task-swatches .add-task-swatch,
+.add-task-page .add-task-swatches .add-task-swatch:focus,
+.add-task-page .add-task-swatches .add-task-swatch:focus-visible,
+.add-task-page .add-task-swatches .add-task-swatch.is-on {
+    outline: none;
+    box-shadow: none;
+    border: 0;
+}
+
+/* the category menu shows 8 options before it scrolls (default 5) */
+.add-task-page .field-menu {
+    --field-menu-rows: 8;
 }

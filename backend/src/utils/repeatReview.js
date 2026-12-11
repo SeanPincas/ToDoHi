@@ -10,8 +10,17 @@ const Task = require("../models/taskModel");
 const TaskArchive = require("../models/taskArchiveModel");
 const User = require("../models/userModel");
 const { getCycleWindow } = require("./resetCycle");
+const { computeRepeatCycleKey } = require("./resetCycle");
 const { DEFAULT_ARCHIVE_LABEL, DEFAULT_REVIEW_LIMIT } = require("./repeatReviewConstants");
 const { syncPreviousCycleTasksToArchiveForUser } = require("./taskArchiveSync");
+// Only entries still waiting for a decision are offered for review. Once the
+// user acts on a day (repeat some / all), the rest become "review-done" on the
+// server, so no device asks about that day again.
+const REVIEWABLE_ARCHIVE_REASONS = ["review-pending"];
+const UNDECIDED_ARCHIVE_REASONS = ["review-pending", "repeat-unselected"];
+// The last active day's list (also shown under the To-Do card) keeps decided
+// entries, so yesterday's tasks stay visible after the user acts.
+const REVIEW_LIST_REASONS = ["review-pending", "repeat-unselected", "review-done"];
 
 function buildRepeatReviewSummary(tasks) {
     const summary = {
@@ -83,6 +92,79 @@ function mapArchiveEntryToReviewTask(entry) {
     };
 }
 
+function dedupeArchiveEntriesByOriginalTask(entries = []) {
+    const seenOriginalTaskIds = new Set();
+
+    return entries.filter((entry) => {
+        const originalTaskId = entry.originalTaskId ? String(entry.originalTaskId) : String(entry._id);
+
+        if (seenOriginalTaskIds.has(originalTaskId)) {
+            return false;
+        }
+
+        seenOriginalTaskIds.add(originalTaskId);
+        return true;
+    });
+}
+
+async function getLatestReviewCycleKeyForUser(userId) {
+    const latestReviewEntry = await TaskArchive.findOne({
+        userId,
+        repeatedAt: null,
+        archiveReason: { $in: REVIEW_LIST_REASONS },
+    })
+        .sort({ sourceCycleKey: -1, archivedAt: -1, createdAt: -1 })
+        .select("sourceCycleKey");
+
+    return latestReviewEntry?.sourceCycleKey ?? null;
+}
+
+function matchesReviewCycle(entry, reviewCycleKey, resetHour) {
+    if (!entry || !reviewCycleKey) {
+        return false;
+    }
+
+    if (entry.sourceCycleKey) {
+        return entry.sourceCycleKey === reviewCycleKey;
+    }
+
+    // Legacy fallback:
+    // older archive rows may not have sourceCycleKey yet, so we derive their
+    // bucket from the event timestamps only when the source key is missing.
+    return getLastActiveDayCycleKeyForArchiveEntry(entry, resetHour) === reviewCycleKey;
+}
+
+function getLastActiveDayCycleKeyForArchiveEntry(entry, resetHour) {
+    if (!entry) return null;
+
+    let cycleReferenceDate = null;
+
+    if (entry.archiveType === "failed") {
+        if (entry.deadline) {
+            cycleReferenceDate = new Date(new Date(entry.deadline).getTime() - 1);
+        } else {
+            cycleReferenceDate = entry.failedAt ?? entry.createdAt ?? null;
+        }
+    } else if (entry.archiveType === "completed") {
+        cycleReferenceDate = entry.completedAt ?? entry.createdAt ?? null;
+    }
+
+    if (!cycleReferenceDate) {
+        return null;
+    }
+
+    return computeRepeatCycleKey(resetHour, new Date(cycleReferenceDate));
+}
+
+function resolveLatestLastActiveDayCycleKey(entries = [], resetHour = 0) {
+    const cycleKeys = entries
+        .map((entry) => getLastActiveDayCycleKeyForArchiveEntry(entry, resetHour))
+        .filter(Boolean)
+        .sort();
+
+    return cycleKeys.length > 0 ? cycleKeys[cycleKeys.length - 1] : null;
+}
+
 async function getRepeatableTasksForUser({
     userId,
     resetHour,
@@ -132,34 +214,94 @@ async function getRepeatReviewForUser({ userId, limit = DEFAULT_REVIEW_LIMIT }) 
 
     const archivedEntries = await TaskArchive.find({
         userId,
-        sourceCycleKey: cycleWindow.currentCycleKey,
-        repeatedAt: null
+        repeatedAt: null,
+        archiveReason: { $in: REVIEW_LIST_REASONS }
     })
-        .sort({ archivedAt: 1, createdAt: 1, orderIndex: 1 })
-        .limit(limit);
+        .sort({ archivedAt: -1, createdAt: -1, orderIndex: 1 })
+        .limit(Math.max(limit * 10, 200));
 
-    const reviewTasks = archivedEntries.map(mapArchiveEntryToReviewTask);
+    const latestSourceCycleKey = await getLatestReviewCycleKeyForUser(userId);
+    const reviewCycleKey = latestSourceCycleKey
+        ?? resolveLatestLastActiveDayCycleKey(archivedEntries, resetHour)
+        ?? cycleWindow.currentCycleKey;
 
-    const summary = buildRepeatReviewSummary(reviewTasks);
+    const reviewTasks = dedupeArchiveEntriesByOriginalTask(
+        archivedEntries
+            .filter((entry) => matchesReviewCycle(entry, reviewCycleKey, resetHour))
+            .sort((a, b) => {
+                const aTime = new Date(getTaskCycleEventAt({
+                    status: a.archiveType,
+                    completedAt: a.completedAt,
+                    failedAt: a.failedAt,
+                    deadline: a.deadline,
+                    createdAt: a.createdAt
+                }) ?? a.createdAt ?? 0).getTime();
+                const bTime = new Date(getTaskCycleEventAt({
+                    status: b.archiveType,
+                    completedAt: b.completedAt,
+                    failedAt: b.failedAt,
+                    deadline: b.deadline,
+                    createdAt: b.createdAt
+                }) ?? b.createdAt ?? 0).getTime();
+
+                if (aTime !== bTime) {
+                    return aTime - bTime;
+                }
+
+                return (a.orderIndex ?? 0) - (b.orderIndex ?? 0);
+            })
+    )
+        .slice(0, limit);
+    // ask only while something in that day is still undecided
+    const reviewRequired = reviewTasks.some((entry) => REVIEWABLE_ARCHIVE_REASONS.includes(entry.archiveReason));
+    const mappedTasks = reviewTasks.map(mapArchiveEntryToReviewTask);
+    const summary = buildRepeatReviewSummary(mappedTasks);
 
     return {
-        reviewRequired: reviewTasks.length > 0,
-        cycleKey: cycleWindow.currentCycleKey,
+        reviewRequired,
+        cycleKey: reviewCycleKey,
         retentionDays,
         archiveLabel: DEFAULT_ARCHIVE_LABEL,
         reviewSource: "archive",
         summary,
-        tasks: reviewTasks
+        tasks: mappedTasks
     };
 }
 
+/**
+ * The user decided on a review: every listed entry not repeated becomes
+ * "review-done" (stays in the archive until retention, not reviewable).
+ */
+async function completeRepeatReviewForUser({ userId, archiveEntryIds = [] }) {
+    const ids = (Array.isArray(archiveEntryIds) ? archiveEntryIds : [])
+        .map(String)
+        .filter((id) => /^[a-f0-9]{24}$/i.test(id));
+    if (ids.length === 0) return { completedCount: 0 };
+    const result = await TaskArchive.updateMany(
+        {
+            userId,
+            _id: { $in: ids },
+            repeatedAt: null,
+            archiveReason: { $in: UNDECIDED_ARCHIVE_REASONS }
+        },
+        { $set: { archiveReason: "review-done" } }
+    );
+    return { completedCount: result.modifiedCount ?? 0 };
+}
+
 module.exports = {
+    completeRepeatReviewForUser,
     DEFAULT_ARCHIVE_LABEL,
     DEFAULT_REVIEW_LIMIT,
     buildRepeatReviewSummary,
     getTaskCycleEventAt,
     isWithinPreviousCycle,
     mapArchiveEntryToReviewTask,
+    REVIEWABLE_ARCHIVE_REASONS,
+    getLatestReviewCycleKeyForUser,
+    matchesReviewCycle,
+    getLastActiveDayCycleKeyForArchiveEntry,
+    resolveLatestLastActiveDayCycleKey,
     getRepeatableTasksForUser,
     getRepeatReviewForUser
 };

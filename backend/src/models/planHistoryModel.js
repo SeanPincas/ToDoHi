@@ -40,12 +40,18 @@ const planHistorySchema = new mongoose.Schema({
     // default starting duration when dragged in the future
     defaultStartTime: { type: String, default: "07:00"}, // HH:mm
     defaultEndTime: { type: String, default: "08:00"},
-    defaultDuration: { type: String, default: 60 }, //minutes
+    defaultDuration: { type: Number, default: 60 }, // minutes: the preset's usual length
 
     // User can "favorite" plan templates to pin them
     isFavorite: { type: Boolean, default: false},
 
+    // last time it was saved or planned (presets list newest first)
+    usedAt: { type: Date, default: Date.now },
+
     createdAt: { type: Date, default: Date.now }
 });
+
+// Used as the Daily Planner's Plan Presets (controllers/planPresetController.js)
+planHistorySchema.index({ userId: 1, title: 1 });
 
 module.exports = mongoose.model("PlanHistory", planHistorySchema);
