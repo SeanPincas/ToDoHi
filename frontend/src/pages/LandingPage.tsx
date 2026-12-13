@@ -6,7 +6,7 @@
 // paper, "Make it yours" on the cover's leather, and a guest ticket.
 // Visitors who aren't signed in arrive here (ProtectedRoute).
 // ============================================================================
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { useAuthContext } from "../context/AuthContext";
@@ -29,7 +29,6 @@ import plannerShot from "../assets/landing/planner.webp";
 import settingsShot from "../assets/landing/settings.webp";
 
 import "./LandingPage.css";
-import { apiErrorMessage } from "../utils/apiError";
 
 /** a screenshot as a print taped to the desk */
 const Print: React.FC<{ src: string; alt: string; tilt?: number; dark?: boolean; className?: string }> = ({
@@ -77,11 +76,9 @@ const NAV_LINKS = [
 const todayLabel = () => new Date().toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
 
 const LandingPage: React.FC = () => {
-    const { isAuthenticated, loginAsGuest } = useAuthContext();
+    const { isAuthenticated } = useAuthContext();
     const { openModal } = useTodo();
     const navigate = useNavigate();
-    const [guestBusy, setGuestBusy] = useState(false);
-    const [guestError, setGuestError] = useState<string | null>(null);
 
     // while the landing page is open, the page scrollbar is a cream paper
     // ribbon: a cover-coloured one would vanish against the leather cover
@@ -90,24 +87,11 @@ const LandingPage: React.FC = () => {
         return () => document.body.classList.remove("lp-body");
     }, []);
 
-    // "Try it now": a fresh guest notebook (or straight in, if signed in)
-    const tryItNow = async () => {
-        if (isAuthenticated) {
-            navigate("/");
-            return;
-        }
-        setGuestError(null);
-        setGuestBusy(true);
-        try {
-            await loginAsGuest();
-        } catch (err: unknown) {
-            console.error("[LandingPage] Failed opening a guest notebook:", err);
-            setGuestError(apiErrorMessage(err, "Couldn't open a guest notebook. Try again."));
-            setGuestBusy(false);
-        }
-    };
+    // "Get Started": the login / register page, where a visitor picks a guest
+    // notebook or a real account (or straight in, if already signed in)
+    const getStarted = () => navigate(isAuthenticated ? "/" : "/login");
 
-    const tryLabel = guestBusy ? "Opening your notebook…" : isAuthenticated ? "Open my notebook" : "Try it now";
+    const startLabel = isAuthenticated ? "Open my notebook" : "Get Started";
 
     return (
         <div className="lp texture-desk">
@@ -137,8 +121,11 @@ const LandingPage: React.FC = () => {
                             <Link to="/login" className="lp-btn lp-btn--tan">
                                 Log in
                             </Link>
-                            <button type="button" className="lp-btn lp-btn--green" onClick={tryItNow} disabled={guestBusy}>
-                                Try as guest
+                            <Link to="/register" className="lp-btn lp-btn--tan">
+                                Register
+                            </Link>
+                            <button type="button" className="lp-btn lp-btn--green" onClick={getStarted}>
+                                Get Started
                             </button>
                         </>
                     )}
@@ -159,23 +146,17 @@ const LandingPage: React.FC = () => {
                         to cork, and lay your hours out on a dial.
                     </p>
                     <div className="lp-actions">
-                        <button type="button" className="lp-btn lp-btn--green lp-btn--big" onClick={tryItNow} disabled={guestBusy}>
-                            {tryLabel}
+                        <button type="button" className="lp-btn lp-btn--green lp-btn--big" onClick={getStarted}>
+                            {startLabel}
                         </button>
                     </div>
-                    {guestError ? (
-                        <p className="lp-error" role="alert">
-                            {guestError}
+                    {!isAuthenticated && (
+                        <p className="lp-scribble">
+                            <svg width="46" height="30" viewBox="0 0 46 30" aria-hidden="true">
+                                <path d="M44 26C26 28 12 20 10 4M10 4l-5 8M10 4l6 7" />
+                            </svg>
+                            try as guest · no sign-up · resets every 24 hours
                         </p>
-                    ) : (
-                        !isAuthenticated && (
-                            <p className="lp-scribble">
-                                <svg width="46" height="30" viewBox="0 0 46 30" aria-hidden="true">
-                                    <path d="M44 26C30 28 12 22 6 6M6 6l-2 10M6 6l9 6" />
-                                </svg>
-                                no sign-up · resets every 24 hours
-                            </p>
-                        )
                     )}
                 </div>
                 <div className="lp-hero-shot">
@@ -448,8 +429,8 @@ const LandingPage: React.FC = () => {
                             every 24 hours; make an account when you want to keep yours.
                         </p>
                         <div className="lp-actions">
-                            <button type="button" className="lp-btn lp-btn--paper lp-btn--big" onClick={tryItNow} disabled={guestBusy}>
-                                {tryLabel}
+                            <button type="button" className="lp-btn lp-btn--paper lp-btn--big" onClick={getStarted}>
+                                {startLabel}
                             </button>
                             {!isAuthenticated && (
                                 <Link to="/register" className="lp-btn lp-btn--outline lp-btn--big">

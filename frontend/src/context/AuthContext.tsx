@@ -203,7 +203,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         localStorage.removeItem("username");
         setToken(null);
         setUser(null);
-        navigate("/login", { replace: true });
+        // back to the front door
+        navigate("/welcome", { replace: true });
     };
 
     // ---------------- REFRESH USER (STATS / SNAPSHOTS) ----------------
