@@ -30,6 +30,7 @@ interface User {
         quoteDelay?: 5 | 10 | 30 | 45 | 60;
         theme: "light" | "dark";
         bookmarkStyle?: string;
+        namePlateStyle?: string;
         wallpaperStyle?: string;
         frameStyle?: string;
         coverColor?: string;
@@ -127,7 +128,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             }
 
             try {
-                const current = await getCurrentUserApi();
+                const current = await getCurrentUserApi<User>();
                 setUser(current);
 
                 if (current?.preference?.theme) {
@@ -162,7 +163,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         setToken(data.token);
 
-        const currentUser = await getCurrentUserApi();
+        const currentUser = await getCurrentUserApi<User>();
         setUser(currentUser);
 
         if (currentUser?.preference?.theme) {
@@ -181,7 +182,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         setToken(data.token);
 
-        const currentUser = await getCurrentUserApi();
+        const currentUser = await getCurrentUserApi<User>();
         setUser(currentUser);
 
         if (currentUser?.preference?.theme) {
@@ -208,7 +209,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // ---------------- REFRESH USER (STATS / SNAPSHOTS) ----------------
     const refreshUser = async () => {
         try {
-            const current = await getCurrentUserApi();
+            const current = await getCurrentUserApi<User>();
             setUser(current);
 
             if (current?.preference?.theme) {

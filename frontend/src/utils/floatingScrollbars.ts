@@ -116,9 +116,9 @@ const update = (entry: Entry) => {
     const showX = canScroll(el, "x");
 
     // Leather colour follows the area (a swatch may override it locally).
-    const cover = getComputedStyle(isPage(el) ? document.body : el)
-        .getPropertyValue("--leather-cover-base")
-        .trim();
+    // (--scrollbar-leather overrides it, e.g. on the landing page)
+    const style = getComputedStyle(isPage(el) ? document.body : el);
+    const cover = (style.getPropertyValue("--scrollbar-leather") || style.getPropertyValue("--leather-cover-base")).trim();
 
     (["y", "x"] as Axis[]).forEach((axis) => {
         const { track, thumb } = entry.bars[axis];

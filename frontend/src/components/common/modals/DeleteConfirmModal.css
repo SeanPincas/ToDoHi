@@ -1,100 +1,77 @@
+/* ==========================================================================
+   DeleteConfirmModal.css  the danger confirm card, shared by
+   DeleteConfirmModal (tasks) and DeleteConfirmMemoModal (memos)
+   (the card itself: .flash-card in design-system/modals.css)
+   ========================================================================== */
 .delete-confirm-overlay {
-    z-index: 999;
-}
-
-.delete-confirm-card {
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    width: min(94vw, 520px);
-    max-width: 94vw;
-    padding: 22px 22px 20px;
-}
-
-.delete-confirm-card.task-management-modal.paper-sheet-lines {
-    --page-line-gap: 28px;
-    --page-line-color: rgba(107, 126, 145, 0.34);
-    background-image:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.02) 24%),
-        repeating-linear-gradient(
-            to bottom,
-            transparent 0,
-            transparent calc(var(--page-line-gap) - 1px),
-            var(--page-line-color) calc(var(--page-line-gap) - 1px),
-            var(--page-line-color) var(--page-line-gap)
-        );
-    background-size: 100% 100%, 100% var(--page-line-gap);
-    background-position: top left, top left;
-    background-color: var(--paper-bg);
-    background-repeat: no-repeat, repeat;
-}
-
-.delete-confirm-title-group {
-    padding-top: 0;
-}
-
-.warning-icon {
-    color: var(--red-accent);
-}
-
-.delete-confirm-copy-block {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    margin: 0;
-    padding: 8px 12px 7px;
-    border: 1.5px solid color-mix(in srgb, var(--paper-attach-border) 86%, #fff 14%);
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--paper-bg) 84%, #fff 16%);
-    box-shadow:
-        5px 6px 10px var(--modal-paper-shadow),
-        2px 0 6px var(--modal-paper-shadow-side),
-        0 1px 0 rgba(255, 255, 255, 0.55) inset;
-}
-
-.delete-confirm-message {
-    margin: 0;
-    text-align: center;
-}
-
-.delete-confirm-note {
-    margin: 0;
-    font-size: 0.82rem;
-    line-height: 1.25;
-    text-align: center;
-    color: var(--red-accent);
-    font-family: var(--font-heading);
-}
-
-.delete-confirm-actions {
+    position: fixed;
+    inset: 0;
+    z-index: 1002;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    margin-top: 2px;
+    place-items: center;
+    padding: 16px;
+    background: rgba(20, 16, 10, 0.38);
 }
 
-.delete-confirm-action-btn {
-    min-height: 48px;
-    font-family: var(--font-heading);
-    font-size: 0.95rem;
-    line-height: 1.05;
+.flash-card.delete-confirm-card {
+    width: min(94vw, 420px);
 }
 
-.delete-confirm-action-btn span {
-    transform: translateY(1px);
+/* what goes: names on ruled lines, each with its colour */
+.delete-confirm-list {
+    margin: 0 0 10px;
+    padding: 0;
+    list-style: none;
 }
 
-@media (max-width: 640px) {
-    .delete-confirm-card {
-        width: min(94vw, 94vw);
-        padding: 20px 18px 18px;
-    }
+.delete-confirm-list li {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 30px;
+    border-bottom: 1px solid rgba(27, 42, 74, 0.12);
+    font-size: 15.5px;
+    color: var(--text-main);
+}
 
-    .delete-confirm-actions {
-        grid-template-columns: 1fr;
-    }
+.delete-confirm-list li > i {
+    flex: 0 0 auto;
+    width: 12px;
+    height: 12px;
+    border: 1.5px solid rgba(27, 42, 74, 0.45);
+    border-radius: 3px;
+}
 
-    .delete-confirm-action-btn {
-        min-height: 44px;
-    }
+.delete-confirm-list li > span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-decoration: line-through;
+    text-decoration-color: rgba(154, 58, 48, 0.55);
+}
+
+.delete-confirm-list li.is-more {
+    padding-left: 21px;
+    font-size: 14px;
+    color: var(--text-muted, #6f6a60);
+}
+
+.delete-confirm-warning {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: #9a3a30;
+}
+
+.delete-confirm-warning svg {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+}
+
+.delete-confirm-error {
+    margin: 6px 0 0;
 }

@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import "./DashboardStats.css";
 
 import { useAuthContext } from "../../context/AuthContext";
@@ -87,6 +87,12 @@ const DashboardStats: React.FC = () => {
         },
     ];
 
+    /** a row's bar length: its number against its column's biggest (6% at least, so a 1 still shows) */
+    const barWidth = (value: number, column: { value: number }[]) => {
+        const max = Math.max(1, ...column.map((c) => c.value));
+        return value <= 0 ? 0 : Math.max(6, Math.round((value / max) * 100));
+    };
+
     // ------------------ STAMPS (the four numbers worth a glance) ------------------
     const doneToday = daily?.totalTasksCompletedToday ?? 0;
     const openToday = daily?.ongoingTasksToday ?? 0;
@@ -96,8 +102,44 @@ const DashboardStats: React.FC = () => {
 
     const [ledgerOpen, setLedgerOpen] = useState(false);
     const ledgerId = useId();
-    const toggleLedger = () => setLedgerOpen((open) => !open);
-    const stampTip = ledgerOpen ? "Hide all stats" : "Show all stats";
+    // (a tap opens it too; a tap anywhere else, or Esc, closes it)
+    const glanceRef = useRef<HTMLDivElement | null>(null);
+
+    // hovering the tickets (or the open ledger) shows it; leaving hides it
+    // after a moment, so the pointer can travel from a ticket to the panel.
+    // A click / tap still toggles it (touch screens, keyboard).
+    const hideTimer = useRef<number | null>(null);
+    const cancelHide = () => {
+        if (hideTimer.current !== null) window.clearTimeout(hideTimer.current);
+        hideTimer.current = null;
+    };
+    const showLedger = () => {
+        cancelHide();
+        setLedgerOpen(true);
+    };
+    const hideLedgerSoon = () => {
+        cancelHide();
+        hideTimer.current = window.setTimeout(() => setLedgerOpen(false), 180);
+    };
+    useEffect(() => cancelHide, []);
+
+    // the floating ledger closes on Escape or a click outside the tickets / ledger
+    useEffect(() => {
+        if (!ledgerOpen) return;
+        const onDown = (event: MouseEvent) => {
+            if (glanceRef.current && !glanceRef.current.contains(event.target as Node)) setLedgerOpen(false);
+        };
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key === "Escape") setLedgerOpen(false);
+        };
+        document.addEventListener("mousedown", onDown);
+        window.addEventListener("keydown", onKey);
+        return () => {
+            document.removeEventListener("mousedown", onDown);
+            window.removeEventListener("keydown", onKey);
+        };
+    }, [ledgerOpen]);
+    const stampTip = undefined; // the ledger opens on hover: no tooltip needed
 
     // ring geometry (viewBox 0 0 40 40)
     const RING_R = 16;
@@ -148,14 +190,19 @@ const DashboardStats: React.FC = () => {
 
     // --------------------------- RENDER -------------------------------------
     return (
-        <div className={`stats-glance ${ledgerOpen ? "is-ledger-open" : ""}`}>
+        <div
+            ref={glanceRef}
+            className={`stats-glance ${ledgerOpen ? "is-ledger-open" : ""}`}
+            onMouseEnter={showLedger}
+            onMouseLeave={hideLedgerSoon}
+        >
             <div className="stats-stamps">
-                {stamps.map((stamp) => (
+                {stamps.map((stamp, i) => (
                     <button
                         type="button"
                         key={stamp.key}
-                        className={`stats-stamp stats-stamp--${stamp.tone}`}
-                        onClick={toggleLedger}
+                        className={`stats-stamp stats-ticket stats-stamp--${stamp.tone}`}
+                        onClick={showLedger}
                         aria-expanded={ledgerOpen}
                         aria-controls={ledgerId}
                         data-tooltip={stampTip}
@@ -164,6 +211,10 @@ const DashboardStats: React.FC = () => {
                         <span className="stats-stamp-text">
                             <span className="stats-stamp-value">{stamp.value}</span>
                             <span className="stats-stamp-label">{stamp.label}</span>
+                        </span>
+                        {/* the tear-off stub, past the perforation */}
+                        <span className="stats-ticket-stub" aria-hidden="true">
+                            No.{101 + i}
                         </span>
                     </button>
                 ))}
@@ -179,6 +230,10 @@ const DashboardStats: React.FC = () => {
                             <item.icon className="stats-item-icon" />
                             <span className="stats-label">{item.label}</span>
                         </div>
+                        {/* a bar: this number against the column's biggest */}
+                        <span className="stats-meter" aria-hidden="true">
+                            <span style={{ width: `${barWidth(item.value, todoStats)}%` }} />
+                        </span>
                         <span className="stats-value">{item.value}</span>
                     </div>
                 ))}
@@ -191,6 +246,10 @@ const DashboardStats: React.FC = () => {
                             <item.icon className="stats-item-icon" />
                             <span className="stats-label">{item.label}</span>
                         </div>
+                        {/* a bar: this number against the column's biggest */}
+                        <span className="stats-meter" aria-hidden="true">
+                            <span style={{ width: `${barWidth(item.value, plannerMemoStats)}%` }} />
+                        </span>
                         <span className="stats-value">{item.value}</span>
                     </div>
                 ))}

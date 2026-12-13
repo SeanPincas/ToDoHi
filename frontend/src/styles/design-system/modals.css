@@ -250,6 +250,22 @@ body[data-theme="dark"] .spiral-page {
     height: 16px;
 }
 
+/* a confirm card: the notebook's red rule under the title */
+.flash-card--ruled .flash-card-head {
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid rgba(192, 57, 43, 0.55);
+}
+
+/* a destructive confirm: oxblood title icon, a red edge along the top */
+.flash-card--danger {
+    border-top: 4px solid #9a3a30;
+}
+
+.flash-card--danger .flash-card-title > svg {
+    color: #9a3a30;
+}
+
 body[data-theme="dark"] .flash-card {
     background: #f4efe4;
     color: #1b2a4a;

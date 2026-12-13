@@ -4,7 +4,8 @@ import { useAuthContext } from "../../../context/AuthContext";
 import { useTodo } from "../../../context/TodoContext";
 import { useMemoContext } from "../../../context/MemoContext";
 import { getStatsHistory, type StatsHistory } from "../../../api/statsApi";
-import { daysEndingOn, shiftKey, todayKeyFor, type DayBucket } from "../../../utils/chartStats";
+import { daysEndingOn, todayKeyFor, type DayBucket } from "../../../utils/chartStats";
+import { shiftKey } from "../../../utils/dateKeys";
 import { PLANS_CHANGED } from "../../../utils/linkEvents";
 
 /** How far back the charts look: the streak calendar's 5 weeks. */

@@ -11,6 +11,7 @@ import { Icons } from "../../styles/iconLibrary";
 import { USERNAME_MAX_LENGTH, validateUsername } from "../../utils/usernameValidation";
 import CoverLegalLinks from "./CoverLegalLinks";
 import GuestEntry from "./GuestEntry";
+import { apiErrorMessage } from "../../utils/apiError";
 
 interface SignUpFormProps {
     email: string;
@@ -61,9 +62,7 @@ const SignUpForm = ({ email, onEmailChange, onRegistered, onSwitchToSignIn }: Si
             await register(normalizedUsername, email.trim(), password.trim());
             onRegistered(email.trim());
         } catch (err: unknown) {
-            const message =
-                (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-            setError(message || "Registration failed. Please try again.");
+            setError(apiErrorMessage(err, "Registration failed. Please try again."));
         } finally {
             setBusy(false);
         }

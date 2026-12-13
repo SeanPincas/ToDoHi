@@ -1,0 +1,560 @@
+/* ==========================================================================
+   darkTheme.css  DARK MODE: "Chalkboard night" (design D2, black matte)
+
+   Dark mode is its own fixed design, not a shade over the light picks:
+   while it's on, the user's cover colour, table wood, bookmark pattern,
+   memo-board frame, wallpaper and name plate are all replaced by:
+     - a black matte leather notebook
+     - a dark wood desk
+     - slate pages written in chalk-white ink, chalk-green accents
+     - a forest-green bookmark with chalk doodles
+     - the memo board as a framed blackboard; memos as chalk-tinted cards
+   The light picks stay saved and come back in light mode.
+
+   Every rule starts with `html body[data-theme="dark"]` so it outranks the
+   older per-component dark rules whatever order the CSS loads in.
+   ========================================================================== */
+
+html body[data-theme="dark"] {
+    /* ---- palette: neutral slate + chalk (no navy) ---- */
+    --text-main: #ecebe4;
+    --text-muted: #a9a8a0;
+    --app-shell-bg: #15120f;
+    --table-bg-fallback: #1d1712;
+    --desk-shadow: rgba(0, 0, 0, 0.45);
+    --paper-bg: #25282c;
+    --sheet-bg: #2c2f33;
+    --white: var(--sheet-bg);
+    --rule-line: rgba(236, 235, 228, 0.1);
+    --page-line-color: var(--rule-line);
+    --page-line-top-fade: rgba(255, 255, 255, 0.06);
+    --page-line-bottom-fade: rgba(0, 0, 0, 0.14);
+
+    --blue-dark: #e6e3d8; /* ink for headings, links, outlines */
+    --blue-light: #8f948f;
+    --red-accent: #e39a8f;
+    --success-accent: #9fd3a8;
+    --warning-accent: #e0c27a;
+    --memo-accent: #c8b4f0;
+    --info-accent: #9cc3cf;
+    --info-accent-hover: #8ab3c0;
+    --info-border: #a9ccd6;
+    --guide-accent: #cfcdc4;
+    --guide-accent-hover: #ecebe4;
+
+    --btn-primary: #3d5a4a;
+    --btn-primary-hover: #4a6b58;
+    --btn-outline: #dcdad0;
+    --btn-danger: #c9665f;
+    --btn-danger-hover: #b5574f;
+
+    --border-ink-soft: rgba(236, 235, 228, 0.42);
+    --border-ink-strong: rgba(236, 235, 228, 0.7);
+
+    /* fountain-pen ink → chalk */
+    --ink-pen: #dcdad0;
+    --ink-pen-focus: #f6f4ec;
+
+    /* ---- the notebook: black matte leather (whatever cover is picked) ---- */
+    --leather-cover-base: #161618;
+    --leather-texture:
+        radial-gradient(ellipse 120% 95% at 50% 45%, transparent 58%, rgba(0, 0, 0, 0.35) 100%),
+        linear-gradient(145deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 40%, rgba(0, 0, 0, 0.2)),
+        var(--leather-grain);
+
+    /* leather buttons: chalk-forest primary (not the cover's black) */
+    --btn-leather-primary: #3d5a4a;
+    --btn-leather-secondary: #6e5236;
+    --btn-stitch: rgba(236, 235, 228, 0.6);
+
+    /* ---- the desk: dark wood (whatever wood is picked) ---- */
+    --table-wood-base: #2a1e16;
+    --table-wood-blend: overlay;
+    --table-wood-veil: rgba(18, 12, 8, 0.38);
+    --table-wood-glow: rgba(255, 228, 190, 0.05);
+    --table-wood-grain: url("../assets/textures/wood-grain.webp");
+
+    /* book depth: neutral light, no blue */
+    --book-curve-light: 200, 198, 190;
+
+    /* index cards */
+    --index-card-blue: rgba(236, 235, 228, 0.1);
+    --index-card-edge: rgba(236, 235, 228, 0.14);
+    --index-card-neo-light: rgba(236, 235, 228, 0.05);
+
+    /* memo board tokens */
+    --memo-frame-header-bg: rgba(0, 0, 0, 0.25);
+    --memo-cork-shadow: inset 0 3px 14px rgba(0, 0, 0, 0.6);
+}
+
+/* the older per-component dark rules that used navy-ish ink → chalk */
+html body[data-theme="dark"] .btn--ghost {
+    --btn-leather: #2e3236;
+    --btn-stitch: rgba(236, 235, 228, 0.5);
+    color: #ecebe4;
+}
+
+html body[data-theme="dark"] .date-selector-label {
+    border-color: rgba(236, 235, 228, 0.3);
+}
+
+html body[data-theme="dark"] .weekly-charts-dot {
+    border-color: #dcdad0;
+}
+
+html body[data-theme="dark"] .weekly-charts-dot.is-on {
+    background: #dcdad0;
+}
+
+html body[data-theme="dark"] .dailyplan-preview,
+html body[data-theme="dark"] .dailyplan-dial-wrap {
+    --dial-tick: rgba(236, 235, 228, 0.32);
+    --dial-label: #a9a8a0;
+}
+
+html body[data-theme="dark"] .todo-filter-chip,
+html body[data-theme="dark"] .todo-filter-swatch.is-all {
+    color: var(--ink-pen);
+    border-color: rgba(236, 235, 228, 0.38);
+}
+
+html body[data-theme="dark"] .todo-filter-chip.is-on {
+    background: var(--ink-pen);
+    color: #1f2225;
+}
+
+/* ==========================================================================
+   THE BOOKMARK: forest green with chalk doodles, chalk stitching,
+   slate frosted panels (replaces the picked pattern)
+   ========================================================================== */
+html body[data-theme="dark"] .sidebar-panel.bm-ribbon {
+    --bm-paper: rgba(36, 40, 43, 0.92);
+    --bm-ink: #ecebe4;
+    background:
+        linear-gradient(115deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 38%),
+        /* chalk dots and scribbles */
+        radial-gradient(circle at 40% 30%, rgba(255, 255, 255, 0.22) 0 1.6px, transparent 2.4px) 0 0 / 34px 34px,
+        radial-gradient(circle at 70% 70%, rgba(255, 255, 255, 0.14) 0 1px, transparent 1.6px) 0 0 / 22px 22px,
+        repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0 2px, transparent 2px 16px),
+        #21392c;
+}
+
+html body[data-theme="dark"] .bm-stitch {
+    border-left-color: rgba(236, 235, 228, 0.55);
+}
+
+/* ==========================================================================
+   THE MEMO BOARD: a framed blackboard on the dark desk
+   ========================================================================== */
+html body[data-theme="dark"] .memo-board-page {
+    background: transparent; /* the dark wood desk shows (no wallpaper) */
+}
+
+html body[data-theme="dark"] .memo-board-frame {
+    background:
+        linear-gradient(135deg, rgba(122, 85, 54, 0.92), rgba(70, 46, 27, 0.96)),
+        url("../assets/textures/wood-grain.webp") center / cover;
+    background-blend-mode: multiply;
+    box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.25), 0 14px 34px rgba(0, 0, 0, 0.55);
+}
+
+html body[data-theme="dark"] .memo-board-canvas {
+    background:
+        radial-gradient(ellipse 60% 45% at 30% 30%, rgba(255, 255, 255, 0.07), transparent 70%),
+        radial-gradient(ellipse 45% 35% at 75% 70%, rgba(255, 255, 255, 0.05), transparent 70%),
+        repeating-linear-gradient(8deg, rgba(255, 255, 255, 0.012) 0 3px, transparent 3px 9px),
+        #26332c;
+    box-shadow: inset 0 3px 14px rgba(0, 0, 0, 0.6), inset 0 0 0 2px rgba(0, 0, 0, 0.25);
+}
+
+/* memos: chalk-tinted cards, chalk-white writing */
+html body[data-theme="dark"] .memo-card-overlay {
+    color: #ecebe4;
+}
+
+html body[data-theme="dark"] .memo-card-overlay:not(.memo-card-overlay--image) .memo-sheet {
+    background: linear-gradient(135deg,
+            color-mix(in srgb, var(--memo-paper, #fff) 22%, #2f3d35) 78%,
+            color-mix(in srgb, var(--memo-paper, #fff) 14%, #24302a) 100%);
+    box-shadow: 0 0 0 1px rgba(236, 235, 228, 0.22), 0 6px 12px rgba(0, 0, 0, 0.5);
+}
+
+html body[data-theme="dark"] .memo-card-overlay .memo-footer {
+    border-top-color: rgba(236, 235, 228, 0.3);
+    color: rgba(236, 235, 228, 0.75);
+}
+
+/* a list: the torn page in slate, chalk margin and rules */
+html body[data-theme="dark"] .memo-card-overlay--list .memo-sheet {
+    background:
+        linear-gradient(90deg, transparent 25px, rgba(240, 160, 150, 0.45) 25px 26.5px, transparent 26.5px),
+        color-mix(in srgb, var(--memo-paper, #fff) 16%, #2c3732);
+    box-shadow: none;
+    filter: drop-shadow(0 0 1px rgba(236, 235, 228, 0.35)) drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5));
+}
+
+html body[data-theme="dark"] .memo-list-rows {
+    background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--list-rule) - 1px), rgba(236, 235, 228, 0.16) calc(var(--list-rule) - 1px) var(--list-rule));
+}
+
+/* photo prints and polaroids stay cream (so marker captions read), dimmed */
+html body[data-theme="dark"] .memo-sheet.memo-sheet--photo:not(.memo-sheet--sticker) {
+    background: #e2dccd;
+    box-shadow: 0 8px 14px rgba(0, 0, 0, 0.55);
+}
+
+html body[data-theme="dark"] .memo-photo {
+    filter: brightness(0.92);
+}
+
+/* the zoomed views */
+html body[data-theme="dark"] .memo-view-memo {
+    background: linear-gradient(135deg,
+            color-mix(in srgb, var(--memo-paper, #fff) 22%, #2f3d35) 80%,
+            color-mix(in srgb, var(--memo-paper, #fff) 14%, #24302a) 100%);
+    color: #ecebe4;
+    box-shadow: 0 0 0 1px rgba(236, 235, 228, 0.22), 0 18px 30px rgba(0, 0, 0, 0.6);
+}
+
+html body[data-theme="dark"] .memo-view-list {
+    background:
+        linear-gradient(90deg, transparent 48px, rgba(240, 160, 150, 0.5) 48px 50px, transparent 50px),
+        color-mix(in srgb, var(--memo-paper, #fff) 16%, #2c3732);
+    color: #ecebe4;
+}
+
+html body[data-theme="dark"] .memo-view-note,
+html body[data-theme="dark"] .memo-view-rows {
+    --view-rule-ink: rgba(236, 235, 228, 0.16);
+}
+
+html body[data-theme="dark"] .memo-view-note {
+    background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--view-rule) - 1px), rgba(236, 235, 228, 0.14) calc(var(--view-rule) - 1px) var(--view-rule));
+    background-attachment: local;
+}
+
+html body[data-theme="dark"] .memo-view-rows {
+    background:
+        linear-gradient(rgba(236, 235, 228, 0.18), rgba(236, 235, 228, 0.18)) 0 0 / 100% 1px no-repeat,
+        repeating-linear-gradient(to bottom, transparent 0 calc(var(--view-rule) - 1px), rgba(236, 235, 228, 0.18) calc(var(--view-rule) - 1px) var(--view-rule));
+    background-attachment: local;
+}
+
+html body[data-theme="dark"] .memo-view-foot,
+html body[data-theme="dark"] .memo-view-list .memo-view-foot {
+    border-top-color: rgba(236, 235, 228, 0.3);
+    color: rgba(236, 235, 228, 0.75);
+}
+
+html body[data-theme="dark"] .memo-view-tick {
+    border-color: rgba(236, 235, 228, 0.6);
+    background: rgba(0, 0, 0, 0.15);
+}
+
+html body[data-theme="dark"] .memo-view-progress {
+    border-color: rgba(236, 235, 228, 0.5);
+}
+
+html body[data-theme="dark"] .memo-view-photo:not(.memo-view-photo--sticker) {
+    background: #e2dccd;
+}
+
+/* the dashboard's memo card rows keep their own light paper colours in dark
+   mode (your call), so their writing stays dark ink */
+html body[data-theme="dark"] .memo-preview-item {
+    color: #1b2a4a;
+}
+
+/* ==========================================================================
+   MODAL PAPERS: slate sheets with chalk rules (they had fixed cream colours)
+   ========================================================================== */
+
+/* flash cards (small modals) */
+html body[data-theme="dark"] .flash-card {
+    background: #2c2f33;
+    color: var(--text-main);
+    box-shadow: 0 0 0 0.5px rgba(236, 235, 228, 0.18), 0 0 18px rgba(0, 0, 0, 0.6);
+}
+
+html body[data-theme="dark"] .flash-card::before {
+    background: rgba(0, 0, 0, 0.75);
+}
+
+/* User Settings: the page, its divider tabs and the index card */
+html body[data-theme="dark"] .settings-page {
+    background-color: #25282c;
+    background-image: repeating-linear-gradient(to bottom, transparent 0 31px, rgba(236, 235, 228, 0.07) 31px 32px);
+    color: var(--text-main);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6);
+}
+
+html body[data-theme="dark"] .settings-tab {
+    background: #3a3530;
+    color: var(--text-main);
+}
+
+html body[data-theme="dark"] .settings-tab--preferences {
+    background: #33402f;
+}
+
+html body[data-theme="dark"] .settings-tab--appearance {
+    background: #45332c;
+}
+
+html body[data-theme="dark"] .settings-tab.is-on {
+    background: #2c2f33;
+    box-shadow: 0 -1px 0 0.5px rgba(236, 235, 228, 0.16);
+}
+
+html body[data-theme="dark"] .settings-card {
+    background-color: #2c2f33;
+    background-image:
+        linear-gradient(to bottom, transparent 52px, rgba(240, 150, 140, 0.5) 52px, rgba(240, 150, 140, 0.5) 54px, transparent 54px),
+        repeating-linear-gradient(to bottom, transparent 0 31px, rgba(236, 235, 228, 0.1) 31px 32px);
+    box-shadow: 0 0 0 0.5px rgba(236, 235, 228, 0.16), 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+html body[data-theme="dark"] .settings-card-hole {
+    background: rgba(0, 0, 0, 0.75);
+}
+
+html body[data-theme="dark"] .settings-avatar {
+    border-color: #dcdad0;
+    background: #3a3530;
+}
+
+/* small slips and rows that were cream */
+html body[data-theme="dark"] .calendar-details {
+    background: #33373b;
+}
+
+html body[data-theme="dark"] .review-list.is-grid .review-row {
+    background: #2c2f33;
+    box-shadow: 0 0 0 0.5px rgba(236, 235, 228, 0.16), 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+html body[data-theme="dark"] .photo-crop-zoom input[type="range"]::-webkit-slider-thumb {
+    background: #2c2f33;
+}
+
+html body[data-theme="dark"] .photo-crop-zoom input[type="range"]::-moz-range-thumb {
+    background: #2c2f33;
+}
+
+/* Add Image's "Choose a picture" card on the cork */
+html body[data-theme="dark"] .add-image-drop {
+    background: rgba(44, 47, 51, 0.95);
+}
+
+/* Board style tiles: their name labels */
+html body[data-theme="dark"] .board-style-plate small {
+    background: rgba(44, 47, 51, 0.92);
+}
+
+/* notes inside dark papers read in chalk */
+html body[data-theme="dark"] .settings-dark-note,
+html body[data-theme="dark"] .board-style-dark-note {
+    border-left-color: #9fd3a8;
+    background: rgba(159, 211, 168, 0.1);
+    color: var(--text-main);
+}
+
+html body[data-theme="dark"] .review-badge {
+    background: #3a3e42;
+}
+
+/* ==========================================================================
+   COLOURS MADE FROM OTHER COLOURS (declared on :root): a custom property is
+   worked out where it's declared, so these kept their light values under
+   the dark ones. Declared again here so they follow the dark palette.
+   ========================================================================== */
+html body[data-theme="dark"] {
+    --label-ink: var(--ink-pen);
+    --ink-pen-wash: color-mix(in srgb, var(--ink-pen) 10%, transparent);
+    --field-border: var(--ink-pen);
+    --field-border-focus: var(--ink-pen-focus);
+    --field-bg: color-mix(in srgb, var(--sheet-bg) 85%, #fff 5%);
+    --field-bg-disabled: color-mix(in srgb, var(--paper-bg) 80%, #000 20%);
+    --field-icon: color-mix(in srgb, var(--ink-pen) 80%, transparent);
+    --field-placeholder: color-mix(in srgb, var(--text-muted) 80%, transparent);
+    --field-focus-ring: 0 0 0 3px color-mix(in srgb, var(--success-accent) 30%, transparent);
+
+    --book-board-edge: color-mix(in srgb, var(--leather-cover-base) 55%, #000 45%);
+    --book-board-edge-deep: color-mix(in srgb, var(--leather-cover-base) 40%, #000 60%);
+    --book-page-edge-light: color-mix(in srgb, var(--paper-bg) 92%, #8a7656 8%);
+    --book-page-edge-dark: color-mix(in srgb, var(--paper-bg) 78%, #6b5a40 22%);
+    --book-page-edge-deep: color-mix(in srgb, var(--paper-bg) 66%, #5a4930 34%);
+    --book-page-line: color-mix(in srgb, var(--paper-bg) 62%, #6b5634 38%);
+
+    --button-paper-bg: color-mix(in srgb, var(--sheet-bg) 88%, #fff 12%);
+    --button-paper-hover: color-mix(in srgb, var(--sheet-bg) 70%, #fff 30%);
+    --button-muted-bg: color-mix(in srgb, var(--paper-bg) 82%, #fff 18%);
+    --button-muted-hover: color-mix(in srgb, var(--paper-bg) 65%, #fff 35%);
+    --button-primary-border: color-mix(in srgb, var(--blue-dark) 82%, #fff 18%);
+    --button-danger-border: color-mix(in srgb, var(--red-accent) 74%, #763530 26%);
+    --button-success-bg: color-mix(in srgb, var(--success-accent) 86%, #fff 14%);
+    --button-success-hover: color-mix(in srgb, var(--success-accent) 76%, #fff 24%);
+
+    --index-card-bg: color-mix(in srgb, var(--paper-bg) 82%, #fff 6%);
+    --scrollbar-channel: color-mix(in srgb, var(--blue-dark) 14%, transparent);
+}
+
+/* ==========================================================================
+   REVISED (your notes): the memo board keeps its cork, made very dark; each
+   memo keeps its own colour, made darker (not chalk-grey). Overrides the
+   blackboard and chalk-tint rules above.
+   ========================================================================== */
+html body[data-theme="dark"] {
+    /* a memo's colour, darkened: its hue stays, the light goes */
+    --memo-dark-paper: color-mix(in srgb, var(--memo-paper, #fff) 40%, #16120e);
+    --memo-dark-paper-edge: color-mix(in srgb, var(--memo-paper, #fff) 30%, #100d0a);
+}
+
+html body[data-theme="dark"] .memo-board-canvas {
+    background:
+        linear-gradient(rgba(10, 8, 6, 0.8), rgba(10, 8, 6, 0.8)),
+        url("../assets/cork-board-soft.webp") center / cover no-repeat;
+    box-shadow: inset 0 3px 14px rgba(0, 0, 0, 0.7), inset 0 0 0 2px rgba(0, 0, 0, 0.3);
+}
+
+/* memos and lists: their own colour, darker */
+html body[data-theme="dark"] .memo-card-overlay:not(.memo-card-overlay--image) .memo-sheet {
+    --memo-dark-paper: color-mix(in srgb, var(--memo-paper, #fff) 40%, #16120e);
+    --memo-dark-paper-edge: color-mix(in srgb, var(--memo-paper, #fff) 30%, #100d0a);
+    background: linear-gradient(135deg, var(--memo-dark-paper) 78%, var(--memo-dark-paper-edge) 100%);
+    box-shadow: 0 0 0 1px rgba(236, 235, 228, 0.12), 0 6px 12px rgba(0, 0, 0, 0.55);
+}
+
+html body[data-theme="dark"] .memo-card-overlay--list .memo-sheet {
+    --memo-dark-paper: color-mix(in srgb, var(--memo-paper, #fff) 40%, #16120e);
+    background:
+        linear-gradient(90deg, transparent 25px, rgba(240, 160, 150, 0.45) 25px 26.5px, transparent 26.5px),
+        var(--memo-dark-paper);
+    box-shadow: none;
+}
+
+/* the zoomed views */
+html body[data-theme="dark"] .memo-view-memo {
+    --memo-dark-paper: color-mix(in srgb, var(--memo-paper, #fff) 40%, #16120e);
+    --memo-dark-paper-edge: color-mix(in srgb, var(--memo-paper, #fff) 30%, #100d0a);
+    background: linear-gradient(135deg, var(--memo-dark-paper) 80%, var(--memo-dark-paper-edge) 100%);
+}
+
+html body[data-theme="dark"] .memo-view-list {
+    --memo-dark-paper: color-mix(in srgb, var(--memo-paper, #fff) 40%, #16120e);
+    background:
+        linear-gradient(90deg, transparent 48px, rgba(240, 160, 150, 0.5) 48px 50px, transparent 50px),
+        var(--memo-dark-paper);
+}
+
+
+/* ==========================================================================
+   THE BOOK'S PAGE STACK: slate page edges (they were built from the light
+   paper on :root, so the stacked pages showed cream). Every shadow list
+   that uses them is declared again so it picks up the dark tones.
+   ========================================================================== */
+html body[data-theme="dark"] {
+    --book-page-edge-light: #3b3e42;
+    --book-page-edge-dark: #313438;
+    --book-page-edge-deep: #26282b;
+    --book-page-line: #1b1d20;
+
+    --book-cast-shadow:
+        0 2px 0 var(--book-board-edge),
+        1px 4px 0 var(--book-board-edge-deep),
+        1px 2px 2px rgba(0, 0, 0, 0.3),
+        2px 4px 4px rgba(0, 0, 0, 0.28),
+        4px 8px 8px rgba(0, 0, 0, 0.26),
+        8px 16px 16px rgba(0, 0, 0, 0.24),
+        16px 30px 32px rgba(0, 0, 0, 0.22),
+        26px 48px 60px rgba(0, 0, 0, 0.2);
+
+    --book-page-block:
+        -1px 0 0 0 var(--book-page-edge-light),
+        1px 0 0 0 var(--book-page-edge-light),
+        -2px 0 0 0 var(--book-page-line),
+        2px 0 0 0 var(--book-page-line),
+        -3px 0 0 0 var(--book-page-edge-light),
+        3px 0 0 0 var(--book-page-edge-light),
+        -4px 0 0 0 var(--book-page-line),
+        4px 0 0 0 var(--book-page-line),
+        -5px 0 0 0 var(--book-page-edge-light),
+        5px 0 0 0 var(--book-page-edge-light),
+        -6px 0 0 0 var(--book-page-line),
+        6px 0 0 0 var(--book-page-line),
+        -7px 0 0 0 var(--book-page-edge-dark),
+        7px 0 0 0 var(--book-page-edge-dark),
+        -8px 0 0 0 var(--book-page-line),
+        8px 0 0 0 var(--book-page-line),
+        -9px 0 0 0 var(--book-page-edge-dark),
+        9px 0 0 0 var(--book-page-edge-dark),
+        -10px 0 0 0 var(--book-page-line),
+        10px 0 0 0 var(--book-page-line),
+        -10px 0 10px 0 rgba(0, 0, 0, 0.5),
+        10px 0 10px 0 rgba(0, 0, 0, 0.5);
+
+    --book-curve-shade: 0, 0, 0;
+    --book-page-curve: linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0.06) 0%,
+        rgba(0, 0, 0, 0) 3%,
+        rgba(0, 0, 0, 0) 46%,
+        rgba(0, 0, 0, 0.1) 49%,
+        rgba(0, 0, 0, 0.14) 50%,
+        rgba(0, 0, 0, 0.1) 51%,
+        rgba(0, 0, 0, 0) 54%,
+        rgba(0, 0, 0, 0) 97%,
+        rgba(0, 0, 0, 0.06) 100%
+    );
+}
+
+@media (max-width: 1023px) {
+    html body[data-theme="dark"] {
+        --book-cast-shadow:
+            0 2px 0 var(--book-board-edge),
+            1px 3px 0 var(--book-board-edge-deep),
+            1px 2px 2px rgba(0, 0, 0, 0.3),
+            3px 6px 8px rgba(0, 0, 0, 0.28),
+            8px 14px 20px rgba(0, 0, 0, 0.24);
+        --book-page-block:
+            -1px 0 0 0 var(--book-page-edge-light),
+            1px 0 0 0 var(--book-page-edge-light),
+            -2px 0 0 0 var(--book-page-line),
+            2px 0 0 0 var(--book-page-line),
+            -3px 0 0 0 var(--book-page-edge-light),
+            3px 0 0 0 var(--book-page-edge-light),
+            -4px 0 0 0 var(--book-page-line),
+            4px 0 0 0 var(--book-page-line),
+            -5px 0 0 0 var(--book-page-edge-dark),
+            5px 0 0 0 var(--book-page-edge-dark),
+            -6px 0 0 0 var(--book-page-line),
+            6px 0 0 0 var(--book-page-line),
+            -6px 0 10px 0 rgba(0, 0, 0, 0.5),
+            6px 0 10px 0 rgba(0, 0, 0, 0.5);
+    }
+}
+
+/* the bookmark's current page in dark mode: chalk-green underline + icon */
+html body[data-theme="dark"] .bm-nav {
+    --bm-nav-accent: #9fd3a8;
+    background-image: repeating-linear-gradient(to bottom, transparent 0 43px, rgba(236, 235, 228, 0.12) 43px 44px);
+}
+
+/* Toasts: the dark slate flash card, lighter icons, the same bright borders */
+html body[data-theme="dark"] .toast-card {
+    background: #2c2f33;
+    box-shadow: 0 0 0 0.5px rgba(236, 235, 228, 0.18), 0 0 18px rgba(0, 0, 0, 0.6);
+}
+
+html body[data-theme="dark"] .toast-card::before {
+    background: rgba(0, 0, 0, 0.75);
+}
+
+html body[data-theme="dark"] .toast-card--success { --toast-border: #5aa64e; --toast-icon: #9fd39a; }
+html body[data-theme="dark"] .toast-card--error { --toast-icon: #f0a49c; }
+html body[data-theme="dark"] .toast-card--info { --toast-icon: #9dbcf0; }
+html body[data-theme="dark"] .toast-card--undo { --toast-icon: #e8b878; }
+
+html body[data-theme="dark"] .toast-card-head {
+    border-bottom-color: rgba(240, 140, 130, 0.45);
+}

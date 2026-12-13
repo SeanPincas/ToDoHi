@@ -14,6 +14,7 @@ import {
     useSensor,
     useSensors,
 } from "@dnd-kit/core";
+import type { DragEndEvent } from "@dnd-kit/core";
 
 import {
     SortableContext,
@@ -252,7 +253,7 @@ const TodoPreview: React.FC = () => {
     const dropTimer = useRef<number | undefined>(undefined);
     useEffect(() => () => window.clearTimeout(dropTimer.current), []);
 
-    const handleDragEnd = (event: any) => {
+    const handleDragEnd = (event: DragEndEvent) => {
         if (!isRearrangeMode) return;
 
         const { active, over } = event;

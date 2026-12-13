@@ -117,25 +117,9 @@ export const getTaskStatusIconKey = (s?: string): TaskIconKey => {
 export const TASK_TABS = ["all", ...TASK_STATUSES] as const;
 export type TaskTab = (typeof TASK_TABS)[number];
 
-export const TASK_TAB_LABELS: Record<TaskTab, string> = {
-    all: "All",
-    pending: "Ongoing",
-    completed: "Completed",
-    failed: "Failed"
-};
-
 /* ============================================================================
    4. DATE & VALIDATION HELPERS
 ============================================================================ */
-
-export const formatDate = (date: Date | string | null): string => {
-    if (!date) return "N/A";
-    return new Date(date).toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-    });
-};
 
 export const formatDateTime = (date: Date | string | null): string => {
     if (!date) return "N/A";
@@ -150,12 +134,6 @@ export const formatDateTime = (date: Date | string | null): string => {
     });
 };
 
-export const validateTaskPayload = (payload: any): string | null => {
-    if (!payload.title || payload.title.trim() === "") {
-        return "Task title is required.";
-    }
-    return null;
-};
 
 /* ============================================================================
    5. COLOR SYSTEM (ORGANIZED)

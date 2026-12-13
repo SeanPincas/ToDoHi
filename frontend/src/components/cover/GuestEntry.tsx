@@ -9,6 +9,7 @@
 import { useState } from "react";
 import { useAuthContext } from "../../context/AuthContext";
 import { Icons } from "../../styles/iconLibrary";
+import { apiErrorMessage } from "../../utils/apiError";
 
 const GuestEntry = () => {
     const { loginAsGuest } = useAuthContext();
@@ -21,9 +22,7 @@ const GuestEntry = () => {
         try {
             await loginAsGuest();
         } catch (err: unknown) {
-            const message =
-                (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-            setError(message || "Couldn't open a guest notebook. Try again.");
+            setError(apiErrorMessage(err, "Couldn't open a guest notebook. Try again."));
             setBusy(false);
         }
     };

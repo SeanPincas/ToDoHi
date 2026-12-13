@@ -4,6 +4,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css"; // Global CSS
+import "./styles/darkTheme.css"; // dark mode: its own fixed design (loaded last)
 import { applyCoverColor, readCachedCoverColor } from "./utils/coverStyles";
 import { applyTableWood, readCachedTableWood } from "./utils/tableWoodStyles";
 import { initFloatingScrollbars } from "./utils/floatingScrollbars";

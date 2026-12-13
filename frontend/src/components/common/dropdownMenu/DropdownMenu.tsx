@@ -28,6 +28,8 @@ interface DropdownMenuProps {
     itemClassName?: string;
     renderValue?: (selected: DropdownOption | null) => ReactNode;
     renderOption?: (option: DropdownOption, isActive: boolean) => ReactNode;
+    /** beside the label, e.g. a <GuideButton> */
+    labelExtra?: ReactNode;
 }
 
 // --------------------------- COMPONENT ---------------------------
@@ -43,9 +45,42 @@ const DropdownMenu = ({
     itemClassName = "",
     renderValue,
     renderOption,
+    labelExtra,
 }: DropdownMenuProps) => {
     const [open, setOpen] = useState(false);
+    // opens upward when there isn't room below (inside its scrolling box)
+    const [upward, setUpward] = useState<number | null>(null);
     const wrapperRef = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+
+    const toggle = () => {
+        if (open) {
+            setOpen(false);
+            return;
+        }
+        const trigger = triggerRef.current;
+        const wrapper = wrapperRef.current;
+        if (trigger && wrapper) {
+            // the nearest box that clips (overflow other than visible), else the window
+            let clipBottom = window.innerHeight;
+            let clipTop = 0;
+            for (let el = wrapper.parentElement; el; el = el.parentElement) {
+                const style = getComputedStyle(el);
+                if (/(auto|scroll|hidden|clip)/.test(style.overflowY)) {
+                    const r = el.getBoundingClientRect();
+                    clipBottom = Math.min(clipBottom, r.bottom);
+                    clipTop = Math.max(clipTop, r.top);
+                    break;
+                }
+            }
+            const t = trigger.getBoundingClientRect();
+            const need = Math.min(maxHeight, options.length * 38) + 10;
+            const below = clipBottom - t.bottom;
+            const above = t.top - clipTop;
+            setUpward(below < need && above > below ? wrapper.offsetHeight - trigger.offsetTop + 6 : null);
+        }
+        setOpen(true);
+    };
     const activeValue = selectedValue ?? value;
     const selectedOption = options.find((opt) => opt.value === activeValue) ?? null;
 
@@ -67,13 +102,23 @@ const DropdownMenu = ({
     // --------------------------- RENDER ---------------------------
     return (
         <div className="dropdown-wrapper" ref={wrapperRef}>
-            {label ? <label className="dropdown-label">{label}</label> : null}
+            {label ? (
+                labelExtra ? (
+                    <div className="dropdown-label-row">
+                        <label className="dropdown-label">{label}</label>
+                        {labelExtra}
+                    </div>
+                ) : (
+                    <label className="dropdown-label">{label}</label>
+                )
+            ) : null}
 
             {/* ---------- CLOSED VIEW ---------- */}
             <button
                 type="button"
+                ref={triggerRef}
                 className="dropdown-trigger"
-                onClick={() => setOpen(!open)}
+                onClick={toggle}
             >
                 <span className="dropdown-trigger-value-wrap">
                     {renderValue ? renderValue(selectedOption) : <span className="dropdown-trigger-text">{value}</span>}
@@ -86,8 +131,11 @@ const DropdownMenu = ({
             {/* ---------- OPEN MENU ---------- */}
             {open && (
                 <div
-                    className={`dropdown-menu ${menuClassName}`.trim()}
-                    style={{ maxHeight: `${maxHeight}px` }}
+                    className={`dropdown-menu ${upward !== null ? "dropdown-menu--up" : ""} ${menuClassName}`.trim()}
+                    style={{
+                        maxHeight: `${maxHeight}px`,
+                        ...(upward !== null ? { top: "auto", bottom: `${upward}px` } : {}),
+                    }}
                 >
                     {options.map((opt) => (
                         <div

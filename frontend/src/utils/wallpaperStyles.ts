@@ -1,3 +1,17 @@
+import photo1 from "../assets/wallpapers/photo-1.webp";
+import photo2 from "../assets/wallpapers/photo-2.webp";
+import photo3 from "../assets/wallpapers/photo-3.webp";
+import photo4 from "../assets/wallpapers/photo-4.webp";
+import photo5 from "../assets/wallpapers/photo-5.webp";
+import photo6 from "../assets/wallpapers/photo-6.webp";
+import photo7 from "../assets/wallpapers/photo-7.webp";
+import photo8 from "../assets/wallpapers/photo-8.webp";
+import photo9 from "../assets/wallpapers/photo-9.webp";
+import photo10 from "../assets/wallpapers/photo-10.webp";
+import photo11 from "../assets/wallpapers/photo-11.webp";
+import photo12 from "../assets/wallpapers/photo-12.webp";
+import photo13 from "../assets/wallpapers/photo-13.webp";
+
 export interface WallpaperTheme {
     id: string;
     name: string;
@@ -271,15 +285,46 @@ export const WALLPAPER_THEMES: Record<string, WallpaperTheme> = {
     }),
 };
 
-export const WALLPAPER_STYLE_OPTIONS = Object.keys(WALLPAPER_THEMES);
+
+/* ---- Picture wallpapers (assets/wallpapers): one image filling the page ---- */
+const createPhotoTheme = (id: string, name: string, image: string, base: string): WallpaperTheme =>
+    createWallpaperTheme(id, name, {
+        pageBase: base, // shows while the image loads
+        titleInk: "#6b3f14", // the title sits on the board's wooden header, not on the picture
+        pageLayers: [`url("${image}")`],
+        pageSizes: ["cover"],
+        pagePositions: ["center"],
+        pageRepeats: ["no-repeat"],
+    });
+
+const PHOTO_THEMES: Record<string, WallpaperTheme> = {
+    "wallpaper-photo-1": createPhotoTheme("wallpaper-photo-1", "Seigaiha Waves", photo1, "#2f4f7f"),
+    "wallpaper-photo-2": createPhotoTheme("wallpaper-photo-2", "Pink Blossoms", photo2, "#f7eef2"),
+    "wallpaper-photo-3": createPhotoTheme("wallpaper-photo-3", "Daisy Gingham", photo3, "#e9f1fb"),
+    "wallpaper-photo-4": createPhotoTheme("wallpaper-photo-4", "Botanical Stamps", photo4, "#3f5e57"),
+    "wallpaper-photo-5": createPhotoTheme("wallpaper-photo-5", "Rainbow Garden", photo5, "#fdf6e8"),
+    "wallpaper-photo-6": createPhotoTheme("wallpaper-photo-6", "Blue Sprigs", photo6, "#fbf6ee"),
+    "wallpaper-photo-7": createPhotoTheme("wallpaper-photo-7", "Blue Hydrangea", photo7, "#dbe6f7"),
+    "wallpaper-photo-8": createPhotoTheme("wallpaper-photo-8", "Strawberry Patch", photo8, "#fff1ee"),
+    "wallpaper-photo-9": createPhotoTheme("wallpaper-photo-9", "Pink Ribbons", photo9, "#fff7f9"),
+    "wallpaper-photo-10": createPhotoTheme("wallpaper-photo-10", "Seaside Café", photo10, "#9cc8e8"),
+    "wallpaper-photo-11": createPhotoTheme("wallpaper-photo-11", "Peach Patchwork", photo11, "#f6c9a0"),
+    "wallpaper-photo-12": createPhotoTheme("wallpaper-photo-12", "Seaside Train", photo12, "#7fb4e2"),
+    "wallpaper-photo-13": createPhotoTheme("wallpaper-photo-13", "Flower Stamps", photo13, "#6a4a35"),
+};
+
+export const WALLPAPER_STYLE_OPTIONS = [...Object.keys(WALLPAPER_THEMES), ...Object.keys(PHOTO_THEMES)];
 
 export const WALLPAPER_STYLE_LABELS = Object.fromEntries(
-    Object.values(WALLPAPER_THEMES).map((theme) => [theme.id, theme.name])
+    [...Object.values(WALLPAPER_THEMES), ...Object.values(PHOTO_THEMES)].map((theme) => [theme.id, theme.name])
 ) as Record<string, string>;
 
 export const getWallpaperTheme = (style?: string): WallpaperTheme => {
     if (style && WALLPAPER_THEMES[style]) {
         return WALLPAPER_THEMES[style];
+    }
+    if (style && PHOTO_THEMES[style]) {
+        return PHOTO_THEMES[style];
     }
 
     return WALLPAPER_THEMES["wallpaper-1"];

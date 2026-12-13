@@ -19,14 +19,18 @@ import React, {
 } from "react";
 
 import { useAuthContext } from "./AuthContext";
+import type { BoardEdges } from "../utils/memoUtils/clampPinTransform";
 
 import {
     getAllMemos,
     createMemo,
     createMemoFromTask,
+    createImageMemo,
     updateMemo,
     deleteMemo,
-    type Memo
+    type Memo,
+    type MemoTransform,
+    type MemoKind
 } from "../api/memoApi";
 
 import {
@@ -48,16 +52,30 @@ export type MemoModalType =
 
 export interface MemoModalPayload {
     memoId?: string | null;
+    /** "add": what to make (memo when missing) */
+    kind?: MemoKind;
     memoIds?: string[];
     onConfirmSuccess?: () => void;
 }
 
 // ---------------- LAYOUT PAYLOAD ----------------
+export interface MemoEdgeHit {
+    edges: BoardEdges;
+    /** the pin's centre on the board, px */
+    pinX: number;
+    pinY: number;
+    overshootX: number;
+    overshootY: number;
+}
+
 export interface MemoLayoutPayload {
     id: string;
     xPct: number;
     yPct: number;
     z: number;
+    rotation: number;
+    scale: number;
+    flipX: boolean;
 }
 
 interface MemoContextType {
@@ -75,14 +93,21 @@ interface MemoContextType {
 
     isMemoAtEdge: boolean;
     setIsMemoAtEdge: (value: boolean) => void;
+    /** the dragged memo pushing on the board's edge (draws the red string) */
+    edgeHit: MemoEdgeHit | null;
+    setEdgeHit: (value: MemoEdgeHit | null) => void;
 
 
     // ---------------- ACTIONS ----------------
     loadMemos: () => Promise<void>;
     addMemo: (data: Partial<Memo>) => Promise<void>;
     addMemoFromTask: (taskId: string, pinColor?: string) => Promise<void>;
+    /** pin a picture (multipart form, see createImageMemo) */
+    addImageMemo: (form: FormData) => Promise<void>;
     updateMemoContent: (id: string, data: Partial<Memo>) => Promise<void>;
     moveMemo: (id: string, xPct: number, yPct: number) => void;
+    /** Edit mode's rotate / resize / flip (frontend only; Done saves it) */
+    transformMemo: (id: string, patch: MemoTransform) => void;
     bringMemoForward: (id: string) => void;
     sendMemoBackward: (id: string) => void;
     bringMemoToTop: (id: string) => void;
@@ -132,6 +157,7 @@ export const MemoProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // ---------------- BOUNDARY STATE ----------------
     const [isMemoAtEdge, setIsMemoAtEdge] = useState(false);
+    const [edgeHit, setEdgeHit] = useState<MemoEdgeHit | null>(null);
 
     // -------------------------------------------------------------------------
     // LOAD MEMOS (BACKEND → FRONTEND)
@@ -164,6 +190,12 @@ export const MemoProvider: React.FC<{ children: React.ReactNode }> = ({ children
          */
         setMemos(prev => [...prev, memo]);
 
+        await refreshUser();
+    };
+
+    const addImageMemo = async (form: FormData) => {
+        const memo = await createImageMemo(form);
+        setMemos(prev => [...prev, memo]);
         await refreshUser();
     };
 
@@ -210,6 +242,12 @@ export const MemoProvider: React.FC<{ children: React.ReactNode }> = ({ children
         );
     };
 
+    const transformMemo = (id: string, patch: MemoTransform) => {
+        setMemos(prev =>
+            prev.map(m => (m._id === id ? { ...m, transform: { ...m.transform, ...patch } } : m))
+        );
+    };
+
     // -------------------------------------------------------------------------
     // Z-ORDER (FRONTEND ONLY)
     // -------------------------------------------------------------------------
@@ -239,6 +277,9 @@ export const MemoProvider: React.FC<{ children: React.ReactNode }> = ({ children
             xPct: memo.position.xPct,
             yPct: memo.position.yPct,
             z: index,
+            rotation: memo.transform?.rotation ?? 0,
+            scale: memo.transform?.scale ?? 1,
+            flipX: Boolean(memo.transform?.flipX),
         }));
     };
 
@@ -322,13 +363,17 @@ export const MemoProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
                 isMemoAtEdge,
                 setIsMemoAtEdge,
+                edgeHit,
+                setEdgeHit,
 
 
                 loadMemos,
                 addMemo,
                 addMemoFromTask,
+                addImageMemo,
                 updateMemoContent,
                 moveMemo,
+                transformMemo,
                 bringMemoForward,
                 sendMemoBackward,
                 bringMemoToTop,

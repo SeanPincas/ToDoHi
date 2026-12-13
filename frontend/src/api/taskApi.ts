@@ -3,8 +3,9 @@ import axios from "axios";
 import { authHeaders } from "../utils/authHeaders";
 
 import type { TaskCategory, TaskStatus } from "../utils/taskUtils";
+import { API_BASE } from "../utils/uploadUrl";
 
-const API_URL = "http://localhost:3500/api/tasks";
+const API_URL = `${API_BASE}/tasks`;
 
 // ------------------------------ TASK TYPE ------------------------------
 export interface Task {
@@ -110,12 +111,6 @@ export const updateTask = async (taskId: string, updates: Partial<Task>): Promis
 // DELETE task
 export const deleteTask = async (taskId: string): Promise<void> => {
     await axios.delete(`${API_URL}/${taskId}`, authHeaders());
-};
-
-// MARK COMPLETE
-export const markTaskComplete = async (taskId: string): Promise<Task> => {
-    const res = await axios.patch(`${API_URL}/${taskId}/complete`, {}, authHeaders());
-    return res.data.task;
 };
 
 // REORDER

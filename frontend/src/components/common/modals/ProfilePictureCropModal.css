@@ -1,89 +1,129 @@
-.profile-picture-crop-modal {
-    width: min(560px, 94vw);
-    max-width: 94vw;
-    background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 24%),
-        var(--paper-bg);
+/* ==========================================================================
+   ProfilePictureCropModal.css  "Crop your photo" on a flash card
+   (the card: .flash-card in design-system/modals.css)
+   ========================================================================== */
+.photo-crop-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1100; /* above User Settings */
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(20, 16, 10, 0.38);
 }
 
-.profile-picture-crop-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 6px;
+.flash-card.photo-crop-card {
+    width: min(94vw, 380px);
 }
 
-.profile-picture-crop-header h3 {
-    margin: 0;
-    font-family: var(--font-heading);
-    font-size: 1.35rem;
+.photo-crop-hint {
+    margin: 0 0 14px;
+    font-size: 14px;
+    color: var(--text-muted, #6f6a60);
+    text-align: center;
 }
 
-.profile-picture-crop-subtitle {
-    margin: 0 0 12px;
-    font-size: 0.92rem;
-    line-height: 1.45;
-    color: color-mix(in srgb, var(--text-main) 86%, #756a5b 14%);
-}
-
-.profile-picture-crop-viewport {
+/* the photo pinned on the card: a white print with tape over the top */
+.photo-crop-stage {
     position: relative;
-    width: min(220px, 62vw);
-    aspect-ratio: 1;
-    margin: 0 auto 14px;
+    width: 252px;
+    margin: 6px auto 14px;
+    padding: 16px;
+    box-sizing: border-box;
+    background: #fff;
+    box-shadow: 0 0 0 0.5px rgba(110, 84, 52, 0.3), 0 3px 8px rgba(60, 40, 20, 0.22);
+    transform: rotate(-1deg);
+}
+
+.photo-crop-tape {
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    width: 86px;
+    height: 22px;
+    margin-left: -43px;
+    background: rgba(246, 211, 138, 0.82);
+    transform: rotate(2deg);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    z-index: 1;
+}
+
+/* the crop: a 220 px circle (fixed, the maths depends on it) */
+.photo-crop-viewport {
+    position: relative;
+    width: 220px;
+    height: 220px;
     border-radius: 50%;
-    border: 2px solid var(--paper-attach-border, #c8bba4);
     overflow: hidden;
-    background:
-        radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.92), rgba(238, 232, 219, 0.88));
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.6),
-        5px 6px 10px var(--modal-paper-shadow),
-        2px 0 6px var(--modal-paper-shadow-side);
+    background: repeating-conic-gradient(#efe9dc 0 25%, #f8f4ea 0 50%) 0 0 / 18px 18px;
+    box-shadow: 0 0 0 2.5px var(--ink-pen, #1b2a4a), 0 0 0 6px rgba(27, 42, 74, 0.12);
     touch-action: none;
     cursor: grab;
+    outline: none;
 }
 
-.profile-picture-crop-viewport.dragging {
+.photo-crop-viewport:focus-visible {
+    box-shadow: 0 0 0 2.5px var(--ink-pen-focus, #0b1630), 0 0 0 6px rgba(27, 42, 74, 0.35);
+}
+
+.photo-crop-viewport.dragging {
     cursor: grabbing;
 }
 
-.profile-picture-crop-image {
+.photo-crop-image {
     position: absolute;
     top: 50%;
     left: 50%;
+    max-width: none;
     transform-origin: center;
     user-select: none;
     pointer-events: none;
 }
 
-.profile-picture-crop-controls {
+/* zoom: − [ink slider] + ↺ */
+.photo-crop-zoom {
     display: flex;
-    flex-direction: column;
+    align-items: center;
     gap: 8px;
-    margin-bottom: 14px;
 }
 
-.profile-picture-crop-controls label {
-    font-size: 0.86rem;
-    font-weight: 700;
-    color: var(--blue-dark);
+.photo-crop-zoom input[type="range"] {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 6px;
+    appearance: none;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--ink-pen, #1b2a4a) var(--zoom-fill, 0%), rgba(27, 42, 74, 0.18) var(--zoom-fill, 0%));
+    cursor: pointer;
 }
 
-.profile-picture-crop-controls input[type="range"] {
-    width: 100%;
-    accent-color: var(--btn-primary, #7ea5d8);
+.photo-crop-zoom input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--ink-pen, #1b2a4a);
+    border-radius: 50%;
+    background: #fbf6ea;
 }
 
-.profile-picture-crop-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+.photo-crop-zoom input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--ink-pen, #1b2a4a);
+    border-radius: 50%;
+    background: #fbf6ea;
 }
 
-@media (max-width: 640px) {
-    .profile-picture-crop-actions {
-        grid-template-columns: 1fr;
-    }
+.photo-crop-zoom input[type="range"]:focus-visible {
+    outline: 2px solid var(--ink-pen-focus, #0b1630);
+    outline-offset: 4px;
+}
+
+.photo-crop-zoom .btn--icon {
+    width: 34px;
+    height: 34px;
+}
+
+.photo-crop-error {
+    margin: 8px 0 0;
 }

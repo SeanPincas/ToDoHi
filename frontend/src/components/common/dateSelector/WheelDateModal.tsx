@@ -4,7 +4,7 @@ import "./CalendarModal.css"; // the torn receipt paper, red lines and footer
 import "./WheelDateModal.css";
 
 import { Icons } from "../../../styles/iconLibrary";
-import { localDateKey } from "../../../api/dailyPlanApi";
+import { localDateKey } from "../../../utils/dateKeys";
 import Wheel, { WHEEL_ITEM as ITEM, WHEEL_ROWS as VISIBLE } from "./Wheel";
 
 /* ==========================================================================

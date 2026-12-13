@@ -388,3 +388,415 @@
         height: 22px;
     }
 }
+
+/* ==========================================================================
+   Add Memo (newer design): a spiral page (.add-task-page rows) with a
+   preview tab on its left edge; the preview is the memo as it hangs on the
+   board (a glossy push pin, a curled corner)
+   ========================================================================== */
+.add-memo-stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.add-memo-page {
+    position: relative;
+    overflow: visible;
+}
+
+.add-memo-label-row {
+    justify-content: space-between;
+}
+
+.add-memo-count {
+    position: relative;
+    top: 0.12em; /* centred between the rules, like the label beside it */
+    font-size: 12.5px;
+    color: var(--text-muted, #6f6a60);
+}
+
+/* the preview tab: a stitched leather tab out of the left edge */
+.add-memo-tab {
+    position: absolute;
+    top: calc(var(--rule) * 3);
+    left: -34px;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 46px;
+    padding: 0 0 0 4px;
+    border: 0;
+    border-radius: 10px 0 0 10px;
+    background: #1e4276 var(--leather-texture, none) center / cover;
+    background-blend-mode: soft-light;
+    color: #fbf6ea;
+    outline: 1.5px dashed rgba(251, 246, 234, 0.6);
+    outline-offset: -4px;
+    box-shadow: -3px 2px 6px rgba(20, 12, 4, 0.3);
+    cursor: pointer;
+    transition: left 0.2s ease, background-color 0.2s;
+}
+
+.add-memo-tab svg {
+    width: 18px;
+    height: 18px;
+}
+
+.add-memo-tab.is-open {
+    left: -38px;
+    background-color: #b8862b;
+}
+
+.add-memo-tab:focus-visible {
+    outline: 2px solid var(--ink-pen-focus, #0b1630);
+    outline-offset: 2px;
+}
+
+/* the preview: slides out to the left of the page */
+.add-memo-preview {
+    position: absolute;
+    right: calc(100% + 46px);
+    top: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(30px, -50%);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.add-memo-preview.is-open {
+    opacity: 1;
+    transform: translate(0, -50%);
+}
+
+.add-memo-preview-label {
+    padding: 2px 12px;
+    border-radius: 999px;
+    background: rgba(251, 246, 234, 0.92);
+    font-family: var(--font-heading);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink-pen, #1b2a4a);
+}
+
+.add-memo-preview-memo {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 230px;
+    min-height: 210px;
+    box-sizing: border-box;
+    padding: 26px 16px 10px;
+    background: linear-gradient(135deg, var(--memo-paper) 80%, color-mix(in srgb, var(--memo-paper) 80%, #000) 100%);
+    border-bottom-right-radius: 30px 12px;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 8px 14px rgba(40, 25, 10, 0.32);
+    transform: rotate(-2deg);
+    color: #1b2a4a;
+}
+
+.add-memo-preview-pin {
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    width: 18px;
+    height: 18px;
+    margin-left: -9px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff 0 12%, var(--memo-pin) 30%, color-mix(in srgb, var(--memo-pin) 60%, #000) 100%);
+    box-shadow: 3px 4px 3px rgba(0, 0, 0, 0.35);
+}
+
+.add-memo-preview-memo h4 {
+    margin: 0 0 4px;
+    overflow-wrap: anywhere;
+    font-family: var(--font-heading);
+    font-size: 19px;
+    line-height: 1.15;
+}
+
+.add-memo-preview-memo p {
+    flex: 1;
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+    font-size: 14.5px;
+    line-height: 24px;
+    background-image: repeating-linear-gradient(to bottom, transparent 0 23px, rgba(27, 42, 74, 0.12) 23px 24px);
+}
+
+.add-memo-preview-memo footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    padding-top: 4px;
+    border-top: 1px dashed rgba(27, 42, 74, 0.25);
+    font-size: 12.5px;
+    color: rgba(27, 42, 74, 0.75);
+}
+
+.add-memo-preview-memo footer span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.add-memo-preview-memo footer svg {
+    width: 13px;
+    height: 13px;
+}
+
+/* swatch rows (in an ink-outlined box, like Task Color) */
+.add-memo-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+}
+
+/* a glossy push pin */
+.add-memo-pin-swatch {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff 0 12%, var(--memo-pin) 32%, color-mix(in srgb, var(--memo-pin) 60%, #000) 100%);
+    box-shadow: 2px 3px 3px rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+    transition: transform 0.15s;
+}
+
+/* a little memo paper with a folded corner */
+.add-memo-paper-swatch {
+    width: 30px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid rgba(0, 0, 0, 0.18);
+    background: linear-gradient(225deg, color-mix(in srgb, var(--memo-paper) 75%, #000) 0 6px, var(--memo-paper) 6px);
+    box-shadow: 0 2px 0 rgba(60, 40, 20, 0.15);
+    cursor: pointer;
+    transition: transform 0.15s;
+}
+
+.add-memo-pin-swatch:hover,
+.add-memo-paper-swatch:hover {
+    transform: translateY(-2px);
+}
+
+.add-memo-pin-swatch.is-on,
+.add-memo-paper-swatch.is-on {
+    outline: 2.5px solid var(--ink-pen, #1b2a4a);
+    outline-offset: 3px;
+}
+
+.add-memo-pin-swatch:focus-visible,
+.add-memo-paper-swatch:focus-visible {
+    outline: 2.5px solid var(--ink-pen-focus, #0b1630);
+    outline-offset: 3px;
+}
+
+/* narrow screens: the preview sits above the page instead */
+@media (max-width: 900px) {
+    .add-memo-preview {
+        right: auto;
+        left: 50%;
+        top: auto;
+        bottom: calc(100% + 10px);
+        transform: translate(-50%, 20px);
+    }
+
+    .add-memo-preview.is-open {
+        transform: translate(-50%, 0);
+    }
+
+    .add-memo-preview-memo {
+        min-height: 150px;
+    }
+}
+
+/* the swatch box: ink-outlined like the fields, two ruled rows tall */
+.add-memo-page .add-memo-swatches.field-box {
+    box-sizing: border-box;
+    min-height: calc(2 * var(--rule) - 2 * var(--rule) * var(--control-gap-ratio));
+    margin-block: calc(var(--rule) * var(--control-gap-ratio));
+    padding: 6px var(--field-pad-x);
+    border-style: solid;
+    border-width: var(--ink-nib-width);
+    border-color: var(--field-border);
+    border-radius: var(--field-radius);
+    background: var(--field-bg);
+}
+
+/* ==========================================================================
+   LIST: the rows editor (one bullet per ruled line) and the torn-page preview
+   ========================================================================== */
+.add-memo-page .add-list-rows {
+    box-sizing: border-box;
+    height: calc(5 * var(--rule));
+    margin: 0;
+    padding: 0 6px 0 var(--field-pad-x);
+    list-style: none;
+    overflow-y: auto;
+    border-style: solid;
+    border-width: var(--ink-nib-width);
+    border-color: var(--field-border);
+    border-radius: var(--field-radius);
+    background: var(--field-bg);
+    scrollbar-width: thin;
+}
+
+.add-memo-page .add-list-rows.is-invalid {
+    border-color: var(--danger-red, #c0392b);
+}
+
+.add-list-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: var(--rule);
+    border-bottom: 1px solid rgba(74, 144, 226, 0.22);
+}
+
+.add-list-row:last-child {
+    border-bottom: 0;
+}
+
+.add-list-bullet {
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ink-pen);
+}
+
+.add-list-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: var(--text-main);
+    outline: none;
+}
+
+.add-list-input::placeholder {
+    color: var(--field-placeholder);
+}
+
+.add-list-row:focus-within .add-list-bullet {
+    background: var(--blue-dark, #1e4276);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue-light, #4a90e2) 30%, transparent);
+}
+
+.add-list-remove {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted, #6f6a60);
+    cursor: pointer;
+    opacity: 0;
+}
+
+.add-list-row:hover .add-list-remove,
+.add-list-row:focus-within .add-list-remove,
+.add-list-remove:focus-visible {
+    opacity: 1;
+}
+
+.add-list-remove:hover {
+    background: rgba(142, 50, 41, 0.12);
+    color: #8e3229;
+}
+
+.add-list-remove svg {
+    width: 13px;
+    height: 13px;
+}
+
+.add-memo-page .btn--link.add-list-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: var(--rule);
+    font-weight: 700;
+}
+
+.add-memo-page .btn--link.add-list-add svg {
+    width: 15px;
+    height: 15px;
+}
+
+@media (hover: none) {
+    .add-list-remove {
+        opacity: 1;
+    }
+}
+
+/* the preview as a list: the M3 torn notebook page */
+.add-memo-preview-memo.add-memo-preview-memo--list {
+    min-height: 270px;
+    padding: 30px 14px 10px 40px;
+    border-radius: 0;
+    background:
+        linear-gradient(90deg, transparent 30px, rgba(214, 69, 65, 0.55) 30px 31.5px, transparent 31.5px),
+        repeating-linear-gradient(to bottom, var(--memo-paper) 0 23px, rgba(74, 144, 226, 0.3) 23px 24px);
+    background-position: 0 0, 0 6px;
+    clip-path: polygon(0 7px, 4.17% 0, 8.33% 7px, 12.5% 0, 16.67% 7px, 20.83% 0, 25% 7px, 29.17% 0, 33.33% 7px, 37.5% 0, 41.67% 7px, 45.83% 0, 50% 7px, 54.17% 0, 58.33% 7px, 62.5% 0, 66.67% 7px, 70.83% 0, 75% 7px, 79.17% 0, 83.33% 7px, 87.5% 0, 91.67% 7px, 95.83% 0, 100% 7px, 100% 100%, 0 100%);
+    box-shadow: none;
+    filter: drop-shadow(0 8px 10px rgba(40, 25, 10, 0.32));
+    transform: rotate(1.5deg);
+}
+
+.add-memo-preview-memo--list h4 {
+    font-family: "Caveat", var(--font-heading);
+    font-size: 24px;
+    line-height: 1.1;
+}
+
+.add-memo-preview-memo--list ul {
+    flex: 1;
+    margin: 0;
+    padding: 0 0 0 16px;
+    font-size: 15px;
+    line-height: 24px;
+    overflow-wrap: anywhere;
+}
+
+.add-memo-preview-memo--list li::marker {
+    color: #1b2a4a;
+}
+
+/* ---- swatch rows: one even row, no stragglers --------------------------------
+   pins (10), papers (12), markers (8): each set spread evenly across its box
+   on one row, edge to edge, centred on the ruled line */
+.add-memo-page .add-memo-swatches.field-box {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: center;
+    justify-items: center;
+    gap: 4px;
+    height: calc(2 * var(--rule) - 2 * var(--rule) * var(--control-gap-ratio));
+    min-height: 0;
+    padding-block: 0;
+}
+
+.add-memo-page .add-memo-pin-swatch,
+.add-memo-page .add-memo-paper-swatch {
+    max-width: 100%;
+}

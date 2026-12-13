@@ -5,7 +5,8 @@
 // already there, or replace the day. Every plan it adds gets its To-Do task
 // (today's right away, a later day's on that day).
 // ============================================================================
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 import type { DayRoutine } from "../../api/dailyPlanApi";
 import { Icons } from "../../styles/iconLibrary";
@@ -35,8 +36,26 @@ const DayRoutineList: React.FC<Props> = ({ routines, status, dayPlanCount, busy,
 
     const use = (routine: DayRoutine) => {
         if (dayPlanCount === 0) onApply(routine, "add");
-        else setAsking(asking === routine._id ? null : routine._id);
+        else setAsking(routine._id);
     };
+    const askingRoutine = routines.find((r) => r._id === asking) ?? null;
+    const choose = (mode: "add" | "replace") => {
+        if (!askingRoutine) return;
+        setAsking(null);
+        onApply(askingRoutine, mode);
+    };
+
+    // Escape closes the ask (not the planner)
+    useEffect(() => {
+        if (!asking) return;
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key !== "Escape") return;
+            event.stopPropagation();
+            setAsking(null);
+        };
+        window.addEventListener("keydown", onKey, true);
+        return () => window.removeEventListener("keydown", onKey, true);
+    }, [asking]);
 
     const save = async (event: React.FormEvent) => {
         event.preventDefault();
@@ -53,7 +72,7 @@ const DayRoutineList: React.FC<Props> = ({ routines, status, dayPlanCount, busy,
                     <li className="planner-note">Save a day below to fill a whole schedule in one go.</li>
                 )}
                 {routines.map((routine) => (
-                    <li key={routine._id} className={`planner-routine ${asking === routine._id ? "is-asking" : ""}`}>
+                    <li key={routine._id} className="planner-routine">
                         <div className="planner-routine-main">
                             <span className="planner-routine-text">
                                 <b>{routine.name}</b>
@@ -79,27 +98,6 @@ const DayRoutineList: React.FC<Props> = ({ routines, status, dayPlanCount, busy,
                                 <Icons.Delete aria-hidden="true" />
                             </button>
                         </div>
-                        {asking === routine._id && (
-                            <div className="planner-routine-ask" role="group" aria-label="This day already has plans">
-                                <small>This day has {dayPlanCount} {dayPlanCount === 1 ? "plan" : "plans"}:</small>
-                                <button
-                                    type="button"
-                                    className="todo-filter-chip"
-                                    onClick={() => { setAsking(null); onApply(routine, "add"); }}
-                                    data-tooltip="Keep them; overlapping times are trimmed or replaced"
-                                >
-                                    Add around them
-                                </button>
-                                <button
-                                    type="button"
-                                    className="todo-filter-chip planner-chip--danger"
-                                    onClick={() => { setAsking(null); onApply(routine, "replace"); }}
-                                    data-tooltip="Clear the day (and its tasks) first"
-                                >
-                                    Replace the day
-                                </button>
-                            </div>
-                        )}
                     </li>
                 ))}
             </ul>
@@ -128,6 +126,64 @@ const DayRoutineList: React.FC<Props> = ({ routines, status, dayPlanCount, busy,
                     <span>Save</span>
                 </button>
             </form>
+            {/* the day has plans already: a small card asks how the routine goes on */}
+            {askingRoutine &&
+                createPortal(
+                    <div className="routine-ask-overlay" onMouseDown={() => setAsking(null)}>
+                        <div
+                            className="flash-card flash-card--ruled routine-ask-card"
+                            role="alertdialog"
+                            aria-modal="true"
+                            aria-labelledby="routine-ask-title"
+                            onMouseDown={(event) => event.stopPropagation()}
+                        >
+                            <header className="flash-card-head">
+                                <h3 id="routine-ask-title" className="flash-card-title">
+                                    <Icons.ListPlus aria-hidden="true" />
+                                    <span>Use “{askingRoutine.name}”?</span>
+                                </h3>
+                                <button
+                                    type="button"
+                                    className="btn btn--secondary btn--icon flash-card-close"
+                                    onClick={() => setAsking(null)}
+                                    aria-label="Cancel"
+                                    data-tooltip="Cancel"
+                                >
+                                    <Icons.Close />
+                                </button>
+                            </header>
+
+                            <p className="routine-ask-intro">
+                                This day already has <b>{dayPlanCount} {dayPlanCount === 1 ? "plan" : "plans"}</b>. The routine adds{" "}
+                                <b>{span(askingRoutine)}</b>.
+                            </p>
+
+                            <div className="routine-ask-choices">
+                                <button type="button" className="routine-ask-choice" onClick={() => choose("add")} disabled={busy}>
+                                    <b>
+                                        <span className="routine-ask-badge">A</span>Add around them
+                                    </b>
+                                    <small>Your plans stay. Where times overlap, the routine's plan takes that time.</small>
+                                </button>
+                                <button type="button" className="routine-ask-choice routine-ask-choice--danger" onClick={() => choose("replace")} disabled={busy}>
+                                    <b>
+                                        <span className="routine-ask-badge">B</span>Replace the day
+                                    </b>
+                                    <small>
+                                        The {dayPlanCount} {dayPlanCount === 1 ? "plan" : "plans"} (and {dayPlanCount === 1 ? "its task" : "their tasks"}) are removed first.
+                                    </small>
+                                </button>
+                            </div>
+
+                            <div className="flash-card-foot">
+                                <button type="button" className="btn btn--ghost" onClick={() => setAsking(null)}>
+                                    <span>Cancel</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>,
+                    document.body
+                )}
         </>
     );
 };

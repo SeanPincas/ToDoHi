@@ -1514,3 +1514,33 @@ body[data-theme="dark"] .weekly-charts-dot.is-on {
         --sticker-w: 94px;
     }
 }
+
+/* the streak guide's "?" at the end of the heatmap legend */
+.chart-legend-guide {
+    margin-left: auto;
+}
+
+/* rice crop: its foot sits inside the card (it was cut off at -14px) */
+.chart-memos .chart-memos-sticker.sticker--placed {
+    bottom: 0;
+}
+
+/* ==========================================================================
+   No sticker hangs past its card's edge any more (each slide's card clips
+   so it doesn't scroll): keep them all inside
+   ========================================================================== */
+/* bamboo: foot inside the card (was -14px below) */
+.chart-donemissed .chart-donemissed-sticker.sticker--placed {
+    bottom: 0;
+}
+
+/* rock: inside the right edge (was -12px past it) */
+.chart-streak .chart-streak-cluster .chart-streak-sticker.sticker--placed {
+    right: 0;
+}
+
+@media (max-width: 640px) {
+    .chart-streak .chart-streak-cluster .chart-streak-sticker.sticker--placed {
+        right: 0;
+    }
+}

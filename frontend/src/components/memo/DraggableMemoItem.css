@@ -1,0 +1,137 @@
+/* ==========================================================================
+   DraggableMemoItem.css  a memo on the board: its cursors, and Edit mode's
+   rotate / resize handles
+   ========================================================================== */
+
+/* ---- cursors ---------------------------------------------------------------
+   view: a pointing finger (click opens it) · edit: an open hand (drag to move),
+   a closed hand while moving · delete: a finger (click picks it) */
+.memo-drag-wrapper.is-view-mode,
+.memo-drag-wrapper.is-delete-mode {
+    cursor: pointer;
+}
+
+.memo-drag-wrapper.is-edit-mode {
+    cursor: grab;
+    touch-action: none;
+}
+
+.memo-drag-wrapper.is-dragging,
+.memo-drag-wrapper.is-dragging * {
+    cursor: grabbing !important;
+}
+
+/* while a handle is held, its cursor stays on wherever the pointer goes */
+body.memo-cursor-rotating,
+body.memo-cursor-rotating * {
+    cursor: var(--memo-rotate-cursor) 12 12, grabbing !important;
+}
+
+body.memo-cursor-resizing,
+body.memo-cursor-resizing * {
+    cursor: nwse-resize !important;
+}
+
+:root {
+    /* a curved two-headed arrow (rotate) */
+    --memo-rotate-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12a7 7 0 0 1 12-4.9M19 12a7 7 0 0 1-12 4.9' stroke='%23fff' stroke-width='5'/%3E%3Cpath d='M17 3v4.5h-4.5M7 21v-4.5h4.5' stroke='%23fff' stroke-width='5'/%3E%3Cpath d='M5 12a7 7 0 0 1 12-4.9M19 12a7 7 0 0 1-12 4.9' stroke='%231b2a4a' stroke-width='2'/%3E%3Cpath d='M17 3v4.5h-4.5M7 21v-4.5h4.5' stroke='%231b2a4a' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* the moving memo lifts a little */
+.memo-drag-wrapper.is-dragging .memo-sheet {
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 16px 22px rgba(40, 25, 10, 0.38);
+}
+
+/* ---- rotate / resize ------------------------------------------------------ */
+.memo-transform {
+    position: relative;
+    transition: transform 0.08s linear;
+}
+
+.memo-drag-wrapper.is-dragging .memo-transform {
+    transition: none;
+}
+
+/* handles keep their size whatever the memo's size: undo its scale */
+.memo-handle {
+    position: absolute;
+    z-index: 6;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    margin: 0;
+    padding: 0;
+    border: 2px solid #fbf6ea;
+    border-radius: 50%;
+    background: #3d6b38;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+    color: #fff8ea;
+    transform: translate(-50%, -50%) scale(calc(1 / var(--memo-scale, 1)));
+    touch-action: none;
+}
+
+.memo-handle svg {
+    width: 14px;
+    height: 14px;
+}
+
+.memo-handle:hover {
+    background: #4b8045;
+}
+
+.memo-handle:focus-visible {
+    outline: 2px solid var(--ink-pen-focus, #0b1630);
+    outline-offset: 2px;
+}
+
+/* rotate: a knob above the pin, on a short stem */
+.memo-handle--rotate {
+    top: -30px;
+    left: 50%;
+    cursor: var(--memo-rotate-cursor) 12 12, grab;
+}
+
+.memo-handle-stem {
+    position: absolute;
+    z-index: 5;
+    top: -30px;
+    left: 50%;
+    width: 2px;
+    height: 30px;
+    margin-left: -1px;
+    background: repeating-linear-gradient(to bottom, #3d6b38 0 4px, transparent 4px 7px);
+    transform: scaleX(calc(1 / var(--memo-scale, 1)));
+    pointer-events: none;
+}
+
+/* resize: the bottom-right corner */
+.memo-handle--resize {
+    top: 100%;
+    left: 100%;
+    border-radius: 7px;
+    cursor: nwse-resize;
+}
+
+.memo-handle--resize svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+}
+
+@media (max-width: 600px) {
+    .memo-handle {
+        width: 22px;
+        height: 22px;
+    }
+
+    .memo-handle--rotate,
+    .memo-handle-stem {
+        top: -24px;
+    }
+
+    .memo-handle-stem {
+        height: 24px;
+    }
+}

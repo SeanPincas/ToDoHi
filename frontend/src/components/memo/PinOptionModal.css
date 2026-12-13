@@ -1,0 +1,351 @@
+/* ==========================================================================
+   PinOptionModal.css  the Pin Option Modal: five tiles on cork, each with a
+   small drawing of what it pins
+   ========================================================================== */
+.pin-option-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1002;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(20, 16, 10, 0.32);
+}
+
+.flash-card.pin-option-card {
+    width: min(94vw, 640px);
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+}
+
+.pin-option-lead {
+    margin: 0 0 10px;
+    font-size: 15px;
+    color: var(--text-muted, #6f6a60);
+}
+
+.pin-option-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+}
+
+/* a tile: a square of cork with the drawing, the name and a line under it */
+.pin-option-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 0 0 10px;
+    border: 1.5px solid rgba(27, 42, 74, 0.25);
+    border-radius: 12px;
+    background: var(--sheet-bg, #fbf8f1);
+    overflow: hidden;
+    cursor: pointer;
+    text-align: center;
+    color: var(--ink-pen, #1b2a4a);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.pin-option-tile:hover:not(.is-soon),
+.pin-option-tile:focus-visible {
+    transform: translateY(-3px);
+    border-color: var(--ink-pen, #1b2a4a);
+    box-shadow: 0 8px 14px -6px rgba(40, 25, 10, 0.45);
+}
+
+.pin-option-tile:focus-visible {
+    outline: 2.5px solid var(--ink-pen-focus, #0b1630);
+    outline-offset: 2px;
+}
+
+.pin-option-tile.is-soon {
+    cursor: not-allowed;
+}
+
+.pin-option-tile.is-soon .pin-art {
+    filter: grayscale(0.55);
+    opacity: 0.7;
+}
+
+.pin-option-name {
+    font-family: var(--font-heading);
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.pin-option-blurb {
+    padding: 0 6px;
+    font-size: 12px;
+    line-height: 1.25;
+    color: var(--text-muted, #6f6a60);
+}
+
+/* "Soon": a red rubber stamp across the corner */
+.pin-option-soon {
+    position: absolute;
+    top: 10px;
+    right: -4px;
+    padding: 1px 8px;
+    border: 2px solid rgba(142, 50, 41, 0.85);
+    border-radius: 4px;
+    background: rgba(251, 246, 234, 0.85);
+    font-family: var(--font-heading);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: rgba(142, 50, 41, 0.9);
+    transform: rotate(12deg);
+}
+
+/* ---- the drawings ------------------------------------------------------ */
+.pin-art {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 96px;
+    margin-bottom: 4px;
+    background: url(../../assets/cork-board-soft.webp) center / cover;
+    box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.15);
+}
+
+.pin-art-pin {
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff 0 12%, #c0392b 32%, #7a1e15);
+    box-shadow: 1.5px 2px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* memo: the board's yellow sheet, three lines of writing */
+.pin-art-memo {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 54px;
+    height: 54px;
+    box-sizing: border-box;
+    padding: 18px 8px 0;
+    background: linear-gradient(135deg, #fff2b3 78%, #e8d896);
+    border-bottom-right-radius: 14px 6px;
+    box-shadow: 0 4px 6px rgba(40, 25, 10, 0.35);
+    transform: rotate(-4deg);
+}
+
+.pin-art-memo b,
+.pin-art-list b {
+    display: block;
+    height: 2px;
+    border-radius: 2px;
+    background: rgba(27, 42, 74, 0.55);
+}
+
+.pin-art-memo b:first-of-type {
+    width: 70%;
+    height: 3px;
+}
+
+/* list: a tall torn notebook page with bullets */
+.pin-art-list {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    width: 46px;
+    height: 72px;
+    box-sizing: border-box;
+    padding: 18px 6px 0 14px;
+    background:
+        linear-gradient(90deg, transparent 9px, rgba(214, 69, 65, 0.6) 9px 10px, transparent 10px),
+        #fffdf7;
+    clip-path: polygon(0 3px, 12.5% 0, 25% 3px, 37.5% 0, 50% 3px, 62.5% 0, 75% 3px, 87.5% 0, 100% 3px, 100% 100%, 0 100%);
+    filter: drop-shadow(0 3px 3px rgba(40, 25, 10, 0.35));
+    transform: rotate(3deg);
+}
+
+.pin-art-list b {
+    position: relative;
+    width: 85%;
+}
+
+.pin-art-list b::before {
+    content: "";
+    position: absolute;
+    left: -6px;
+    top: -1px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #1b2a4a;
+}
+
+/* a little landscape (image + polaroid) */
+.pin-art-scene {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background:
+        radial-gradient(circle at 72% 30%, #ffe08a 0 12%, transparent 13%),
+        linear-gradient(160deg, transparent 52%, #3d6b38 53%),
+        linear-gradient(20deg, transparent 48%, #5e8f4e 49%),
+        linear-gradient(#9fd0f0, #d8eefa);
+}
+
+/* image: a photo print pinned at the top */
+.pin-art-image {
+    position: relative;
+    width: 64px;
+    height: 48px;
+    border: 2px solid #fff;
+    box-shadow: 0 4px 6px rgba(40, 25, 10, 0.35);
+    transform: rotate(-3deg);
+}
+
+.pin-art-image .pin-art-pin {
+    top: -5px;
+    z-index: 1;
+}
+
+/* polaroid: wide bottom border with a caption line */
+.pin-art-polaroid {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 52px;
+    height: 62px;
+    box-sizing: border-box;
+    padding: 4px 4px 0;
+    background: #fdfcf8;
+    box-shadow: 0 4px 6px rgba(40, 25, 10, 0.35);
+    transform: rotate(4deg);
+}
+
+.pin-art-polaroid .pin-art-scene {
+    height: 40px;
+    flex: none;
+}
+
+.pin-art-polaroid b {
+    display: block;
+    width: 60%;
+    height: 2px;
+    margin: 7px auto 0;
+    border-radius: 2px;
+    background: rgba(27, 42, 74, 0.5);
+}
+
+/* sticker: a star with a thick white die-cut edge */
+.pin-art-sticker svg {
+    width: 58px;
+    height: 58px;
+    overflow: visible;
+    transform: rotate(-8deg);
+    filter: drop-shadow(0 3px 3px rgba(40, 25, 10, 0.35));
+}
+
+.pin-art-sticker path {
+    fill: #f6c344;
+    stroke: #fff;
+    stroke-width: 5;
+    stroke-linejoin: round;
+    paint-order: stroke;
+}
+
+@media (max-width: 600px) {
+    .pin-option-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pin-option-tile:first-child {
+        grid-column: 1 / -1;
+    }
+}
+
+/* ---- bigger cards ---------------------------------------------------------
+   a wider card, taller tiles and the drawings at 1.6× */
+.flash-card.pin-option-card {
+    width: min(94vw, 900px);
+}
+
+.pin-option-grid {
+    gap: 14px;
+}
+
+.pin-option-tile {
+    gap: 6px;
+    padding-bottom: 14px;
+    border-radius: 14px;
+}
+
+.pin-option-tile .pin-art {
+    height: 160px;
+    margin-bottom: 6px;
+}
+
+.pin-option-tile .pin-art > span {
+    scale: 1.6;
+}
+
+.pin-option-name {
+    font-size: 21px;
+}
+
+.pin-option-blurb {
+    padding: 0 10px;
+    font-size: 14px;
+}
+
+.pin-option-soon {
+    top: 12px;
+    padding: 2px 10px;
+    font-size: 13px;
+}
+
+/* tablets: three, then two */
+@media (max-width: 900px) {
+    .pin-option-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .pin-option-tile {
+        grid-column: span 2;
+    }
+
+    .pin-option-tile:nth-child(4),
+    .pin-option-tile:nth-child(5) {
+        grid-column: span 3;
+    }
+}
+
+@media (max-width: 600px) {
+    .pin-option-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pin-option-tile,
+    .pin-option-tile:nth-child(4),
+    .pin-option-tile:nth-child(5) {
+        grid-column: auto;
+    }
+
+    .pin-option-tile:first-child {
+        grid-column: 1 / -1;
+    }
+
+    .pin-option-tile .pin-art {
+        height: 120px;
+    }
+
+    .pin-option-tile .pin-art > span {
+        scale: 1.3;
+    }
+}

@@ -95,6 +95,10 @@ body[data-theme="dark"] {
     line-height: var(--rule);
     /* labels are written in the same blue-black ink as the field outlines */
     color: var(--ink-pen);
+    /* the handwriting font sits high in its line box: nudge the ink down so
+       it reads centred between the two rules (visual only, no layout change) */
+    position: relative;
+    top: 0.12em;
 }
 
 /* ---- 2. Text-type inputs ------------------------------------------------

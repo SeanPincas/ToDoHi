@@ -2,6 +2,7 @@ import React from "react";
 import { ChartAside } from "./ChartAside";
 import chocoHillsImage from "../../../assets/choco-hills.webp";
 import rockImage from "../../../assets/rock.webp";
+import GuideButton from "../../common/guide/GuideButton";
 import bambooImage from "../../../assets/bamboo.webp";
 import riceCropImage from "../../../assets/rice-crop.webp";
 
@@ -178,6 +179,7 @@ export const StreakCalendarSlide: React.FC<{ weeks: StreakCell[][]; current: num
                     <li><span className="chart-heatmap-key is-empty" /> no plan</li>
                     <li><span className="chart-heatmap-key is-today" /> today</li>
                     {longestRun.size > 0 && <li><span className="chart-heatmap-key in-longest" /> longest</li>}
+                    <li className="chart-legend-guide"><GuideButton guide="streak" /></li>
                 </ul>
             </div>
 

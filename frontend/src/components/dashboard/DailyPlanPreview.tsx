@@ -3,7 +3,8 @@ import { useHalfRowCut } from "../../hooks/useHalfRowCut";
 import "./DailyPlanPreview.css";
 
 import { useAuthContext } from "../../context/AuthContext";
-import { getDailyPlan, localDateKey, setPlanDone, type PlanEntry, canTickDay } from "../../api/dailyPlanApi";
+import { getDailyPlan, setPlanDone, type PlanEntry, canTickDay } from "../../api/dailyPlanApi";
+import { localDateKey } from "../../utils/dateKeys";
 import PlanDoneToggle from "../dailyPlan/PlanDoneToggle";
 import { announce, PLANS_CHANGED, reportDayProgress } from "../../utils/linkEvents";
 import { readableInk } from "../../utils/colorInk";
