@@ -235,8 +235,12 @@ const makeBar = (entry: Entry, axis: Axis): Bar => {
 
         const onMove = (move: PointerEvent) => {
             const delta = (axis === "y" ? move.clientY : move.clientX) - start;
-            if (axis === "y") scroller.scrollTop = startScroll + delta * ratio;
-            else scroller.scrollLeft = startScroll + delta * ratio;
+            // "instant": a page with smooth scrolling (the landing page's nav)
+            // would otherwise animate every step, and the page would lag
+            // behind the dragged ribbon
+            const to = startScroll + delta * ratio;
+            if (axis === "y") scroller.scrollTo({ top: to, behavior: "instant" });
+            else scroller.scrollTo({ left: to, behavior: "instant" });
         };
 
         const onUp = () => {
