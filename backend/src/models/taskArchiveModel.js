@@ -108,4 +108,17 @@ const taskArchiveSchema = new mongoose.Schema({
 
 taskArchiveSchema.set("toJSON", { virtuals: true });
 
+// Safety net: every archive entry must expire. Code that builds entries
+// through utils/taskArchive.js already sets retentionDeleteAt; anything that
+// doesn't (a direct create / insertMany) gets the default retention here, so
+// no entry can sit in the archive forever.
+const DEFAULT_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+taskArchiveSchema.pre("validate", function setDefaultRetention(next) {
+    if (!this.retentionDeleteAt) {
+        const from = this.archivedAt ? new Date(this.archivedAt) : new Date();
+        this.retentionDeleteAt = new Date(from.getTime() + DEFAULT_RETENTION_MS);
+    }
+    next();
+});
+
 module.exports = mongoose.model("TaskArchive", taskArchiveSchema);

@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/userModel.js');
+const { isExpiredGuest } = require('../utils/guestAccounts.js');
 
 module.exports = async (req, res, next ) => {
     const header = req.headers.authorization;
@@ -13,6 +14,7 @@ module.exports = async (req, res, next ) => {
         // Find User
         const user = await User.findById(decoded.id);
         if (!user) return res.status(401).json({ message: "Invalid User"});
+        if (isExpiredGuest(user)) return res.status(401).json({ message: "Guest session expired" });
 
         // Attach User to request object
         req.user = user;

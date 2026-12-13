@@ -89,3 +89,10 @@
     background: var(--btn-primary-hover);
     font-weight: bold;
 }
+
+/* a label with something beside it (a GuideButton) */
+.dropdown-label-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}

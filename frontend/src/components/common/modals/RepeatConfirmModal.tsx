@@ -1,17 +1,20 @@
-// RepeatConfirmModal.tsx
-import React, { useState } from "react";
+// ============================================================================
+// RepeatConfirmModal.tsx: "Repeat … tasks?" on a flash card (the small-modal
+// standard in design-system/modals.css). Opened from the Review Last Active
+// Day page; Cancel goes back to it, Yes repeats the tasks and closes both.
+// ============================================================================
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useAuthContext } from "../../../context/AuthContext";
 import { useTodo } from "../../../context/TodoContext";
-import { repeatTaskApi, repeatTaskArchiveEntryApi } from "../../../api/taskApi";
-import { modalOverlayStyle } from "../../../styles/modalStyles";
+import { useToast } from "../../../context/ToastContext";
+import { completeRepeatReviewApi, repeatTaskApi, repeatTaskArchiveEntryApi } from "../../../api/taskApi";
 import { Icons } from "../../../styles/iconLibrary";
 import {
     markTaskReviewCycleHandled,
     REPEAT_REVIEW_REFRESH_EVENT,
 } from "../../../utils/repeatReview";
 
-import "./modalBaseTheme.css";
-import "./taskManagementModalTheme.css";
 import "./RepeatConfirmModal.css";
 
 // ------------------------------ TYPES ------------------------------
@@ -21,10 +24,32 @@ type RepeatConfirmMode = "repeatAll" | "confirmSelected";
 const RepeatConfirmModal: React.FC = () => {
     const { refreshUser } = useAuthContext();
     const { modal, openModal, closeModal, fetchTasks } = useTodo();
+    const toast = useToast();
     const [loading, setLoading] = useState(false);
+    const [errorMsg, setErrorMsg] = useState<string | null>(null);
+    const isOpen = modal.isOpen && modal.type === "repeatConfirm";
+
+    // a fresh start each time it opens
+    useEffect(() => {
+        if (!isOpen) return;
+        setLoading(false);
+        setErrorMsg(null);
+    }, [isOpen]);
+
+    // Escape = Cancel (back to the review)
+    useEffect(() => {
+        if (!isOpen) return;
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key !== "Escape") return;
+            event.stopPropagation();
+            if (!loading) openModal("repeat", (modal.data as { returnContext?: unknown })?.returnContext);
+        };
+        window.addEventListener("keydown", onKey, true);
+        return () => window.removeEventListener("keydown", onKey, true);
+    }, [isOpen, loading, modal.data, openModal]);
 
     // ------------------ GUARD ------------------
-    if (!modal.isOpen || modal.type !== "repeatConfirm") return null;
+    if (!isOpen) return null;
 
     const {
         mode,
@@ -45,15 +70,9 @@ const RepeatConfirmModal: React.FC = () => {
     // ------------------ COPY BASED ON MODE ------------------
     const isRepeatAll = mode === "repeatAll";
 
-    const title = isRepeatAll
-        ? "Repeat All Tasks?"
-        : "Repeat Selected Tasks?";
-
-    const message = isRepeatAll
-        ? "This will create fresh active copies of all completed and failed tasks in the review list.\n\nSource items will move out of the active list after processing."
-        : "This will create fresh active copies of the selected tasks only.";
-
-    const archiveNote = "Rest Assured. Tasks you don’t reuse today will be moved to the archive for up to 30 days.";
+    const count = isRepeatAll ? allTaskIds.length : selectedIds.length;
+    const tasksWord = `${count} ${count === 1 ? "task" : "tasks"}`;
+    const title = isRepeatAll ? "Repeat All Tasks?" : "Repeat Selected Tasks?";
 
     // ------------------ HANDLERS ------------------
     /* Cancel returns user back to RepeatTaskModal. We DO NOT close everything */
@@ -67,14 +86,20 @@ const RepeatConfirmModal: React.FC = () => {
 
         try {
             setLoading(true);
+            setErrorMsg(null);
 
             const repeatIds = isRepeatAll ? allTaskIds : selectedIds;
 
-            const response = reviewSource === "archive"
-                ? await Promise.all(repeatIds.map((archiveEntryId) => repeatTaskArchiveEntryApi(archiveEntryId)))
-                : await repeatTaskApi(repeatIds);
+            if (reviewSource === "archive") {
+                await Promise.all(repeatIds.map((archiveEntryId) => repeatTaskArchiveEntryApi(archiveEntryId)));
+            } else {
+                await repeatTaskApi(repeatIds);
+            }
 
-            console.log("[RepeatConfirmModal] repeatTaskApi response:", response);
+            // the rest of the review is decided: the server stops asking (every device)
+            if (reviewSource === "archive") {
+                await completeRepeatReviewApi(allTaskIds);
+            }
 
             await fetchTasks();
             await refreshUser();
@@ -83,75 +108,81 @@ const RepeatConfirmModal: React.FC = () => {
 
             // Close everything after success
             closeModal();
+            toast.success(
+                repeatIds.length === 1 ? "Task brought back" : `${repeatIds.length} tasks brought back`,
+                "They're on today's list.",
+            );
         } catch (err) {
-            console.log("[RepeatConfirmModal] Execution failed", err)
+            console.error("[RepeatConfirmModal] Repeat failed:", err);
+            setErrorMsg("Couldn't repeat the tasks. Try again.");
+            setLoading(false);
         }
     };
 
     // ------------------ RENDER ------------------
-    return (
-        <div
-            style={modalOverlayStyle}
-            className="repeat-confirm-overlay"
-            onMouseDown={handleCancel}
-        >
+    return createPortal(
+        <div className="repeat-confirm-overlay" onMouseDown={() => !loading && handleCancel()}>
             <div
-                className="modal-card-base repeat-confirm-card task-management-modal paper-sheet-lines"
+                className="flash-card flash-card--ruled repeat-confirm-card"
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="repeat-confirm-title"
+                aria-describedby="repeat-confirm-message"
                 onMouseDown={(e) => e.stopPropagation()}
             >
-                {/* ================= HEADER ================= */}
-                <div className="repeat-confirm-header task-management-modal-header">
-                    <div className="task-management-modal-title-group repeat-confirm-title-group">
-                        <Icons.Warning />
-                        <h3>{title}</h3>
-                    </div>
+                <header className="flash-card-head">
+                    <h3 id="repeat-confirm-title" className="flash-card-title">
+                        <Icons.Repeat aria-hidden="true" />
+                        <span>{title}</span>
+                    </h3>
                     <button
                         type="button"
-                        className="icon-btn-square task-management-modal-close-btn"
+                        className="btn btn--secondary btn--icon flash-card-close"
                         onClick={handleCancel}
-                        aria-label="Close repeat confirm modal"
+                        disabled={loading}
+                        aria-label="Back to the review"
+                        data-tooltip="Back"
                     >
                         <Icons.Close />
                     </button>
-                </div>
+                </header>
 
-                {/* ================= MESSAGE ================= */}
-                <div className="repeat-confirm-copy-block">
-                    <p className="repeat-confirm-message task-management-modal-subtitle">
-                        {message.split("\n").map((line, idx) => (
-                            <span key={idx}>
-                                {line}
-                                <br />
-                            </span>
-                        ))}
-                    </p>
-                    <p className="repeat-confirm-archive-note">
-                        {archiveNote}
-                    </p>
-                </div>
+                <p id="repeat-confirm-message" className="repeat-confirm-message">
+                    {isRepeatAll ? (
+                        <>Fresh copies of <b>all {tasksWord}</b> in the review go back on today's To-Do list.</>
+                    ) : (
+                        <>Fresh copies of the <b>{tasksWord}</b> you selected go back on today's To-Do list.</>
+                    )}
+                </p>
 
-                {/* ================= ACTIONS ================= */}
-                <div className="repeat-confirm-actions">
-                    <button
-                        className="repeat-confirm-action-btn repeat-confirm-action-btn-cancel"
-                        onClick={handleCancel}
-                        disabled={loading}
-                    >
-                        <Icons.Close />
+                {/* what happens to the rest: reassuring, not a warning */}
+                <p className="repeat-confirm-note">
+                    <Icons.Archive aria-hidden="true" />
+                    <span>
+                        {isRepeatAll
+                            ? "The originals move to the Task Archive, kept for 30 days."
+                            : "The ones you don't repeat move to the Task Archive, kept for 30 days."}
+                    </span>
+                </p>
+
+                {errorMsg && (
+                    <p className="field-message field-message--danger repeat-confirm-error" role="alert">
+                        {errorMsg}
+                    </p>
+                )}
+
+                <div className="flash-card-foot">
+                    <button type="button" className="btn btn--ghost" onClick={handleCancel} disabled={loading}>
                         <span>Cancel</span>
                     </button>
-
-                    <button
-                        className="repeat-confirm-action-btn repeat-confirm-action-btn-confirm"
-                        onClick={handleConfirm}
-                        disabled={loading}
-                    >
-                        <Icons.Repeat />
-                        <span>{loading ? "Processing..." : "Yes, Continue"}</span>
+                    <button type="button" className="btn btn--success" onClick={handleConfirm} disabled={loading || count === 0}>
+                        <Icons.Repeat aria-hidden="true" />
+                        <span>{loading ? "Repeating..." : `Repeat ${tasksWord}`}</span>
                     </button>
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 };
 

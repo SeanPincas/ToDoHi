@@ -7,8 +7,10 @@
 
 import axios from "axios";
 import { authHeaders } from "../utils/authHeaders";
+import { localDateKey } from "../utils/dateKeys";
+import { API_BASE } from "../utils/uploadUrl";
 
-const BASE = "http://localhost:3500/api/auth";
+const BASE = `${API_BASE}/auth`;
 
 export interface LoginResponse {
     token: string;
@@ -32,8 +34,21 @@ export const registerApi = async (username: string, email: string, password: str
     return res.data;
 };
 
-// Get current user ( user authHeaders())
-export const getCurrentUserApi = async (): Promise<any> => {
+// Get current user (the caller names its User type: getCurrentUserApi<User>())
+export const getCurrentUserApi = async <T = unknown>(): Promise<T> => {
     const res = await axios.get(`${BASE}/me`, authHeaders());
+    return res.data;
+};
+
+export interface GuestLoginResponse {
+    token: string;
+    username: string;
+    isGuest: true;
+    guestExpiresAt: string;
+}
+
+// "Try as guest": a temporary account pre-filled with today's sample data
+export const guestLoginApi = async (): Promise<GuestLoginResponse> => {
+    const res = await axios.post(`${BASE}/guest`, { today: localDateKey() });
     return res.data;
 };

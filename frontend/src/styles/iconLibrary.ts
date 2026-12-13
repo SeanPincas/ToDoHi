@@ -1,9 +1,23 @@
 import {
     // ---------------- BASIC ACTIONS ----------------
     PiPlus,
+    PiMinus,
+    PiPalette,
+    PiFlipHorizontal,
+    PiListBulletsDuotone,
+    PiImageDuotone,
+    PiCameraDuotone,
+    PiStickerDuotone,
+    PiStackDuotone,
+    PiArrowClockwise,
+    PiArrowCounterClockwise,
     PiTrash,
     PiPencilSimple,
     PiX,
+    PiFunnelSimple,
+    PiSunHorizon,
+    PiMoonStars,
+    PiCloudMoon,
 
     // ---------------- CHECK / STATUS ----------------
     PiCheckCircle,
@@ -17,7 +31,7 @@ import {
     PiArrowUp,
     PiArrowsDownUp,
     PiCaretDown,
-    PiArrowsOutCardinal,
+    PiDotsSixVerticalBold,
     PiArrowLeft,
 
     // ---------------- USER / SETTINGS ----------------
@@ -41,12 +55,13 @@ import {
     // ---------------- FEEDBACK / ALERT ----------------
     PiWarningCircle,
     PiInfo,
+    PiArrowUUpLeft,
     PiQuestionMark,
     PiWarningOctagon,
 
     // ---------------- EXTRA ICONS REQUESTED ----------------
     PiHouseDuotone,
-    PiNotePencilDuotone,
+    PiNoteDuotone,
     PiLeafDuotone,
     PiHeartbeatDuotone,
     PiPlantDuotone,
@@ -74,9 +89,24 @@ import {
 export const Icons = {
     // ---------------- BASIC CRUD ----------------
     Add: PiPlus,
+    Minus: PiMinus,
+    Palette: PiPalette,
+    Reset: PiArrowCounterClockwise,
+    Flip: PiFlipHorizontal, // mirror a picture
+    BulletList: PiListBulletsDuotone, // a List board item
+    Image: PiImageDuotone, // an Image board item
+    Camera: PiCameraDuotone, // a Polaroid board item
+    Sticker: PiStickerDuotone, // a Sticker board item
+    Stack: PiStackDuotone, // stacking order (z-index)
+    Rotate: PiArrowClockwise,
     Delete: PiTrash,
     Edit: PiPencilSimple,
     Close: PiX,
+    Filter: PiFunnelSimple,
+    // parts of the day (Daily Planner dial)
+    Sunset: PiSunHorizon,
+    MoonStars: PiMoonStars,
+    CloudMoon: PiCloudMoon,
 
     // ---------------- CHECKBOX / STATUS ----------------
     Check: PiCheckCircle,
@@ -90,7 +120,7 @@ export const Icons = {
     ArrowUp: PiArrowUp,
     ArrowsDownUp: PiArrowsDownUp,
     DropdownArrow: PiCaretDown,
-    Drag: PiArrowsOutCardinal,
+    Drag: PiDotsSixVerticalBold, // the six-dot grip (rearrange, drag handles)
     ArrowLeft: PiArrowLeft,
 
     // ---------------- USER / SETTINGS ----------------
@@ -114,12 +144,13 @@ export const Icons = {
     // ---------------- ALERTS / FEEDBACK ----------------
     Warning: PiWarningCircle,
     Info: PiInfo,
+    Undo: PiArrowUUpLeft,
     Question: PiQuestionMark,
     Alert: PiWarningOctagon,
 
     // ---------------- ADDITIONAL PHOSPHOR SET ----------------
     Home: PiHouseDuotone,
-    Memo: PiNotePencilDuotone,
+    Memo: PiNoteDuotone, // a sticky memo note (not a pencil: that reads as "edit")
     TimeSearch: PiClockCountdown,
     Leaf: PiLeafDuotone,
     Heartbeat: PiHeartbeatDuotone,

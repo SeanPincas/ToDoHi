@@ -7,9 +7,7 @@
 
 import {
     getRepeatReviewApi,
-    getTaskArchiveApi,
     type Task,
-    type TaskArchiveEntry,
 } from "../api/taskApi";
 import { getResetWindow } from "./resetCycle";
 
@@ -128,46 +126,26 @@ function dedupeByCompositeKey<T>(
     });
 }
 
-const mapArchiveEntryToFailedYesterdayItem = (entry: TaskArchiveEntry): FailedYesterdayItem => ({
-    _id: entry._id,
-    title: entry.title,
-    category: String(entry.category),
-    containerColor: entry.containerColor,
-    status: "failed",
-});
-
 export const getFailedTasksYesterdayPreview = async (): Promise<FailedYesterdayItem[]> => {
     const review = await getRepeatReviewApi();
 
-    const archive = await getTaskArchiveApi({
-        archiveType: "failed",
-        cycleKey: review.cycleKey,
-        limit: 50,
-    });
+    const failedTasks = review.tasks
+        .filter((task) => task.status === "failed")
+        .map((task) => ({
+            _id: task._id,
+            title: task.title,
+            category: String(task.category),
+            containerColor: task.containerColor,
+            status: "failed" as const,
+        }));
 
-    const archivedFailedTasks = archive.entries.map(mapArchiveEntryToFailedYesterdayItem);
-
-    return dedupeByCompositeKey(archivedFailedTasks, (task) => task._id);
+    return dedupeByCompositeKey(failedTasks, (task) => task._id);
 };
 
-const mapArchiveEntryToYesterdayPreviewTask = (entry: TaskArchiveEntry): YesterdayPreviewTask => ({
-    _id: entry._id,
-    userId: entry.userId,
-    title: entry.title,
-    description: entry.description ?? "",
-    category: entry.category,
-    status: entry.archiveType,
-    completedAt: entry.completedAt ?? null,
-    failedAt: entry.failedAt ?? null,
-    createdAt: entry.createdAt,
-    updatedAt: entry.archivedAt,
-    deadline: entry.deadline ?? null,
-    orderIndex: entry.orderIndex ?? 0,
-    isExpired: entry.isExpired,
-    memoId: entry.memoId ?? null,
-    containerColor: entry.containerColor,
+const mapReviewTaskToLastActiveDayPreviewTask = (task: Task): YesterdayPreviewTask => ({
+    ...task,
     previewOrigin: "yesterday",
-    previewSource: "archive",
+    previewSource: "review",
 });
 
 export const getYesterdayTasksPreview = async (
@@ -182,15 +160,9 @@ export const getYesterdayTasksPreview = async (
     const matchesFilter = (status: string) =>
         filter === "all" ? status === "completed" || status === "failed" : status === filter;
 
-    const archive = await getTaskArchiveApi({
-        archiveType: filter === "all" ? "all" : filter,
-        cycleKey: review.cycleKey,
-        limit: 50,
-    });
+    const lastActiveDayTasks = review.tasks
+        .filter((task) => matchesFilter(task.status))
+        .map(mapReviewTaskToLastActiveDayPreviewTask);
 
-    const archivedYesterdayTasks = archive.entries
-        .filter((entry) => matchesFilter(entry.archiveType))
-        .map(mapArchiveEntryToYesterdayPreviewTask);
-
-    return dedupeByCompositeKey(archivedYesterdayTasks, (task) => task._id);
+    return dedupeByCompositeKey(lastActiveDayTasks, (task) => task._id);
 };

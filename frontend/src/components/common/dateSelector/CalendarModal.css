@@ -1,0 +1,283 @@
+/* ==========================================================================
+   CalendarModal.css  the Daily Planner calendar on a flash card
+   (card itself: design-system/modals.css .flash-card)
+   ========================================================================== */
+
+.calendar-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1100; /* above the planner and Add Plan it can open from */
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(20, 16, 10, 0.38);
+    animation: calendar-fade 0.16s ease-out;
+}
+
+.calendar-card {
+    width: min(94vw, 400px);
+    overflow: visible;
+    animation: calendar-drop 0.2s ease-out;
+}
+
+/* ‹ December 2026 › */
+.calendar-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.calendar-nav .btn {
+    flex: 0 0 auto;
+    width: var(--index-card-control-h, 38px);
+}
+
+.calendar-next > svg {
+    transform: scaleX(-1);
+}
+
+.calendar-month {
+    flex: 1;
+    text-align: center;
+    font-family: var(--font-heading);
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--ink-pen, #1b2a4a);
+}
+
+.calendar-month > span {
+    display: inline-block;
+    transform: translateY(0.12em);
+}
+
+.calendar-weekdays,
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+}
+
+.calendar-weekdays span {
+    text-align: center;
+    font-size: 12.5px;
+    letter-spacing: 0.04em;
+    color: var(--text-muted, #6f6a60);
+}
+
+.calendar-grid {
+    position: relative;
+    margin-top: 2px;
+}
+
+/* ---- a day: the ring of plans round its date ---- */
+.calendar-day {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink-pen, #1b2a4a);
+    font: inherit;
+    cursor: pointer;
+}
+
+.calendar-day-track,
+.calendar-day-ring {
+    position: absolute;
+    inset: 9%;
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.calendar-day-track {
+    border: 1px dashed rgba(27, 42, 74, 0.18);
+}
+
+.calendar-day-ring {
+    -webkit-mask: radial-gradient(circle, transparent 55%, #000 56%);
+    mask: radial-gradient(circle, transparent 55%, #000 56%);
+}
+
+.calendar-day-num {
+    position: relative;
+    z-index: 1;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    transform: translateY(0.12em);
+}
+
+.calendar-day:hover .calendar-day-track {
+    background: rgba(27, 42, 74, 0.06);
+}
+
+.calendar-day:focus-visible {
+    outline: 2px solid var(--ink-pen-focus, #0b1630);
+    outline-offset: 1px;
+}
+
+/* last / next month's days: shown, faded */
+.calendar-day.is-outside {
+    opacity: 0.38;
+}
+
+.calendar-day.is-outside:hover {
+    opacity: 0.7;
+}
+
+/* today: the gold edge, like the dial's current slice */
+.calendar-day.is-today .calendar-day-track {
+    border: 1.5px solid var(--gold, #c9a227);
+}
+
+.calendar-day.is-today .calendar-day-num {
+    color: #9a7a12;
+}
+
+/* picked: the hand-drawn pen circle */
+.calendar-day-loop {
+    position: absolute;
+    inset: -5px -6px;
+    z-index: 2;
+    width: calc(100% + 12px);
+    height: calc(100% + 10px);
+    overflow: visible;
+    pointer-events: none;
+    transform: rotate(25deg); /* turned clockwise */
+}
+
+.calendar-day-loop path {
+    fill: none;
+    stroke: var(--ink-pen, #1b2a4a);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+/* ---- hover details: a little slip above (or under) the day ---- */
+.calendar-details {
+    position: absolute;
+    z-index: 5;
+    width: max-content;
+    max-width: 230px;
+    padding: 8px 10px;
+    background: #fffefb;
+    color: var(--ink-pen, #1b2a4a);
+    box-shadow:
+        0 0 0 0.5px rgba(110, 84, 52, 0.4),
+        0 0 10px rgba(10, 6, 2, 0.22);
+    transform: translate(-50%, calc(-100% - 6px));
+    pointer-events: none;
+    font-size: 13px;
+    line-height: 1.3;
+}
+
+.calendar-details.is-below {
+    transform: translate(-50%, 6px);
+}
+
+.calendar-details strong {
+    display: block;
+    font-size: 14px;
+}
+
+.calendar-details small {
+    display: block;
+    color: var(--text-muted, #6f6a60);
+    font-size: 12px;
+}
+
+.calendar-details ul {
+    margin: 4px 0 2px;
+    padding: 0;
+    list-style: none;
+}
+
+.calendar-details li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.calendar-details li i {
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.calendar-details-time {
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted, #6f6a60);
+}
+
+.calendar-details-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@keyframes calendar-fade {
+    from { opacity: 0; }
+}
+
+@keyframes calendar-drop {
+    from { opacity: 0; transform: translateY(-8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .calendar-overlay,
+    .calendar-card {
+        animation: none;
+    }
+}
+
+/* ==========================================================================
+   Torn-off receipt paper: no punched hole; the top edge has even teeth (a mask), so the
+   shadow lives on the wrapper (a filter on the card itself would be clipped).
+   ========================================================================== */
+.calendar-card-wrap {
+    --tear: 6px; /* receipt tear: even little teeth */
+    filter: drop-shadow(0 0 0.5px rgba(110, 84, 52, 0.55)) drop-shadow(0 0 8px rgba(10, 6, 2, 0.32));
+    animation: calendar-drop 0.2s ease-out;
+}
+
+.calendar-card-wrap .calendar-card {
+    padding-top: calc(var(--tear) + 12px);
+    box-shadow: none;
+    animation: none;
+    -webkit-mask:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6' preserveAspectRatio='none'%3E%3Cpath d='M0,6 L5,0 L10,6 Z'/%3E%3C/svg%3E") 0 0 / 10px var(--tear) repeat-x,
+        linear-gradient(#000, #000) 0 calc(var(--tear) - 1px) / 100% calc(100% - var(--tear) + 1px) no-repeat;
+    mask:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6' preserveAspectRatio='none'%3E%3Cpath d='M0,6 L5,0 L10,6 Z'/%3E%3C/svg%3E") 0 0 / 10px var(--tear) repeat-x,
+        linear-gradient(#000, #000) 0 calc(var(--tear) - 1px) / 100% calc(100% - var(--tear) + 1px) no-repeat;
+}
+
+.calendar-card-wrap .calendar-card::before {
+    display: none; /* no centre hole */
+}
+
+/* a red line between the title row and the month selector */
+.calendar-card .flash-card-head {
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 3px solid var(--index-card-red, rgba(196, 85, 74, 0.55)); /* the index cards' red line */
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .calendar-card-wrap {
+        animation: none;
+    }
+}
+
+/* the same red line above the action buttons */
+.calendar-card .calendar-foot {
+    margin-top: 0; /* no gap under the last week: the flash card's 12px is dropped */
+    padding-top: 12px;
+    border-top: 3px solid var(--index-card-red, rgba(196, 85, 74, 0.55));
+}

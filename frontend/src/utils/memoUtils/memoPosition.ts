@@ -8,33 +8,6 @@ export function pctToPx(pct: number, totalPx: number): number {
     return (pct / 100) * totalPx;
 }
 
-// Computes the pixel position of a memo PIN relative to the cork board.
-export function getPinPixelPosition(
-    xPct: number,
-    yPct: number,
-    boardWidth: number,
-    boardHeight: number
-) {
-    return {
-        pinX: pctToPx(xPct, boardWidth),
-        pinY: pctToPx(yPct, boardHeight),
-    };
-}
-
-// Converts pin pixel position into memo wrapper position.
-// So we must offset the memo so the pin aligns visually.
-export function getMemoTopLeftFromPin (
-    pinX: number,
-    pinY: number,
-    pinOffsetX: number,
-    pinOffsetY: number
-) {
-    return {
-        left: pinX - pinOffsetX,
-        top: pinY - pinOffsetY,
-    };
-}
-
 // ============================================================================
 //                            Drag End Helpers
 // ============================================================================

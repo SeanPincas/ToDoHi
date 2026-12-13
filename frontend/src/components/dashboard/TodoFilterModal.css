@@ -1,0 +1,352 @@
+/* ==========================================================================
+   TodoFilterModal.css
+   The To-Do filters as an index card over a dimmed page.
+   ========================================================================== */
+
+.todo-filter-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(20, 16, 10, 0.38);
+    animation: todo-filter-fade 0.16s ease-out;
+}
+
+.todo-filter-card {
+    width: min(92vw, 520px);
+    max-height: min(86vh, 620px);
+    outline: none;
+    animation: todo-filter-drop 0.2s ease-out;
+}
+
+.todo-filter-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--index-card-head);
+}
+
+.todo-filter-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.todo-filter-title svg {
+    width: 20px;
+    height: 20px;
+}
+
+.todo-filter-body {
+    padding-top: 8px;
+}
+
+.todo-filter-section + .todo-filter-section {
+    margin-top: 12px;
+}
+
+.todo-filter-section h4 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted, #6f6a60);
+}
+
+.todo-filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.todo-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 11px;
+    border: 1px dashed rgba(27, 42, 74, 0.4);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-pen, #1b2a4a);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.todo-filter-chip svg {
+    width: 14px;
+    height: 14px;
+}
+
+.todo-filter-chip:hover {
+    background: rgba(27, 42, 74, 0.06);
+}
+
+.todo-filter-chip.is-on {
+    border-style: solid;
+    border-color: var(--ink-pen, #1b2a4a);
+    background: var(--ink-pen, #1b2a4a);
+    color: #fff;
+}
+
+.todo-filter-swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(26px, 1fr));
+    gap: 6px;
+}
+
+.todo-filter-swatch {
+    height: 26px;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    border-radius: 0;
+    cursor: pointer;
+    padding: 0;
+    font: inherit;
+    font-size: 12px;
+}
+
+.todo-filter-swatch.is-all {
+    grid-column: span 2;
+    background: #fff;
+    color: var(--ink-pen, #1b2a4a);
+}
+
+.todo-filter-swatch.is-on {
+    outline: 2px solid var(--ink-pen, #1b2a4a);
+    outline-offset: 2px;
+}
+
+.todo-filter-chip:focus-visible,
+.todo-filter-swatch:focus-visible {
+    outline: 2px solid var(--ink-pen-focus, #0b1630);
+    outline-offset: 2px;
+}
+
+.todo-filter-foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(27, 42, 74, 0.1);
+}
+
+.todo-filter-count {
+    flex: 1;
+    text-align: right;
+    font-size: 13px;
+    color: var(--text-muted, #6f6a60);
+}
+
+@keyframes todo-filter-fade {
+    from { opacity: 0; }
+}
+
+@keyframes todo-filter-drop {
+    from { opacity: 0; transform: translateY(-8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .todo-filter-overlay,
+    .todo-filter-card {
+        animation: none;
+    }
+}
+
+body[data-theme="dark"] .todo-filter-chip,
+body[data-theme="dark"] .todo-filter-swatch.is-all {
+    color: var(--ink-pen, #b8c7e6);
+    border-color: rgba(184, 199, 230, 0.4);
+}
+
+body[data-theme="dark"] .todo-filter-swatch.is-all {
+    background: transparent;
+}
+
+body[data-theme="dark"] .todo-filter-chip.is-on {
+    background: var(--ink-pen, #b8c7e6);
+    color: #111b28;
+}
+
+/* ---- stitched up to the standards ---- */
+
+/* title: icon and words on one optical line, level with the close button */
+.todo-filter-title > span {
+    line-height: 1;
+    transform: translateY(0.12em);
+}
+
+.todo-filter-title > svg {
+    flex: 0 0 auto;
+}
+
+/* section headings in the field-label ink */
+.todo-filter-section h4 {
+    color: var(--ink-pen, #1b2a4a);
+}
+
+/* option chips centred in their section */
+.todo-filter-chips {
+    justify-content: center;
+}
+
+.todo-filter-chip > svg,
+.todo-filter-chip {
+    line-height: 1;
+}
+
+/* colours: the pen picker in an ink-outlined box, filled top to bottom */
+.todo-filter-pens.field-box {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(3, 34px);
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: center;
+    justify-items: center;
+    margin-top: 8px;
+    padding: 4px 8px;
+    border-style: solid;
+    border-width: var(--ink-nib-width, 1px 2.2px 1.2px 2px);
+    border-color: var(--ink-pen, #1b2a4a);
+    border-radius: var(--field-radius, 10px);
+    background: var(--field-bg, #fffdf9);
+}
+
+.todo-filter-pens .pen-swatch {
+    width: min(34px, 100%);
+}
+
+/* footer buttons in the one standard size */
+.todo-filter-foot .btn {
+    height: var(--index-card-control-h, 38px);
+    margin: 0;
+    font-size: 16px;
+}
+
+/* ==========================================================================
+   Ruled rows (like the paper rule system): the card's lines are one row
+   (--filter-row, 34px) apart, roomier than the dashboard cards, and every
+   piece sits on them: a heading takes one row, each line of chips one row
+   (chip centred in it), the colour box exactly three rows.
+   ========================================================================== */
+.todo-filter-card {
+    --filter-row: 34px;
+    --index-card-rule: var(--filter-row);
+}
+
+.todo-filter-card .todo-filter-body {
+    padding-top: 0;
+    background-position: 0 0;
+}
+
+.todo-filter-card .todo-filter-section + .todo-filter-section {
+    margin-top: 0;
+}
+
+.todo-filter-card .todo-filter-section h4 {
+    height: var(--filter-row);
+    margin: 0;
+    line-height: calc(var(--filter-row) + 2px);
+}
+
+/* chips: 28px tall, so 3px above and below + a 6px row gap = one row each */
+.todo-filter-card .todo-filter-chips {
+    row-gap: calc(var(--filter-row) - 28px);
+    column-gap: 6px;
+    padding-block: calc((var(--filter-row) - 28px) / 2);
+}
+
+.todo-filter-card .todo-filter-chip {
+    height: 28px;
+}
+
+/* "All colours" chip row, then the pen box: three rows exactly */
+.todo-filter-card .todo-filter-pens.field-box {
+    box-sizing: border-box;
+    height: calc(var(--filter-row) * 3);
+    margin-top: 0;
+    padding-block: 0;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+
+/* footer: one 38px button row with a little paper above and below */
+.todo-filter-card .todo-filter-foot {
+    padding-top: 10px;
+    border-top: 0;
+}
+
+/* ==========================================================================
+   Spiral notebook page (same paper as Create Task). Rows follow the page's
+   own rule (--rule): title 1, each heading 1, each line of chips 1, the pen
+   box 3, buttons 2. Overrides the index-card rows above.
+   ========================================================================== */
+.todo-filter-overlay .spiral-page.todo-filter-card {
+    --filter-row: var(--rule);
+    width: min(94vw, 560px);
+    max-height: none;
+}
+
+.todo-filter-card .todo-filter-body {
+    background: none;
+}
+
+.todo-filter-card .todo-filter-section h4 {
+    font-size: calc(var(--rule) * 0.4);
+    line-height: calc(var(--rule) + 2px);
+}
+
+/* chips stay 28px but never taller than the row allows */
+.todo-filter-card .todo-filter-chip {
+    height: min(28px, calc(var(--rule) - 4px));
+}
+
+.todo-filter-card .todo-filter-chips {
+    row-gap: calc(var(--rule) - min(28px, calc(var(--rule) - 4px)));
+    padding-block: calc((var(--rule) - min(28px, calc(var(--rule) - 4px))) / 2);
+}
+
+/* pen box: three rows, inset from them by the control gap like Create Task */
+.todo-filter-card .todo-filter-pens.field-box {
+    height: calc(3 * var(--rule) - 2 * var(--rule) * var(--control-gap-ratio, 0.25));
+    margin-block: calc(var(--rule) * var(--control-gap-ratio, 0.25));
+}
+
+/* buttons: one two-row slot, centred on it */
+.todo-filter-card .todo-filter-foot {
+    height: calc(var(--rule) * 2);
+    padding-top: 0;
+    border-top: 0;
+}
+
+.todo-filter-card .spiral-page-close {
+    font-size: 15px;
+}
+
+/* the title row is one rule tall, not the index-card head height */
+.todo-filter-card .todo-filter-head {
+    min-height: 0;
+}
+
+/* less paper under the buttons, same as Create Task */
+.todo-filter-overlay .spiral-page.todo-filter-card {
+    padding-bottom: calc(var(--rule) * 0.5);
+}
+
+.todo-filter-card .todo-filter-foot {
+    height: auto;
+    padding-top: calc(var(--rule) * 0.35);
+}
+
+/* section titles in strong ink (fields.css standard) */
+.todo-filter-card .todo-filter-section h4 {
+    color: var(--label-ink, #1b2a4a);
+    font-weight: var(--label-weight, 700);
+}

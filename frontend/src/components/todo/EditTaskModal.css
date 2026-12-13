@@ -136,21 +136,6 @@
     box-shadow:
         0 1px 0 rgba(255, 255, 255, 0.42) inset,
         0 10px 18px -14px var(--modal-paper-shadow-deep);
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--paper-attach-border) 70%, #8e7a57 30%) transparent;
-}
-
-.edit-field .dropdown-menu::-webkit-scrollbar {
-    width: 6px;
-}
-
-.edit-field .dropdown-menu::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.edit-field .dropdown-menu::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--paper-attach-border) 70%, #8e7a57 30%);
-    border-radius: 999px;
 }
 
 .edit-field .dropdown-item {
@@ -217,24 +202,6 @@
 
 .edit-save-btn {
     min-width: 132px;
-}
-
-.edit-modal-card::-webkit-scrollbar {
-    width: 6px;
-}
-
-.edit-modal-card::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.edit-modal-card::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--paper-attach-border, #c8bba4) 70%, #8e7a57 30%);
-    border-radius: 999px;
-}
-
-.edit-modal-card {
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--paper-attach-border, #c8bba4) 70%, #8e7a57 30%) transparent;
 }
 
 @media (max-width: 480px) {

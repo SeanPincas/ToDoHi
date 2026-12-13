@@ -1044,3 +1044,460 @@
     color: var(--text-main);
     opacity: 0.75;
 }
+
+/* ==========================================================================
+   HEADER (design B): stitched leather buttons either side, the name plate
+   in the middle. Overrides the older header rules above.
+   ========================================================================== */
+.memo-board-page {
+    --memo-header-side-reserve: clamp(250px, 24vw, 330px);
+}
+
+.memo-board-topbar .btn.memo-hdr-btn {
+    height: 36px;
+    margin: 0;
+    padding: 0 14px;
+    gap: 6px;
+    font-size: 15px;
+    white-space: nowrap;
+}
+
+.memo-board-topbar .btn.memo-hdr-btn svg {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+}
+
+.memo-board-topbar .btn--icon.memo-hdr-btn {
+    width: 36px;
+    padding: 0;
+}
+
+.memo-board-topbar-left,
+.memo-board-topbar-controls {
+    gap: 8px;
+}
+
+/* the name plate sits in the middle, never under the buttons */
+.memo-board-title-group .name-plate.memo-board-name-plate {
+    font-size: clamp(20px, 1.2vw + 12px, 30px);
+    pointer-events: none;
+}
+
+.memo-board-title-group .plate-tiles.memo-board-name-plate {
+    font-size: clamp(12px, 0.7vw + 7px, 18px);
+}
+
+/* the mode's hint, as a small paper tag */
+.memo-board-mode-tag {
+    padding: 3px 10px;
+    border-radius: 6px;
+    background: rgba(251, 246, 234, 0.94);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink-pen, #1b2a4a);
+    white-space: nowrap;
+}
+
+.memo-board-mode-tag--danger {
+    color: #8e3229;
+}
+
+/* stack order: ▲ 2 / 5 ▼ in one row */
+.memo-board-topbar .memo-zorder-panel {
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.memo-board-topbar .memo-zorder-index {
+    min-width: 44px;
+    min-height: 28px;
+    border-radius: 6px;
+    background: rgba(251, 246, 234, 0.94);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+.memo-board-topbar .memo-zorder-arrow-up {
+    transform: rotate(180deg);
+}
+
+/* the pre-B labels and panel are no longer rendered */
+.memo-theme-panel-wrapper,
+.memo-board-edit-label {
+    display: none;
+}
+
+/* tablets and phones: the name plate on its own row, the buttons below */
+@media (max-width: 1023px) {
+    .memo-board-topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        min-height: 0;
+    }
+
+    .memo-board-title-group {
+        position: static;
+        order: -1;
+        flex: 1 0 100%;
+        min-height: 0;
+        padding-inline: 0;
+        transform: none;
+    }
+
+    .memo-board-topbar-left,
+    .memo-board-topbar-controls {
+        position: static;
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 600px) {
+    .memo-board-mode-tag {
+        display: none;
+    }
+
+    /* icon-only, but the label is still read out */
+    .memo-board-topbar .memo-hdr-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    .memo-board-topbar .btn.memo-hdr-btn {
+        width: 36px;
+        padding: 0;
+    }
+}
+
+/* the name plate grows with its name: it takes the middle column (equal
+   columns either side keep it centred) and wraps to a second line rather
+   than cutting the name off */
+@media (min-width: 1024px) {
+    .memo-board-topbar {
+        grid-template-columns: 1fr auto 1fr;
+        column-gap: 16px;
+    }
+
+    .memo-board-title-group {
+        position: static;
+        min-height: 0;
+        max-width: min(46vw, 640px);
+        padding-inline: 0;
+        transform: none;
+    }
+}
+
+.name-plate.memo-board-name-plate {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+}
+
+.name-plate.memo-board-name-plate .np-text {
+    overflow: visible;
+    text-wrap: balance;
+}
+
+.name-plate.memo-board-name-plate .np-letters {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 0.2em;
+}
+
+/* ---- header on tablets and phones ----------------------------------------
+   row 1: Dashboard in the left corner, the name plate centred
+   row 2: Board style + the actions, against the right side */
+.memo-hdr-style--narrow {
+    display: none !important;
+}
+
+@media (max-width: 1023px) {
+    .memo-board-topbar {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        grid-template-areas:
+            "left title ."
+            "controls controls controls";
+        align-items: center;
+        column-gap: 10px;
+        row-gap: 8px;
+    }
+
+    .memo-board-topbar-left {
+        grid-area: left;
+        justify-self: start;
+    }
+
+    .memo-board-title-group {
+        grid-area: title;
+        order: 0;
+        flex: none;
+        max-width: 100%;
+    }
+
+    .memo-board-topbar-controls {
+        grid-area: controls;
+        justify-self: end;
+        justify-content: flex-end;
+    }
+
+    .memo-hdr-style--wide {
+        display: none !important;
+    }
+
+    .memo-hdr-style--narrow {
+        display: inline-flex !important;
+    }
+}
+
+/* ---- edit mode: the hint tag and the stack-order strip ------------------ */
+.memo-board-mode-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    box-sizing: border-box;
+    padding: 0 10px;
+    font-family: var(--font-handwritten, "Kalam", cursive);
+    font-weight: 700;
+    transform: rotate(-1deg);
+}
+
+.memo-board-mode-tag svg {
+    width: 14px;
+    height: 14px;
+    opacity: 0.7;
+}
+
+/* one saddle-tan leather strip with a cream stitch: ‹ Layer 3 of 10 › */
+.memo-stack-strip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    box-sizing: border-box;
+    padding: 0 3px;
+    border-radius: 10px;
+    background: var(--btn-leather-secondary, #8c5c2e);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -2px 0 rgba(0, 0, 0, 0.22), 0 2px 3px rgba(0, 0, 0, 0.3);
+    color: #fff8ea;
+}
+
+.memo-stack-strip::before {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border: 1.5px dashed var(--btn-stitch, rgba(250, 236, 205, 0.85));
+    border-radius: 7px;
+    pointer-events: none;
+}
+
+.memo-stack-step {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.memo-stack-step svg {
+    width: 15px;
+    height: 15px;
+    transform: rotate(90deg); /* ‹ : send backward */
+}
+
+.memo-stack-step--up svg {
+    transform: rotate(-90deg); /* › : bring forward */
+}
+
+.memo-stack-step:hover:not(:disabled) {
+    background: rgba(255, 248, 234, 0.16);
+}
+
+.memo-stack-step:focus-visible {
+    outline: 2px solid #fff8ea;
+    outline-offset: -2px;
+}
+
+.memo-stack-step:disabled {
+    cursor: default;
+    opacity: 0.4;
+}
+
+.memo-stack-index {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 4px;
+    min-width: 92px;
+    padding: 0 2px;
+    font-family: var(--font-heading);
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.memo-stack-index b {
+    font-size: 17px;
+}
+
+.memo-stack-index small {
+    font-size: 12.5px;
+    opacity: 0.85;
+}
+
+@media (max-width: 600px) {
+    .memo-stack-index {
+        min-width: 58px;
+    }
+
+    .memo-stack-index .memo-stack-word {
+        display: none;
+    }
+}
+
+/* the edit-mode hint floats under the Layer strip, a paper tag with a notch */
+.memo-stack-wrap {
+    position: relative;
+    display: inline-flex;
+}
+
+.memo-board-mode-tag.memo-stack-hint {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 50%;
+    z-index: 40;
+    transform: translateX(-50%) rotate(-1deg);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+    pointer-events: none;
+}
+
+.memo-board-mode-tag.memo-stack-hint::before {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    margin-left: -6px;
+    border: 6px solid transparent;
+    border-bottom-color: rgba(251, 246, 234, 0.94);
+}
+
+@media (max-width: 600px) {
+    .memo-board-mode-tag.memo-stack-hint {
+        display: none;
+    }
+}
+
+/* the hint wears the project tooltip's look: a paper slip outlined in
+   fountain-pen ink, with a turned-corner pointer up to the Layer strip */
+.memo-board-mode-tag.memo-stack-hint {
+    --tooltip-bg: var(--sheet-bg, #fbf8f1);
+    --tooltip-ink: var(--ink-pen, #1b2a4a);
+    height: auto;
+    padding: 3px 10px 4px;
+    border: 1px solid var(--tooltip-ink);
+    border-width: 1px 1.6px 1.2px 1.4px;
+    border-radius: 8px;
+    background: var(--tooltip-bg);
+    color: var(--text-main, #1b2a4a);
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.35;
+    box-shadow: 0 6px 14px -6px rgba(40, 25, 10, 0.45), 0 1px 2px rgba(40, 25, 10, 0.2);
+    transform: translateX(-50%);
+}
+
+.memo-board-mode-tag.memo-stack-hint::before {
+    width: 8px;
+    height: 8px;
+    margin-left: -4px;
+    bottom: auto;
+    top: -5px;
+    border: inherit;
+    border-width: 0 0 1.2px 1.4px;
+    border-radius: 0 0 0 2px;
+    background: var(--tooltip-bg);
+    transform: rotate(135deg);
+}
+
+/* "Pick a memo" reads at the strip's full size */
+.memo-stack-index > small:only-child {
+    font-size: 15px;
+    opacity: 1;
+}
+
+/* stacking strip, the older stepper's layout: [stack] ▲ 3 / 10 ▼ */
+.memo-stack-icon {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    padding-left: 4px;
+    opacity: 0.85;
+}
+
+.memo-stack-icon svg {
+    width: 17px;
+    height: 17px;
+}
+
+.memo-stack-step svg,
+.memo-stack-step--up svg {
+    transform: rotate(180deg); /* ▲ bring forward */
+}
+
+.memo-stack-step--down svg {
+    transform: none; /* ▼ send backward */
+}
+
+.memo-stack-index {
+    min-width: 54px;
+    gap: 3px;
+}
+
+.memo-stack-strip.is-idle .memo-stack-index b {
+    opacity: 0.6;
+}
+
+@media (max-width: 600px) {
+    .memo-stack-index {
+        min-width: 46px;
+    }
+}
+
+/* tablets and phones, row 2: Board style on the far left, the actions on
+   the right */
+@media (max-width: 1023px) {
+    .memo-board-topbar-controls {
+        justify-self: stretch;
+        width: 100%;
+    }
+
+    .memo-hdr-style--narrow {
+        margin-right: auto !important;
+    }
+}

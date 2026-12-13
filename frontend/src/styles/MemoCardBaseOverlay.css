@@ -1,69 +1,114 @@
 /* ================== MemoCardBaseOverlay.css =========================== */
 
+/* design B: the overlay is an untilted box (DraggableMemoItem measures it and
+   the pin); the paper is .memo-sheet, which tilts around the pin. */
 .memo-card-overlay {
+    --memo-pin-d: calc(var(--memo-pin-size, 14px) + 4px);
     position: relative;
-    transition: box-shadow 0.2s ease, transform 0.15s ease;
     box-sizing: border-box;
-
-    /* ---------------- FIXED SIZE ---------------- */
     width: var(--memo-card-width, 220px);
     height: var(--memo-card-height, 180px);
     min-height: var(--memo-card-min-height, var(--memo-card-height, 180px));
-
-    background: transparent;
-    /* sticky-note yellow */
-    border-radius: 6px;
-
-    box-shadow:
-        0 6px 12px rgba(0, 0, 0, 10);
-
-    padding: 16px 12px 12px;
-
     font-family: "Kalam", cursive;
+    color: #1b2a4a;
+}
 
-    /* Prevent content from breaking layout */
+.memo-sheet {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    padding: calc(var(--memo-pin-top-offset, 5px) + var(--memo-pin-d) + 2px) 12px 8px;
     overflow: hidden;
+    background: linear-gradient(135deg, var(--memo-paper, #fff2b3) 78%, color-mix(in srgb, var(--memo-paper, #fff2b3) 82%, #000) 100%);
+    border-bottom-right-radius: 28px 11px;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 6px 12px rgba(40, 25, 10, 0.32);
+    transform: rotate(var(--memo-tilt, 0deg));
+    transform-origin: 50% calc(var(--memo-pin-top-offset, 5px) + var(--memo-pin-d) / 2);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.memo-card-overlay.active {
+/* the curled corner's shade */
+.memo-sheet::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 30px;
+    height: 14px;
+    background: linear-gradient(160deg, transparent 40%, rgba(0, 0, 0, 0.12));
+    border-bottom-right-radius: 28px 11px;
+    pointer-events: none;
+}
+
+.memo-card-overlay:hover .memo-sheet {
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 10px 16px rgba(40, 25, 10, 0.36);
+}
+
+/* picked in edit mode: it straightens and glows green */
+.memo-card-overlay.active .memo-sheet {
+    transform: rotate(0deg) scale(1.02);
     box-shadow:
-        0 0 0 3px color-mix(in srgb, var(--success-accent) 86%, #2f7d32 14%),
+        0 0 0 3px color-mix(in srgb, var(--success-accent, #4cd964) 86%, #2f7d32 14%),
         0 0 16px rgba(102, 176, 102, 0.4),
-        0 8px 16px rgba(0, 0, 0, 0.18);
-    transform: scale(1.01);
+        0 8px 16px rgba(0, 0, 0, 0.2);
 }
 
-.memo-card-overlay.delete-selected {
-    border: 3px solid color-mix(in srgb, var(--danger-red) 88%, #ff3b30 12%);
+/* picked for deleting: a dashed oxblood ring and a tick */
+.memo-card-overlay.delete-selected .memo-sheet {
     box-shadow:
-        inset 0 0 0 1px color-mix(in srgb, #ff3b30 82%, white 18%),
-        0 0 0 1px color-mix(in srgb, #ff3b30 48%, transparent 52%),
-        0 0 18px rgba(255, 59, 48, 0.34),
-        0 6px 12px rgba(0, 0, 0, 0.22);
-    transform: scale(1.01);
+        0 0 0 3px #fbf6ea,
+        0 0 0 5px #8e3229,
+        0 8px 14px rgba(0, 0, 0, 0.25);
+    outline: 2px dashed rgba(142, 50, 41, 0.6);
+    outline-offset: -7px;
 }
 
-.memo-card-overlay.edge-warning {
+.memo-delete-tick {
+    position: absolute;
+    right: -6px;
+    top: -6px;
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border: 2px solid #fbf6ea;
+    border-radius: 50%;
+    background: #8e3229;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+.memo-delete-tick svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* dragged near the edge */
+.memo-card-overlay.edge-warning .memo-sheet {
     box-shadow:
-        0 0 0 2px rgba(255, 0, 0, 0.5),
-        0 0 12px rgba(255, 0, 0, 0.6);
-    transition: box-shadow 0.15s ease;
+        0 0 0 2px rgba(200, 0, 0, 0.55),
+        0 0 12px rgba(255, 0, 0, 0.55);
 }
 
 /* ============================ PIN ============================ */
 
+/* a glossy push pin: its head, a highlight, a shadow down-right */
 .memo-pin {
     position: absolute;
+    z-index: 3;
     top: var(--memo-pin-top-offset, 5px);
     left: 50%;
-    transform: translateX(-50%);
-
-    width: var(--memo-pin-size, 14px);
-    height: var(--memo-pin-size, 14px);
-
+    width: var(--memo-pin-d);
+    height: var(--memo-pin-d);
     border-radius: 50%;
-    box-shadow:
-        0 2px 4px rgba(0, 0, 0, 10);
+    transform: translateX(-50%);
+    background: radial-gradient(circle at 35% 30%, #fff 0 12%, var(--memo-pin, #c0392b) 30%, color-mix(in srgb, var(--memo-pin, #c0392b) 60%, #000) 100%);
+    box-shadow: 3px 4px 3px rgba(0, 0, 0, 0.35);
 }
 
 /* ============================ CONTENT ============================ */
@@ -72,29 +117,6 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-}
-
-.memo-delete-overlay {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-    z-index: 3;
-}
-
-.memo-delete-overlay-icon {
-    font-family: var(--font-heading);
-    font-size: clamp(2.1rem, 2.6vw, 2.8rem);
-    font-weight: 700;
-    line-height: 1;
-    color: #ff3b30;
-    transform: rotate(45deg);
-    filter:
-        drop-shadow(0 0 1px rgba(255, 255, 255, 0.82))
-        drop-shadow(0 2px 5px rgba(166, 23, 23, 0.42));
-    opacity: 1;
 }
 
 .memo-card-paper {
@@ -136,7 +158,7 @@
     font-weight: 700;
     margin: 0;
     line-height: 1.14;
-    color: black;
+    color: inherit;
 
     white-space: nowrap;
     overflow: hidden;
@@ -178,7 +200,7 @@
 .memo-content {
     font-size: 0.85rem;
     line-height: 1.26;
-    color: black;
+    color: inherit;
     margin: 0;
 
     /* HARD CLAMP (LOCKED STANDARD) */
@@ -223,11 +245,52 @@
     background-color: rgba(0, 0, 0, 0.5);
 }
 
+/* ============================ FOOTER ============================ */
+
+/* with a footer, the category shows there instead of by the title */
+.memo-category.has-footer {
+    display: none;
+}
+
+.memo-content {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.memo-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 3px;
+    border-top: 1px dashed rgba(27, 42, 74, 0.25);
+    font-size: 0.72rem;
+    line-height: 1.2;
+    color: rgba(27, 42, 74, 0.75);
+    white-space: nowrap;
+}
+
+.memo-footer-category {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.memo-footer svg {
+    flex: 0 0 auto;
+    width: 12px;
+    height: 12px;
+}
+
 /* --------------------------- TABLET --------------------------- */
 @media (max-width: 1023px) {
-    .memo-card-overlay {
-        padding: 13px 10px 9px;
-        border-radius: 5px;
+    .memo-sheet {
+        padding-inline: 10px;
+        padding-bottom: 6px;
     }
 
     .memo-card-paper {
@@ -263,8 +326,21 @@
 /* --------------------------- MOBILE --------------------------- */
 @media (max-width: 600px) {
     .memo-card-overlay {
-        padding: 11px 8px 7px;
-        border-radius: 5px;
+        --memo-pin-d: calc(var(--memo-pin-size, 10px) + 2px);
+    }
+
+    .memo-sheet {
+        padding-inline: 8px;
+        padding-bottom: 5px;
+    }
+
+    /* too small for a footer: the category icon goes back by the title */
+    .memo-footer {
+        display: none;
+    }
+
+    .memo-category.has-footer {
+        display: inline;
     }
 
     .memo-card-paper {
@@ -294,5 +370,333 @@
         font-size: 0.70rem;
         line-height: 1.12;
         -webkit-line-clamp: 5;
+    }
+}
+
+/* ==========================================================================
+   LIST: the M3 torn notebook page. Taller than a memo, a torn top edge, a
+   red margin line and blue rules; each row a bullet on a rule.
+   ========================================================================== */
+.memo-card-overlay.memo-card-overlay--list {
+    --list-rule: 21px;
+    height: calc(var(--memo-card-height, 180px) * 1.45);
+    min-height: calc(var(--memo-card-height, 180px) * 1.45);
+}
+
+.memo-card-overlay--list .memo-sheet {
+    padding-left: 34px;
+    border-radius: 0;
+    background:
+        linear-gradient(90deg, transparent 25px, rgba(214, 69, 65, 0.55) 25px 26.5px, transparent 26.5px),
+        repeating-linear-gradient(to bottom, var(--memo-paper, #fffdf7) 0 calc(var(--list-rule) - 1px), rgba(74, 144, 226, 0.3) calc(var(--list-rule) - 1px) var(--list-rule));
+    background-position: 0 0, 0 calc(var(--memo-pin-top-offset, 5px) + var(--memo-pin-d) + 2px + 1.3em);
+    clip-path: polygon(0 6px, 4.17% 0, 8.33% 6px, 12.5% 0, 16.67% 6px, 20.83% 0, 25% 6px, 29.17% 0, 33.33% 6px, 37.5% 0, 41.67% 6px, 45.83% 0, 50% 6px, 54.17% 0, 58.33% 6px, 62.5% 0, 66.67% 6px, 70.83% 0, 75% 6px, 79.17% 0, 83.33% 6px, 87.5% 0, 91.67% 6px, 95.83% 0, 100% 6px, 100% 100%, 0 100%);
+    box-shadow: none;
+    filter: drop-shadow(0 6px 8px rgba(40, 25, 10, 0.32));
+}
+
+/* the sheet's shadow comes from the filter (clip-path cuts box-shadow), so
+   the picked / delete states draw their rings as outlines */
+.memo-card-overlay--list.active .memo-sheet {
+    box-shadow: none;
+    filter: drop-shadow(0 0 2px #4cd964) drop-shadow(0 0 4px rgba(76, 217, 100, 0.8)) drop-shadow(0 8px 10px rgba(40, 25, 10, 0.3));
+}
+
+.memo-card-overlay--list.delete-selected .memo-sheet {
+    box-shadow: none;
+    filter: drop-shadow(0 0 1.5px #8e3229) drop-shadow(0 0 1.5px #8e3229) drop-shadow(0 6px 8px rgba(40, 25, 10, 0.3));
+}
+
+.memo-card-overlay--list.edge-warning .memo-sheet {
+    box-shadow: none;
+}
+
+.memo-card-overlay--list .memo-sheet::after {
+    display: none;
+}
+
+.memo-card-overlay--list .memo-title {
+    font-family: "Caveat", "Kalam", cursive;
+    font-size: 1.3rem;
+    line-height: 1.05;
+}
+
+.memo-list-rows {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 2px 0 0;
+    padding: 0 0 0 14px;
+    overflow: hidden;
+    font-size: 0.85rem;
+    line-height: var(--list-rule);
+}
+
+.memo-list-rows li {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.memo-list-rows li::marker {
+    color: currentColor;
+}
+
+.memo-list-rows li.is-done {
+    text-decoration: line-through;
+    opacity: 0.6;
+}
+
+@media (max-width: 1023px) {
+    .memo-card-overlay.memo-card-overlay--list {
+        --list-rule: 18px;
+    }
+
+    .memo-card-overlay--list .memo-sheet {
+        padding-left: 28px;
+        background:
+            linear-gradient(90deg, transparent 20px, rgba(214, 69, 65, 0.55) 20px 21.5px, transparent 21.5px),
+            repeating-linear-gradient(to bottom, var(--memo-paper, #fffdf7) 0 calc(var(--list-rule) - 1px), rgba(74, 144, 226, 0.3) calc(var(--list-rule) - 1px) var(--list-rule));
+    }
+
+    .memo-list-rows {
+        font-size: 0.77rem;
+    }
+}
+
+@media (max-width: 600px) {
+    .memo-card-overlay.memo-card-overlay--list {
+        --list-rule: 14px;
+    }
+
+    .memo-card-overlay--list .memo-sheet {
+        padding-left: 20px;
+        background:
+            linear-gradient(90deg, transparent 14px, rgba(214, 69, 65, 0.55) 14px 15px, transparent 15px),
+            repeating-linear-gradient(to bottom, var(--memo-paper, #fffdf7) 0 calc(var(--list-rule) - 1px), rgba(74, 144, 226, 0.3) calc(var(--list-rule) - 1px) var(--list-rule));
+    }
+
+    .memo-card-overlay--list .memo-title {
+        font-size: 0.95rem;
+    }
+
+    .memo-list-rows {
+        padding-left: 10px;
+        font-size: 0.68rem;
+    }
+}
+
+/* rows sit exactly on the rules: the rules are drawn on the row list itself
+   (the page keeps its red margin; the title area above stays unruled) */
+.memo-card-overlay--list .memo-sheet {
+    background:
+        linear-gradient(90deg, transparent 25px, rgba(214, 69, 65, 0.55) 25px 26.5px, transparent 26.5px),
+        var(--memo-paper, #fffdf7);
+}
+
+.memo-list-rows {
+    background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--list-rule) - 1px), rgba(74, 144, 226, 0.32) calc(var(--list-rule) - 1px) var(--list-rule));
+}
+
+.memo-list-rows li {
+    height: var(--list-rule);
+}
+
+@media (max-width: 1023px) {
+    .memo-card-overlay--list .memo-sheet {
+        background:
+            linear-gradient(90deg, transparent 20px, rgba(214, 69, 65, 0.55) 20px 21.5px, transparent 21.5px),
+            var(--memo-paper, #fffdf7);
+    }
+}
+
+@media (max-width: 600px) {
+    .memo-card-overlay--list .memo-sheet {
+        background:
+            linear-gradient(90deg, transparent 14px, rgba(214, 69, 65, 0.55) 14px 15px, transparent 15px),
+            var(--memo-paper, #fffdf7);
+    }
+}
+
+/* ==========================================================================
+   IMAGE: a photo print pinned to the cork. A thin white border, the
+   picture's own shape (width ÷ height = --img-aspect), no writing.
+   ========================================================================== */
+.memo-card-overlay.memo-card-overlay--image {
+    width: calc(var(--memo-card-width, 220px) * 1.1);
+    height: auto;
+    min-height: 0;
+    aspect-ratio: var(--img-aspect, 1);
+    max-height: calc(var(--memo-card-height, 180px) * 1.7);
+}
+
+.memo-sheet.memo-sheet--photo {
+    padding: 7px;
+    border-radius: 2px;
+    background: #fdfcf8;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 8px 14px rgba(40, 25, 10, 0.38);
+}
+
+.memo-sheet--photo::after {
+    display: none;
+}
+
+.memo-photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #e9e4d8;
+    user-select: none;
+    pointer-events: none;
+}
+
+@media (max-width: 600px) {
+    .memo-sheet.memo-sheet--photo {
+        padding: 4px;
+    }
+}
+
+/* ==========================================================================
+   POLAROID: an instant photo. A square picture, narrow white sides and a
+   deep white strip below with the caption handwritten on it.
+   ========================================================================== */
+.memo-card-overlay.memo-card-overlay--polaroid {
+    width: var(--memo-card-width, 220px);
+    aspect-ratio: 0.84;
+    max-height: none;
+}
+
+.memo-sheet.memo-sheet--polaroid {
+    display: flex;
+    flex-direction: column;
+    padding: 7% 7% 0;
+    background: linear-gradient(170deg, #fffefa, #f3f0e7);
+    border-radius: 2px;
+}
+
+.memo-sheet--polaroid .memo-photo {
+    flex: none;
+    height: auto;
+    aspect-ratio: 1;
+}
+
+.memo-polaroid-caption {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    min-height: 0;
+    padding: 0 4px;
+    overflow: hidden;
+    font-family: "Caveat", "Kalam", cursive;
+    font-size: 1.25rem;
+    line-height: 1;
+    color: #1b2a4a;
+    text-align: center;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+@media (max-width: 1023px) {
+    .memo-polaroid-caption {
+        font-size: 1rem;
+    }
+}
+
+@media (max-width: 600px) {
+    .memo-polaroid-caption {
+        font-size: 0.78rem;
+    }
+}
+
+/* ==========================================================================
+   STICKER: a cut-out PNG with a thick white die-cut edge and a soft shadow.
+   No paper and no pin (the pin stays, invisible, as the anchor).
+   ========================================================================== */
+.memo-card-overlay.memo-card-overlay--sticker {
+    width: var(--memo-card-width, 220px);
+}
+
+.memo-card-overlay--sticker .memo-pin {
+    visibility: hidden;
+}
+
+.memo-sheet.memo-sheet--sticker {
+    padding: 8px;
+    background: none;
+    /* never a box shadow, in any state (hover, picked, dragging): it would draw
+       a square behind the cut-out. The sticker's shadow is the drop-shadow on
+       the picture below, which follows its shape. */
+    box-shadow: none !important;
+    border-radius: 0;
+    overflow: visible;
+}
+
+.memo-sheet--sticker .memo-photo {
+    object-fit: contain;
+    background: none;
+    /* the white die-cut edge is in the picture itself, drawn even all the way
+       round when it's shown (utils/stickerOutline.ts); here only its shadow */
+    filter: drop-shadow(0 5px 5px rgba(40, 25, 10, 0.4));
+    transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+/* for the moment before that's ready (or if it can't be): a simple edge */
+.memo-sheet--sticker .memo-photo.is-outline-pending {
+    filter:
+        drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff)
+        drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff)
+        drop-shadow(0 5px 5px rgba(40, 25, 10, 0.4));
+}
+
+.memo-card-overlay--sticker:hover .memo-sheet--sticker .memo-photo {
+    transform: translateY(-2px);
+}
+
+/* picked / delete-picked: the glow follows the sticker's shape */
+.memo-card-overlay--sticker.active .memo-sheet,
+.memo-card-overlay--sticker.delete-selected .memo-sheet,
+.memo-card-overlay--sticker.edge-warning .memo-sheet {
+    box-shadow: none;
+    outline: none;
+}
+
+.memo-card-overlay--sticker.active .memo-photo {
+    filter: drop-shadow(0 0 3px #4cd964) drop-shadow(0 0 3px #4cd964);
+}
+
+.memo-card-overlay--sticker.delete-selected .memo-photo {
+    filter: drop-shadow(0 0 2px #8e3229) drop-shadow(0 0 2px #8e3229);
+}
+
+/* POLAROID (refined): Classic (square) or Mini (3:4) photo, the deep strip
+   below, the caption in marker in the chosen colour */
+.memo-card-overlay.memo-card-overlay--polaroid {
+    aspect-ratio: var(--polaroid-aspect, 0.84);
+}
+
+.memo-sheet.memo-sheet--polaroid {
+    padding: 7% 7% 0;
+}
+
+.memo-sheet--polaroid .memo-photo {
+    aspect-ratio: var(--img-aspect, 1);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+}
+
+.memo-polaroid-caption {
+    font-family: "Permanent Marker", "Caveat", cursive;
+    font-size: 1rem;
+    color: var(--marker, #1e3a6b);
+}
+
+@media (max-width: 1023px) {
+    .memo-polaroid-caption {
+        font-size: 0.8rem;
+    }
+}
+
+@media (max-width: 600px) {
+    .memo-polaroid-caption {
+        font-size: 0.62rem;
     }
 }

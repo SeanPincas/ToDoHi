@@ -1,0 +1,152 @@
+/* ---------------------------------------------------------------------- */
+/* ----------------------------- BOOK DEPTH ------------------------------ */
+/* ---------------------------------------------------------------------- */
+/*
+ * Shadows that make the notebook read as a physical book on the table.
+ * The light comes from the top-left, so everything casts down-right.
+ *
+ *   --book-cast-shadow   cover board thickness + soft layered shadow on the table
+ *   --book-cover-bevel   padded leather rim (lit top-left, shaded bottom-right)
+ *   --book-page-stack    stacked page edges peeking out under the paper
+ *   --book-sheet-surface faint highlight/shade on the page surface
+ *   --book-gutter-shade  how dark the pages get where they curve into the spine
+ *   --book-page-curve    light across an open spread: each page bows up from
+ *                        the binding, so it is brightest mid-page and falls
+ *                        into shade toward the spine and the outer edges
+ *
+ * Every colour derives from --leather-cover-base or --paper-bg, so it follows
+ * the user's cover colour and light/dark theme automatically.
+ */
+
+:root {
+    /* Side of the cover board: a darker cut of the same leather. */
+    --book-board-edge: color-mix(in srgb, var(--leather-cover-base) 55%, #000 45%);
+    --book-board-edge-deep: color-mix(in srgb, var(--leather-cover-base) 40%, #000 60%);
+
+    --book-cast-shadow:
+        0 2px 0 var(--book-board-edge),
+        1px 4px 0 var(--book-board-edge-deep),
+        1px 2px 2px rgba(28, 18, 10, 0.16),
+        2px 4px 4px rgba(28, 18, 10, 0.14),
+        4px 8px 8px rgba(28, 18, 10, 0.13),
+        8px 16px 16px rgba(28, 18, 10, 0.12),
+        16px 30px 32px rgba(28, 18, 10, 0.12),
+        26px 48px 60px rgba(28, 18, 10, 0.1);
+
+    --book-cover-bevel:
+        inset 2px 2px 1px rgba(255, 255, 255, 0.2),
+        inset 4px 4px 10px rgba(255, 255, 255, 0.08),
+        inset -2px -3px 2px rgba(0, 0, 0, 0.3),
+        inset -6px -8px 16px rgba(0, 0, 0, 0.22),
+        inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+
+    /* Alternating page-edge tones: the stack of paper under the top sheet. */
+    --book-page-edge-light: color-mix(in srgb, var(--paper-bg) 92%, #8a7656 8%);
+    --book-page-edge-dark: color-mix(in srgb, var(--paper-bg) 78%, #6b5a40 22%);
+
+    /* An open book seen straight from above (90deg, top view): the block of
+       pages shows only at the LEFT and RIGHT edges. It is drawn as its own
+       straight-sided block behind the paper (Layout.css, .book-shell::before)
+       so nothing curves around the top and bottom. Here: just a soft
+       contact shadow (the page's own ink border is the edge). */
+    --book-page-edge-deep: color-mix(in srgb, var(--paper-bg) 66%, #5a4930 34%);
+    --book-page-block-w: 10px;
+    --book-page-line: color-mix(in srgb, var(--paper-bg) 62%, #6b5634 38%);
+    --book-page-stack:
+        0 1px 2px rgba(6, 14, 28, 0.18);
+
+    /* The page block of an open book: one 1px shadow per sheet edge, drawn
+       off the paper itself, so it is exactly as tall as the paper and lines
+       up with it (no overflow), with a hairline every 2px from end to end.
+       Used by .notebook-sheet when it holds an open spread (Layout.css). */
+    --book-page-block:
+        -1px 0 0 0 var(--book-page-edge-light),
+        1px 0 0 0 var(--book-page-edge-light),
+        -2px 0 0 0 var(--book-page-line),
+        2px 0 0 0 var(--book-page-line),
+        -3px 0 0 0 var(--book-page-edge-light),
+        3px 0 0 0 var(--book-page-edge-light),
+        -4px 0 0 0 var(--book-page-line),
+        4px 0 0 0 var(--book-page-line),
+        -5px 0 0 0 var(--book-page-edge-light),
+        5px 0 0 0 var(--book-page-edge-light),
+        -6px 0 0 0 var(--book-page-line),
+        6px 0 0 0 var(--book-page-line),
+        -7px 0 0 0 var(--book-page-edge-dark),
+        7px 0 0 0 var(--book-page-edge-dark),
+        -8px 0 0 0 var(--book-page-line),
+        8px 0 0 0 var(--book-page-line),
+        -9px 0 0 0 var(--book-page-edge-dark),
+        9px 0 0 0 var(--book-page-edge-dark),
+        -10px 0 0 0 var(--book-page-line),
+        10px 0 0 0 var(--book-page-line),
+        -10px 0 10px 0 rgba(6, 14, 28, 0.32),
+        10px 0 10px 0 rgba(6, 14, 28, 0.32);
+
+    /* outer edges lifting away (shaded), bottom falling off; no white rim */
+    /* clean, bright paper for the open book (dark mode keeps --paper-bg) */
+    --book-paper-clean: #fdfbf7;
+    --book-sheet-surface:
+        inset 10px 0 14px -12px rgba(90, 70, 40, 0.1),
+        inset -10px 0 14px -12px rgba(90, 70, 40, 0.1);
+
+    --book-gutter-shade: rgba(80, 60, 34, 0.09);
+    --book-gutter-width: min(9%, 90px);
+
+    /* the bow of each page (laid over the whole spread, never blocks clicks) */
+    --book-curve-shade: 70, 48, 20;
+    --book-curve-light: 255, 255, 255;
+    --book-page-curve: linear-gradient(
+        90deg,
+        rgba(var(--book-curve-shade), 0.03) 0%,
+        rgba(var(--book-curve-shade), 0) 3%,
+        rgba(var(--book-curve-shade), 0) 46%,
+        rgba(var(--book-curve-shade), 0.05) 49%,
+        rgba(var(--book-curve-shade), 0.07) 50%,
+        rgba(var(--book-curve-shade), 0.05) 51%,
+        rgba(var(--book-curve-shade), 0) 54%,
+        rgba(var(--book-curve-shade), 0) 97%,
+        rgba(var(--book-curve-shade), 0.03) 100%
+    );
+}
+
+body[data-theme="dark"] {
+    --book-sheet-surface:
+        inset 14px 0 18px -14px rgba(0, 0, 0, 0.5),
+        inset -14px 0 18px -14px rgba(0, 0, 0, 0.5),
+        inset 0 -12px 18px -12px rgba(0, 0, 0, 0.55);
+    --book-paper-clean: var(--paper-bg);
+    --book-gutter-shade: rgba(0, 0, 0, 0.3);
+    --book-curve-shade: 0, 0, 0;
+    --book-curve-light: 160, 190, 230;
+}
+
+/* Smaller screens: same look, shorter shadows so nothing spills off-screen. */
+@media (max-width: 1023px) {
+    :root {
+        --book-cast-shadow:
+            0 2px 0 var(--book-board-edge),
+            1px 3px 0 var(--book-board-edge-deep),
+            1px 2px 2px rgba(28, 18, 10, 0.16),
+            3px 6px 8px rgba(28, 18, 10, 0.14),
+            8px 14px 20px rgba(28, 18, 10, 0.12);
+        --book-page-stack:
+            0 1px 2px rgba(6, 14, 28, 0.18);
+        --book-page-block-w: 6px;
+        --book-page-block:
+            -1px 0 0 0 var(--book-page-edge-light),
+            1px 0 0 0 var(--book-page-edge-light),
+            -2px 0 0 0 var(--book-page-line),
+            2px 0 0 0 var(--book-page-line),
+            -3px 0 0 0 var(--book-page-edge-light),
+            3px 0 0 0 var(--book-page-edge-light),
+            -4px 0 0 0 var(--book-page-line),
+            4px 0 0 0 var(--book-page-line),
+            -5px 0 0 0 var(--book-page-edge-dark),
+            5px 0 0 0 var(--book-page-edge-dark),
+            -6px 0 0 0 var(--book-page-line),
+            6px 0 0 0 var(--book-page-line),
+            -6px 0 10px 0 rgba(6, 14, 28, 0.32),
+            6px 0 10px 0 rgba(6, 14, 28, 0.32);
+    }
+}

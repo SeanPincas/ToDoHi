@@ -1,0 +1,668 @@
+/* ============================================================================
+   DailyPlanPreview.css
+   Clock-dial preview of today's plans (inside the Schedule index card).
+   ============================================================================ */
+
+.dailyplan-preview {
+    --dial-now: #c4453a;
+    --dial-track: rgba(27, 42, 74, 0.07);
+    --dial-tick: rgba(27, 42, 74, 0.35);
+    --dial-label: #6f6a60;
+    display: grid;
+    grid-template-columns: minmax(150px, 290px) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(10px, 1.6vw, 20px);
+    height: 100%;
+    min-height: 0;
+}
+
+.dailyplan-preview.is-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.dailyplan-dial {
+    width: 100%;
+    max-height: 100%;
+    aspect-ratio: 1;
+    display: block;
+}
+
+.dailyplan-dial-track {
+    fill: var(--dial-track);
+    stroke: rgba(27, 42, 74, 0.18);
+    stroke-width: 0.6;
+}
+
+/* plan slices: separated by a thin paper-coloured line */
+.dailyplan-dial-slice path {
+    stroke: var(--index-card-bg, #fefdfb);
+    stroke-width: 1;
+    opacity: 0.88;
+    transition: opacity 0.3s ease;
+}
+
+.dailyplan-dial-slice.is-past path {
+    opacity: 0.38;
+}
+
+.dailyplan-dial-slice.is-now path {
+    opacity: 1;
+}
+
+.dailyplan-dial-slice-label {
+    fill: #fff;
+    font-family: var(--font-body);
+    font-size: 6.5px;
+    font-weight: 700;
+    pointer-events: none;
+}
+
+.dailyplan-dial-slice-label.is-flat {
+    font-size: 8px;
+}
+
+.dailyplan-dial-slice-time {
+    font-size: 6.5px;
+    font-weight: 400;
+    opacity: 0.92;
+}
+
+.dailyplan-dial-slice.is-past .dailyplan-dial-slice-label {
+    fill: rgba(255, 255, 255, 0.9);
+}
+
+.dailyplan-dial-hour {
+    fill: var(--dial-label);
+    font-family: var(--font-body);
+    font-size: 6.5px;
+}
+
+/* parts of the day ring */
+.dailyplan-dial-part {
+    fill: none;
+    stroke-width: 6;
+    opacity: 0.85;
+}
+
+.dailyplan-dial-part--midnight { stroke: #3b4a7a; }
+.dailyplan-dial-part--morning { stroke: #f0c14b; }
+.dailyplan-dial-part--afternoon { stroke: #e8915a; }
+.dailyplan-dial-part--evening { stroke: #7a5a9a; }
+
+.dailyplan-dial-now {
+    fill: var(--text-main, #1b2a4a);
+    font-family: var(--font-body);
+    font-size: 8.5px;
+    font-weight: 700;
+}
+
+.dailyplan-dial-tick {
+    stroke: var(--dial-tick);
+    stroke-width: 1;
+}
+
+.dailyplan-dial-tick.is-major {
+    stroke-width: 1.6;
+}
+
+.dailyplan-dial-label {
+    fill: var(--dial-label);
+    font-family: var(--font-body);
+    font-size: 12px;
+}
+
+.dailyplan-dial-hand {
+    stroke: var(--dial-now);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+}
+
+/* paper disc in the middle that carries the time */
+.dailyplan-dial-pin {
+    fill: var(--index-card-bg, #fefdfb);
+}
+
+.dailyplan-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+    max-height: 100%;
+    overflow-y: auto;
+}
+
+.dailyplan-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: calc(var(--index-card-rule, 24px) * 1.4);
+    border-bottom: 1px dashed rgba(27, 42, 74, 0.1);
+    font-size: 15px;
+}
+
+.dailyplan-dot {
+    flex: 0 0 auto;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+}
+
+.dailyplan-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dailyplan-time {
+    flex: 0 0 auto;
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--dial-label);
+}
+
+.dailyplan-item.is-now .dailyplan-title {
+    font-weight: 700;
+}
+
+.dailyplan-item.is-now .dailyplan-time {
+    color: var(--dial-now);
+}
+
+.dailyplan-item.is-past {
+    opacity: 0.5;
+}
+
+.dailyplan-item.is-past .dailyplan-title {
+    text-decoration: line-through;
+}
+
+.dailyplan-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    color: var(--dial-label);
+}
+
+.dailyplan-empty p {
+    margin: 0;
+}
+
+/* narrow card: dial on top, list below */
+@media (max-width: 640px) {
+    .dailyplan-preview {
+        grid-template-columns: 1fr;
+    }
+
+    .dailyplan-dial {
+        max-width: 180px;
+        margin: 0 auto;
+    }
+}
+
+body[data-theme="dark"] .dailyplan-preview {
+    --dial-now: #e0776c;
+    --dial-track: rgba(255, 255, 255, 0.07);
+    --dial-tick: rgba(220, 230, 245, 0.35);
+    --dial-label: #a2afbf;
+}
+
+body[data-theme="dark"] .dailyplan-item {
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+/* ---- dial + its four part-of-day corner icons ---- */
+.dailyplan-dial-wrap {
+    position: relative;
+    width: 100%;
+    max-height: 100%;
+    aspect-ratio: 1;
+    min-width: 0;
+}
+
+.dailyplan-dial-wrap .dailyplan-dial {
+    width: 100%;
+    height: 100%;
+}
+
+.dailyplan-part-icon {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 13%;
+    aspect-ratio: 1;
+    color: var(--part-ink);
+}
+
+.dailyplan-part-icon svg {
+    width: 100%;
+    height: 100%;
+}
+
+/* each icon sits in the corner next to its quarter of the ring */
+.dailyplan-part-icon--midnight { --part-ink: #3b4a7a; top: 2%; right: 2%; }
+.dailyplan-part-icon--morning { --part-ink: #d9a520; bottom: 2%; right: 2%; }
+.dailyplan-part-icon--afternoon { --part-ink: #d9733f; bottom: 2%; left: 2%; }
+.dailyplan-part-icon--evening { --part-ink: #6b4f9a; top: 2%; left: 2%; }
+
+body[data-theme="dark"] .dailyplan-part-icon--midnight { --part-ink: #9fb0e0; }
+body[data-theme="dark"] .dailyplan-part-icon--evening { --part-ink: #b9a3e3; }
+
+/* ---- linked hover: slice ⇄ list row ----
+   The slice under the pointer (or whose row is hovered) slides out from the
+   centre along its own middle; its row in the list is highlighted, and the
+   other way round. */
+.dailyplan-dial-slice {
+    cursor: default;
+    transition: transform 0.18s ease;
+}
+
+.dailyplan-dial-slice.is-hovered {
+    transform: translate(var(--pop-x, 0), var(--pop-y, 0));
+}
+
+.dailyplan-dial-slice.is-hovered path {
+    opacity: 1;
+}
+
+.dailyplan-item {
+    margin: 0 -6px;
+    padding: 0 6px;
+    border-radius: 4px;
+    transition: background-color 0.15s ease;
+}
+
+.dailyplan-item.is-hovered {
+    background-color: rgba(27, 42, 74, 0.07);
+    opacity: 1;
+}
+
+.dailyplan-item.is-hovered .dailyplan-dot {
+    transform: scale(1.35);
+}
+
+.dailyplan-dot {
+    transition: transform 0.15s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dailyplan-dial-slice,
+    .dailyplan-item,
+    .dailyplan-dot {
+        transition: none;
+    }
+}
+
+body[data-theme="dark"] .dailyplan-item.is-hovered {
+    background-color: rgba(255, 255, 255, 0.07);
+}
+
+/* the list scrolls up and down only; rows no longer reach past its edges
+   (their hover highlight used to stick out and cause sideways scrolling),
+   and the times keep clear of the scrollbar ribbon */
+.dailyplan-list {
+    overflow-x: hidden;
+    padding-right: calc(var(--scrollbar-size, 11px) + 6px);
+    box-sizing: border-box;
+}
+
+.dailyplan-item {
+    margin: 0;
+}
+
+/* the dial always fits inside the card: never taller than the space it has */
+.dailyplan-preview {
+    overflow: hidden;
+}
+
+.dailyplan-dial-wrap {
+    height: 100%;
+    max-height: 100%;
+    width: auto;
+    max-width: 100%;
+    justify-self: center;
+}
+
+/* hovered slice: a gold edge (the sidebar rail's gold thread) */
+.dailyplan-preview {
+    --dial-gold: #d8b25e;
+}
+
+.dailyplan-dial-slice.is-hovered path {
+    stroke: var(--dial-gold);
+    stroke-width: 2;
+    paint-order: stroke;
+}
+
+/* hovered row: the plan's own colour, with its ink down the left edge */
+.dailyplan-item.is-hovered {
+    background-color: var(--row-color, rgba(27, 42, 74, 0.07));
+    box-shadow: inset 3px 0 0 var(--row-ink, transparent);
+}
+
+body[data-theme="dark"] .dailyplan-item.is-hovered {
+    background-color: color-mix(in srgb, var(--row-ink, #b8c7e6) 22%, transparent);
+}
+
+/* the plan happening now stays pulled out with its gold edge, so the dial
+   always points at what to do now (hovering another slice adds a second) */
+.dailyplan-dial-slice.is-now {
+    transform: translate(var(--pop-x, 0), var(--pop-y, 0));
+}
+
+.dailyplan-dial-slice.is-now path {
+    opacity: 1;
+    stroke: var(--dial-gold);
+    stroke-width: 2;
+    paint-order: stroke;
+}
+
+/* ---- bigger dial, nothing around it ----
+   The SVG's viewBox is trimmed to the ring (no spare margin), the dial's
+   column is wider, and the card body / grid gap around it are removed. */
+.right-page-planner.index-card-body {
+    padding-top: 0;
+}
+
+.dailyplan-preview {
+    grid-template-columns: minmax(150px, 290px) minmax(0, 1fr);
+    gap: 10px;
+}
+
+/* the four part-of-day icons hug the ring at its diagonals */
+.dailyplan-part-icon {
+    width: 12%;
+}
+
+.dailyplan-part-icon--midnight { top: 3%; right: 3%; }
+.dailyplan-part-icon--morning { bottom: 3%; right: 3%; }
+.dailyplan-part-icon--afternoon { bottom: 3%; left: 3%; }
+.dailyplan-part-icon--evening { top: 3%; left: 3%; }
+
+/* the dial never takes the card's full height: a little air above and below */
+.dailyplan-dial-wrap {
+    max-height: 92%;
+    align-self: center;
+}
+
+/* icons sit beside the ring again now that the drawing keeps its margin */
+.dailyplan-part-icon--midnight { top: 4%; right: 4%; }
+.dailyplan-part-icon--morning { bottom: 4%; right: 4%; }
+.dailyplan-part-icon--afternoon { bottom: 4%; left: 4%; }
+.dailyplan-part-icon--evening { top: 4%; left: 4%; }
+
+/* An old rule gave the planner body a minimum height (190-280px), taller than
+   the card's share on many screens: the body ran past the card's padding and
+   cut the dial off at the bottom. Inside the index card it simply fills. */
+.index-card .right-page-planner.index-card-body {
+    min-height: 0;
+}
+
+/* ==========================================================================
+   The Daily Planner card is exactly as tall as its dial (plus the header and
+   the card's padding): the whole pie always shows, and the schedule list
+   beside it scrolls. One setting sizes it: --dial-size (scales with the
+   screen height). The chart card below takes the rest of the page.
+   ========================================================================== */
+.right-book-page .journal-section--schedule.index-card {
+    --dial-size: clamp(240px, 34vh, 340px);
+    flex: 0 0 auto;
+}
+
+.index-card .right-page-planner.index-card-body {
+    flex: 0 0 auto;
+    height: var(--dial-size);
+    overflow: hidden;
+}
+
+.journal-section--schedule .dailyplan-preview {
+    grid-template-columns: var(--dial-size) minmax(0, 1fr);
+    height: var(--dial-size);
+}
+
+.journal-section--schedule .dailyplan-dial-wrap {
+    width: var(--dial-size);
+    height: var(--dial-size);
+    max-height: none;
+    max-width: none;
+}
+
+/* schedule list: a little larger text */
+.dailyplan-item {
+    font-size: 16.5px;
+}
+
+.dailyplan-time {
+    font-size: 13px;
+}
+
+.dailyplan-dot {
+    width: 10px;
+    height: 10px;
+}
+
+/* ---- parts-of-day ring as one smooth blend ----
+   A conic gradient (which SVG can't draw) laid exactly where the SVG ring
+   was: radius 87-93 of the 200-unit dial. Each part's colour peaks in the
+   six hours and blends into the next over about 25 minutes, so there are no cuts.
+   The SVG ring arcs stay (invisible) for their hover tooltips. */
+.dailyplan-dial-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    /* each part stays solid; the blend is only about 25 minutes wide (6deg),
+       centred on 0, 6, 12 and 18 */
+    background: conic-gradient(
+        from -3deg,
+        #7a5a9a 0deg,               /* evening into midnight, around 0:00 */
+        #3b4a7a 6deg, #3b4a7a 90deg,   /* midnight */
+        #f0c14b 96deg, #f0c14b 180deg, /* morning */
+        #e8915a 186deg, #e8915a 270deg, /* afternoon */
+        #7a5a9a 276deg, #7a5a9a 360deg  /* evening */
+    );
+    -webkit-mask: radial-gradient(circle closest-side, transparent 87%, #000 87.3%, #000 92.7%, transparent 93%);
+    mask: radial-gradient(circle closest-side, transparent 87%, #000 87.3%, #000 92.7%, transparent 93%);
+    opacity: 0.85;
+    pointer-events: none;
+}
+
+.dailyplan-dial-part {
+    stroke-opacity: 0;
+}
+
+/* ==========================================================================
+   Daily Planner card: same rules as the To-Do and Memos cards
+   - the schedule list scrolls; its ribbon scrollbar runs in its own lane
+     outside the list, centred between the list and the card's edge
+   - no side padding inside the list (rows use the list's full width)
+   ========================================================================== */
+.right-book-page .journal-section--schedule.index-card {
+    --plan-scroll-gap: 6px;
+    padding-right: calc(var(--scrollbar-size, 11px) + 2 * var(--plan-scroll-gap));
+}
+
+/* the header keeps the card's usual 12px right edge */
+.journal-section--schedule .journal-schedule-head {
+    margin-right: calc(12px - var(--scrollbar-size, 11px) - 2 * var(--plan-scroll-gap));
+}
+
+.journal-section--schedule .dailyplan-list {
+    --floating-scrollbar-placement: outside;
+    --floating-scrollbar-gap: var(--plan-scroll-gap);
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.journal-section--schedule .dailyplan-item {
+    padding-left: 0;
+    padding-right: 0;
+}
+
+/* a hovered row keeps a little air inside its highlight */
+.journal-section--schedule .dailyplan-item.is-hovered {
+    padding-left: 6px;
+    padding-right: 6px;
+}
+
+/* ==========================================================================
+   Done is manual. A plan is struck through and faded only when the user has
+   ticked it off (is-done); a plan whose time has passed but isn't ticked
+   stays readable (is-past just quiets its time).
+   ========================================================================== */
+.dailyplan-dial-slice.is-past path {
+    opacity: 1;
+}
+
+.dailyplan-dial-slice.is-done path {
+    opacity: 0.38;
+}
+
+.dailyplan-item.is-past {
+    opacity: 1;
+}
+
+.dailyplan-item.is-past .dailyplan-title {
+    text-decoration: none;
+}
+
+.dailyplan-item.is-past:not(.is-done) .dailyplan-time {
+    color: #9a3a30; /* its time is over and it isn't ticked */
+}
+
+.dailyplan-item.is-done {
+    opacity: 0.55;
+}
+
+.dailyplan-item.is-done .dailyplan-title {
+    text-decoration: line-through;
+}
+
+.dailyplan-item .plan-done-toggle {
+    margin-right: 2px;
+}
+
+/* rows aren't text to edit: normal arrow (the tick keeps its hand cursor) */
+.dailyplan-item,
+.dailyplan-item * {
+    cursor: default;
+    user-select: none;
+}
+
+.dailyplan-item .plan-done-toggle {
+    cursor: pointer;
+}
+
+/* the hand (pointer) over the whole row, as asked */
+.dailyplan-item,
+.dailyplan-item * {
+    cursor: pointer;
+}
+
+/* ==========================================================================
+   The dial's colours live on the dial itself (DailyPlanPie is used on the
+   dashboard card AND in the Daily Planner modal); before, they were set only
+   on the card, so in the modal the empty time drew black.
+   Empty time (no plan) is see-through: the paper shows.
+   ========================================================================== */
+.dailyplan-dial-wrap {
+    --dial-now: #c4453a;
+    --dial-track: transparent;
+    --dial-tick: rgba(27, 42, 74, 0.35);
+    --dial-label: #6f6a60;
+    --dial-gold: #d8b25e;
+}
+
+.dailyplan-preview {
+    --dial-track: transparent;
+}
+
+body[data-theme="dark"] .dailyplan-dial-wrap {
+    --dial-now: #e0776c;
+    --dial-tick: rgba(220, 230, 245, 0.35);
+    --dial-label: #a2afbf;
+}
+
+/* the pie keeps a faint outline so its edge still reads on empty stretches */
+.dailyplan-dial-track {
+    stroke: rgba(27, 42, 74, 0.18);
+    stroke-width: 0.6;
+}
+
+/* no paper-white line between slices: neighbouring plans meet edge to edge
+   (the hovered / current slice keeps its gold edge) */
+.dailyplan-dial-slice path {
+    stroke: none;
+}
+
+.dailyplan-dial-slice.is-hovered path,
+.dailyplan-dial-slice.is-now path {
+    stroke: var(--dial-gold, #d8b25e);
+}
+
+/* on a filled row (hovered / now) the writing follows --row-text */
+.dailyplan-item.is-hovered .dailyplan-title,
+.dailyplan-item.is-hovered .dailyplan-time,
+.dailyplan-item.is-now .dailyplan-title,
+.dailyplan-item.is-now .dailyplan-time {
+    color: var(--row-text, #1b2a4a);
+}
+
+.dailyplan-item.is-hovered .plan-done-toggle,
+.dailyplan-item.is-now .plan-done-toggle {
+    border-color: var(--row-text, #1b2a4a);
+}
+
+/* ==========================================================================
+   Empty time on the dial (DailyPlanPie onPickTime): each hour's free part
+   is a see-through slot; hovering fills it lightly with a gold edge, like a
+   hovered plan slice; clicking opens Add Plan for that time.
+   ========================================================================== */
+.dailyplan-dial-slot {
+    fill: transparent;
+    stroke: none;
+    cursor: pointer;
+    outline: none;
+    transition: fill 0.12s ease;
+}
+
+.dailyplan-dial-slot.is-hovered {
+    fill: rgba(201, 162, 39, 0.16);
+    stroke: var(--dial-gold, #d8b25e);
+    stroke-width: 1.5;
+}
+
+/* ---- dropping a Plan Preset on the dial ---- */
+.dailyplan-dial.is-drop-target {
+    filter: drop-shadow(0 0 0.5px rgba(201, 162, 39, 0.9));
+}
+
+.dailyplan-dial-drop path {
+    fill: rgba(201, 162, 39, 0.32);
+    stroke: var(--dial-gold, #d8b25e);
+    stroke-width: 1.6;
+    stroke-dasharray: 3 2;
+}
+
+.dailyplan-dial-drop text {
+    font-family: var(--font-body);
+    font-size: 9px;
+    font-weight: 700;
+    fill: var(--label-ink, #1b2a4a);
+    paint-order: stroke;
+    stroke: #fffdf8;
+    stroke-width: 3px;
+}
+
+/* a slice that opens Edit Plan (Daily Planner) */
+.dailyplan-dial-slice.is-openable {
+    cursor: pointer;
+    outline: none;
+}
+
+.dailyplan-dial-slice.is-openable:focus-visible path {
+    stroke: var(--ink-pen-focus, #0b1630);
+    stroke-width: 2.5;
+}

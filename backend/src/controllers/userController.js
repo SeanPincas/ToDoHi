@@ -1,11 +1,12 @@
 const bcrypt = require("bcryptjs");
 const User = require("../models/userModel.js");
 const { validateUsername } = require("../utils/usernameValidation");
+const { saveUpload, deleteStoredFile } = require("../utils/storedFiles");
 
 // --------------------------- UPDATE USER PREFERENCE ---------------------------
 exports.updatePreference = async (req, res) => {
     try {
-        const { resetHour, dayTaskDelete, quoteDelay, theme, quoteCategory, bookmarkStyle, wallpaperStyle, frameStyle } = req.body;
+        const { resetHour, dayTaskDelete, quoteDelay, theme, quoteCategory, bookmarkStyle, wallpaperStyle, frameStyle, namePlateStyle, coverColor, tableWood } = req.body;
 
         const updatePayload = {};
 
@@ -41,6 +42,18 @@ exports.updatePreference = async (req, res) => {
             updatePayload["preference.frameStyle"] = frameStyle;
         }
 
+        if (namePlateStyle !== undefined) {
+            updatePayload["preference.namePlateStyle"] = String(namePlateStyle).slice(0, 40);
+        }
+
+        if (coverColor !== undefined) {
+            updatePayload["preference.coverColor"] = coverColor;
+        }
+
+        if (tableWood !== undefined) {
+            updatePayload["preference.tableWood"] = tableWood;
+        }
+
         if (quoteCategory !== undefined) {
             updatePayload["preference.quoteCategory"] = quoteCategory;
         }
@@ -59,6 +72,7 @@ exports.updatePreference = async (req, res) => {
         res.json({ message: "Preferences updated successfully", user: updatedUser })
         
     } catch (err) {
+        console.error("[userController] updatePreference failed:", err);
         res.status(500).json({ message: "Error Updating Preferences", error: err.message })
     }
 }
@@ -70,14 +84,19 @@ exports.uploadProfilePicture = async (req, res) => {
             return res.status(400).json({ message: "No File Uploaded" })
         }
 
+        // the new photo goes into MongoDB; the one it replaces is deleted
+        const previous = req.user.profilePicture;
+        const profilePicture = await saveUpload(req.file, req.user._id, "profile");
         const updatedUser = await User.findByIdAndUpdate(
             req.user._id,
-            { profilePicture: `/uploads/${req.file.filename}` },
+            { profilePicture },
             { new: true }
         )
+        if (previous && previous !== profilePicture) await deleteStoredFile(previous);
 
         res.json({ message: "Profile Picture Updated", user: updatedUser })
     } catch (err) {
+        console.error("[userController] uploadProfilePicture failed:", err);
         res.status(500).json({ message: "Error Uploading Profile Picture", error: err.message })
     }
 }
@@ -114,6 +133,7 @@ exports.updateProfile = async (req, res) => {
 
         res.json({ message: "Profile updated successfully", user: updatedUser });
     } catch (err) {
+        console.error("[userController] updateProfile failed:", err);
         res.status(500).json({ message: "Error Updating Profile", error: err.message });
     }
 };
@@ -155,6 +175,7 @@ exports.changePassword = async (req, res) => {
 
         res.json({ message: "Password updated successfully" });
     } catch (err) {
+        console.error("[userController] changePassword failed:", err);
         res.status(500).json({ message: "Error Changing Password", error: err.message });
     }
 };

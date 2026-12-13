@@ -1,0 +1,115 @@
+/* ==========================================================================
+   design-system/switch.css
+   STANDARD SWITCH: a stitched leather strap with a brass stud and a label
+   (context/ui-button-standards.md). Seen from above: even shadow, no lip.
+     off: tan leather, stud on the left, "Off" on the right
+     on:  green leather, stud on the right, "On" on the left
+     disabled: faded, not clickable; the reason shows in the tooltip
+   Markup (components/common/switch/Switch.tsx):
+     <button role="switch" aria-checked="true" class="switch">
+         <span class="switch-label">On</span>
+         <span class="switch-stud"></span>
+     </button>
+   ========================================================================== */
+
+.switch {
+    --switch-h: 30px;
+    --switch-stud: calc(var(--switch-h) - 8px);
+    --switch-off: #b9a48a;
+    --switch-on: var(--btn-success, #3d6b38);
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    min-width: 84px;
+    height: var(--switch-h);
+    padding: 0 10px 0 calc(var(--switch-stud) + 10px);
+    border: 0;
+    border-radius: calc(var(--switch-h) / 2);
+    background: var(--switch-off);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.16), 0 1px 3px rgba(0, 0, 0, 0.18);
+    color: #4a3519;
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.18s ease, padding 0.18s ease;
+}
+
+/* the stitching, inset like the buttons' */
+.switch::before {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border-radius: calc(var(--switch-h) / 2 - 3px);
+    border: 1.4px dashed rgba(255, 255, 255, 0.65);
+    pointer-events: none;
+}
+
+.switch-label {
+    position: relative;
+    flex: 1;
+    text-align: center;
+    line-height: 1;
+    white-space: nowrap;
+    transform: translateY(var(--btn-label-nudge, 0.12em));
+    pointer-events: none;
+}
+
+/* the brass stud */
+.switch-stud {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: var(--switch-stud);
+    height: var(--switch-stud);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #f6df8f, #c9a227 55%, #8a6d12);
+    box-shadow: 0 0 0 1px rgba(80, 60, 10, 0.5);
+    transition: left 0.18s ease;
+    pointer-events: none;
+}
+
+/* on: green leather, stud slides right, label moves left */
+.switch[aria-checked="true"] {
+    padding: 0 calc(var(--switch-stud) + 10px) 0 10px;
+    background: var(--switch-on);
+    color: #fff;
+}
+
+.switch[aria-checked="true"] .switch-stud {
+    left: calc(100% - var(--switch-stud) - 4px);
+}
+
+.switch:hover:not(:disabled):not([aria-disabled="true"]) {
+    filter: brightness(1.05);
+}
+
+.switch:active:not(:disabled):not([aria-disabled="true"]) {
+    filter: brightness(0.94);
+}
+
+.switch:focus-visible {
+    outline: 2px solid var(--ink-pen-focus, #0b1630);
+    outline-offset: 3px;
+}
+
+.switch:disabled,
+.switch[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* smaller strap for tight rows */
+.switch--sm {
+    --switch-h: 24px;
+    min-width: 66px;
+    font-size: 12.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .switch,
+    .switch-stud {
+        transition: none;
+    }
+}

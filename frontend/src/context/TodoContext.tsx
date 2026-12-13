@@ -8,10 +8,12 @@
 // - MODALS (Add / Edit / View / DeleteConfirm)
 // =====================================================================================================
 
+import { announce, MEMOS_CHANGED, PLANS_CHANGED, TASKS_CHANGED } from "../utils/linkEvents";
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import type { Task } from "../api/taskApi.ts";
 import { useAuthContext } from "./AuthContext";
+import { useToast } from "./ToastContext";
 
 import {
     getAllTasks,
@@ -42,7 +44,8 @@ interface TodoContextType {
     fetchTasks: () => Promise<void>;
     addTask: (data: Partial<Task>) => Promise<Task>;
     updateTask: (taskId: string, updates: Partial<Task>) => Promise<void>;
-    deleteTask: (taskId: string) => Promise<void>;
+    /** resolves false when it failed (the user has been told with a toast) */
+    deleteTask: (taskId: string) => Promise<boolean>;
 
     // Drag & Drop reorder
     reorderTasks: (orderedList: Task[]) => Promise<void>;
@@ -74,6 +77,7 @@ export const useTodo = () => {
 // ====================================================================================
 export const TodoProvider = ({ children }: { children: ReactNode }) => {
     const { token, user, loading: authLoading, refreshUser } = useAuthContext();
+    const toast = useToast();
 
     // =================================================================================================
     //                                       REACT STATES
@@ -126,6 +130,7 @@ export const TodoProvider = ({ children }: { children: ReactNode }) => {
             setTasks(sorted);
         } catch (error) {
             console.error("[TodoContext] Error Fetching Tasks:", error);
+            toast.error("Couldn't load your tasks", "Check your connection.", { label: "Try again", onClick: () => fetchTasks() });
         } finally {
             setLoading(false);
         }
@@ -141,6 +146,19 @@ export const TodoProvider = ({ children }: { children: ReactNode }) => {
 
         fetchTasks();
     }, [authLoading, token, user?._id]);
+
+    // memos and plans can change tasks on the server: reload when they do
+    useEffect(() => {
+        if (!token) return;
+        const reload = () => { fetchTasks(); };
+        window.addEventListener(MEMOS_CHANGED, reload);
+        window.addEventListener(PLANS_CHANGED, reload);
+        return () => {
+            window.removeEventListener(MEMOS_CHANGED, reload);
+            window.removeEventListener(PLANS_CHANGED, reload);
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [token, user?._id]);
 
     // =================================================================================================
     //                                   FILTERING LOGIC
@@ -186,8 +204,16 @@ export const TodoProvider = ({ children }: { children: ReactNode }) => {
                 prev.map(t => (t._id === taskId ? { ...t, ...updated } : t))
             );
             await refreshUser();
+            // its memo / plan may have changed too (listeners skip what isn't theirs)
+            const before = tasks.find((t) => t._id === taskId);
+            announce(TASKS_CHANGED, {
+                taskId,
+                noteChanged: updates.description !== undefined && updates.description !== before?.description,
+                hasPlan: Boolean((updated as { linkedPlanId?: string } | undefined)?.linkedPlanId ?? (before as { linkedPlanId?: string } | undefined)?.linkedPlanId),
+            });
         } catch (error) {
             console.error("[TodoContext] Error Updating Task:", error);
+            toast.error("Couldn't save the task", "Your change wasn't saved. Try again.");
         }
     };
 
@@ -196,13 +222,19 @@ export const TodoProvider = ({ children }: { children: ReactNode }) => {
     // =================================================================================================
     const deleteTask = async (taskId: string) => {
         try {
+            const gone = tasks.find((t) => t._id === taskId) as { linkedPlanId?: string } | undefined;
             await apiDeleteTask(taskId);
 
             setTasks(prev => prev.filter(t => t._id !== taskId));
 
             await refreshUser();
+            // a plan's task takes its plan with it; memos are untouched
+            announce(TASKS_CHANGED, { taskId, deleted: true, hasPlan: Boolean(gone?.linkedPlanId) });
+            return true;
         } catch (error) {
             console.error("[TodoContext] Error deleting task:", error);
+            toast.error("Couldn't delete the task", "Check your connection and try again.");
+            return false;
         }
     };
 
@@ -236,15 +268,22 @@ export const TodoProvider = ({ children }: { children: ReactNode }) => {
 
         // Extract Full orderIds
         const orderIds = fullOrderedTasks.map(task => task._id);
-        // persist order
-        await reorderTaskPositions(orderIds);
-        // update local state
+        // show the new order straight away (no jump back to the old spot while
+        // it saves); put the old order back if saving fails
+        const previous = tasks;
         setTasks(
             fullOrderedTasks.map((task, index) => ({
                 ...task,
                 orderIndex: index,
             }))
         );
+        try {
+            await reorderTaskPositions(orderIds);
+        } catch (error) {
+            console.error("[TodoContext] Error Reordering Tasks:", error);
+            toast.error("Couldn't save the new order", "The list went back to how it was.");
+            setTasks(previous);
+        }
     };
 
     // =================================================================================================

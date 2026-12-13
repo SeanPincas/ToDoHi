@@ -1,0 +1,150 @@
+/* ==========================================================================
+   ToastStack.css  toasts: small punched flash cards (the app's .flash-card,
+   shrunk) with a thick status-coloured border. They stack like a deck:
+   the newest on top, older cards peeking out behind as blank paper.
+   ========================================================================== */
+.toast-stack {
+    position: fixed;
+    z-index: 9500; /* over modals (1100), under tooltips (10000) */
+    top: 18px;
+    right: 22px;
+    width: min(360px, calc(100vw - 32px));
+    pointer-events: none;
+}
+
+.toast-card {
+    --toast-border: #4f87d6;
+    --toast-icon: #1e4276;
+    position: relative;
+    box-sizing: border-box;
+    padding: 14px 14px 14px 32px;
+    border: 5px solid var(--toast-border);
+    background: #fffefb;
+    color: var(--text-main, #1b2a4a);
+    box-shadow:
+        0 0 0 0.5px rgba(110, 84, 52, 0.35),
+        0 0 16px rgba(10, 6, 2, 0.35);
+    pointer-events: auto;
+    animation: toast-in 0.22s ease-out;
+}
+
+/* the punched hole, on the left */
+.toast-card::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 9px;
+    width: 11px;
+    height: 11px;
+    margin-top: -5.5px;
+    border-radius: 50%;
+    background: rgba(30, 20, 10, 0.75);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.toast-card--success { --toast-border: #56b345; --toast-icon: #3d6b38; }
+.toast-card--error   { --toast-border: #e05a48; --toast-icon: #9a3a30; }
+.toast-card--info    { --toast-border: #4f87d6; --toast-icon: #1e4276; }
+.toast-card--undo    { --toast-border: #d48b2c; --toast-icon: #8c5c2e; }
+
+.toast-card.is-top {
+    z-index: 10;
+}
+
+/* older cards: blank paper peeking out behind, a little up and to the right */
+.toast-card.is-behind {
+    position: absolute;
+    inset: 0;
+    z-index: calc(10 - var(--toast-depth));
+    transform: translate(calc(var(--toast-depth) * 7px), calc(var(--toast-depth) * -7px))
+        rotate(calc(var(--toast-depth) * 1.2deg));
+    pointer-events: none;
+    animation: none;
+}
+
+.toast-card.is-behind > * {
+    visibility: hidden;
+}
+
+.toast-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid rgba(192, 57, 43, 0.55); /* the notebook's red rule */
+}
+
+.toast-card-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--toast-icon);
+}
+
+.toast-card-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: var(--font-heading);
+    font-size: 19px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+.toast-card .btn {
+    height: 36px;
+    margin: 0;
+    font-size: 15px;
+}
+
+.toast-card .toast-card-close {
+    flex: none;
+    width: 36px;
+    height: 36px;
+}
+
+.toast-card .btn svg {
+    width: 15px;
+    height: 15px;
+}
+
+.toast-card-message {
+    margin: 8px 0 0;
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--text-muted, #3b4a66);
+}
+
+.toast-card-foot {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 10px;
+}
+
+@keyframes toast-in {
+    from {
+        opacity: 0;
+        transform: translateX(24px);
+    }
+}
+
+/* phones: along the bottom, out of the thumb's way of the header */
+@media (max-width: 640px) {
+    .toast-stack {
+        top: auto;
+        right: 16px;
+        bottom: 16px;
+    }
+
+    @keyframes toast-in {
+        from {
+            opacity: 0;
+            transform: translateY(24px);
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .toast-card {
+        animation: none;
+    }
+}

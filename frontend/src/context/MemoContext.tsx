@@ -9,22 +9,28 @@
 // - Backend sync happens ONLY on explicit "Done" (future step)
 // ============================================================================
 
+import { announce, MEMOS_CHANGED, TASKS_CHANGED, type TaskChangeDetail } from "../utils/linkEvents";
 import React, {
     createContext,
     useContext,
     useEffect,
+    useRef,
     useState
 } from "react";
 
 import { useAuthContext } from "./AuthContext";
+import type { BoardEdges } from "../utils/memoUtils/clampPinTransform";
 
 import {
     getAllMemos,
     createMemo,
     createMemoFromTask,
+    createImageMemo,
     updateMemo,
     deleteMemo,
-    type Memo
+    type Memo,
+    type MemoTransform,
+    type MemoKind
 } from "../api/memoApi";
 
 import {
@@ -46,16 +52,30 @@ export type MemoModalType =
 
 export interface MemoModalPayload {
     memoId?: string | null;
+    /** "add": what to make (memo when missing) */
+    kind?: MemoKind;
     memoIds?: string[];
     onConfirmSuccess?: () => void;
 }
 
 // ---------------- LAYOUT PAYLOAD ----------------
+export interface MemoEdgeHit {
+    edges: BoardEdges;
+    /** the pin's centre on the board, px */
+    pinX: number;
+    pinY: number;
+    overshootX: number;
+    overshootY: number;
+}
+
 export interface MemoLayoutPayload {
     id: string;
     xPct: number;
     yPct: number;
     z: number;
+    rotation: number;
+    scale: number;
+    flipX: boolean;
 }
 
 interface MemoContextType {
@@ -73,14 +93,21 @@ interface MemoContextType {
 
     isMemoAtEdge: boolean;
     setIsMemoAtEdge: (value: boolean) => void;
+    /** the dragged memo pushing on the board's edge (draws the red string) */
+    edgeHit: MemoEdgeHit | null;
+    setEdgeHit: (value: MemoEdgeHit | null) => void;
 
 
     // ---------------- ACTIONS ----------------
     loadMemos: () => Promise<void>;
     addMemo: (data: Partial<Memo>) => Promise<void>;
     addMemoFromTask: (taskId: string, pinColor?: string) => Promise<void>;
+    /** pin a picture (multipart form, see createImageMemo) */
+    addImageMemo: (form: FormData) => Promise<void>;
     updateMemoContent: (id: string, data: Partial<Memo>) => Promise<void>;
     moveMemo: (id: string, xPct: number, yPct: number) => void;
+    /** Edit mode's rotate / resize / flip (frontend only; Done saves it) */
+    transformMemo: (id: string, patch: MemoTransform) => void;
     bringMemoForward: (id: string) => void;
     sendMemoBackward: (id: string) => void;
     bringMemoToTop: (id: string) => void;
@@ -112,9 +139,12 @@ export const useMemoContext = () => {
 // ====================================================================================
 
 export const MemoProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const { refreshUser } = useAuthContext();
+    const { refreshUser, token, user, loading: authLoading } = useAuthContext();
 
     const [memos, setMemos] = useState<Memo[]>([]);
+    // latest memos for event listeners (no stale closure)
+    const memosRef = useRef<Memo[]>([]);
+    memosRef.current = memos;
     const [loading, setLoading] = useState(false);
     const [boardMode, setBoardMode] = useState<BoardMode>("view");
 
@@ -127,6 +157,7 @@ export const MemoProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // ---------------- BOUNDARY STATE ----------------
     const [isMemoAtEdge, setIsMemoAtEdge] = useState(false);
+    const [edgeHit, setEdgeHit] = useState<MemoEdgeHit | null>(null);
 
     // -------------------------------------------------------------------------
     // LOAD MEMOS (BACKEND → FRONTEND)
@@ -162,6 +193,12 @@ export const MemoProvider: React.FC<{ children: React.ReactNode }> = ({ children
         await refreshUser();
     };
 
+    const addImageMemo = async (form: FormData) => {
+        const memo = await createImageMemo(form);
+        setMemos(prev => [...prev, memo]);
+        await refreshUser();
+    };
+
     const addMemoFromTask = async (taskId: string, pinColor?: string) => {
         const memo = await createMemoFromTask({ taskId, pinColor });
         setMemos(prev => [...prev, memo]);
@@ -177,6 +214,8 @@ export const MemoProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setMemos(prev =>
             prev.map(m => (m._id === id ? updated : m))
         );
+        // a memo made from a task shares its note with that task
+        if (updated?.taskSourceId) announce(MEMOS_CHANGED);
     };
 
     // -------------------------------------------------------------------------
@@ -200,6 +239,12 @@ export const MemoProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     }
                     : m
             )
+        );
+    };
+
+    const transformMemo = (id: string, patch: MemoTransform) => {
+        setMemos(prev =>
+            prev.map(m => (m._id === id ? { ...m, transform: { ...m.transform, ...patch } } : m))
         );
     };
 
@@ -232,6 +277,9 @@ export const MemoProvider: React.FC<{ children: React.ReactNode }> = ({ children
             xPct: memo.position.xPct,
             yPct: memo.position.yPct,
             z: index,
+            rotation: memo.transform?.rotation ?? 0,
+            scale: memo.transform?.scale ?? 1,
+            flipX: Boolean(memo.transform?.flipX),
         }));
     };
 
@@ -270,9 +318,32 @@ export const MemoProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // -------------------------------------------------------------------------
     // INITIAL LOAD
     // -------------------------------------------------------------------------
+    // Reload whenever the signed-in account changes (sign in, guest, sign
+    // out): loading only once at app start missed accounts signed in later.
     useEffect(() => {
+        if (authLoading) return;
+        if (!token || !user) {
+            setMemos([]);
+            return;
+        }
         loadMemos();
-    }, []);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [authLoading, token, user?._id]);
+
+    // a task's description is its memo's note: reload when tasks change
+    useEffect(() => {
+        if (!token) return;
+        // only when a task's description changed and a memo was made from it
+        const reload = (event: Event) => {
+            const detail = (event as CustomEvent<TaskChangeDetail | undefined>).detail;
+            if (!detail?.noteChanged) return;
+            if (!memosRef.current.some((m) => String(m.taskSourceId ?? "") === detail.taskId)) return;
+            loadMemos();
+        };
+        window.addEventListener(TASKS_CHANGED, reload);
+        return () => window.removeEventListener(TASKS_CHANGED, reload);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [token, user?._id]);
 
     // -------------------------------------------------------------------------
     // PROVIDER VALUE
@@ -292,13 +363,17 @@ export const MemoProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
                 isMemoAtEdge,
                 setIsMemoAtEdge,
+                edgeHit,
+                setEdgeHit,
 
 
                 loadMemos,
                 addMemo,
                 addMemoFromTask,
+                addImageMemo,
                 updateMemoContent,
                 moveMemo,
+                transformMemo,
                 bringMemoForward,
                 sendMemoBackward,
                 bringMemoToTop,

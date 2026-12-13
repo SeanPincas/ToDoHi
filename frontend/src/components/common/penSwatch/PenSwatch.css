@@ -1,0 +1,58 @@
+/* PenSwatch: pen zigzag colour + hand-drawn circle when chosen */
+.pen-swatch {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 21px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+    outline: none;
+}
+
+.pen-swatch:hover {
+    transform: scale(1.1);
+}
+
+.pen-swatch svg.pen-swatch-zigzag {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    transform: rotate(5deg);
+}
+
+.pen-swatch path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: miter;
+    stroke-miterlimit: 8;
+}
+
+.pen-swatch .pen-swatch-edge {
+    stroke: rgba(60, 40, 20, 0.22);
+    stroke-width: 8.4;
+}
+
+.pen-swatch .pen-swatch-ink {
+    stroke-width: 6.5;
+}
+
+.pen-swatch svg.pen-swatch-circle {
+    position: absolute;
+    inset: -8px -9px;
+    width: calc(100% + 18px);
+    height: calc(100% + 16px);
+    overflow: visible;
+    pointer-events: none;
+}
+
+.pen-swatch svg.pen-swatch-circle path {
+    stroke: var(--ink-pen, #1b2a4a);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}

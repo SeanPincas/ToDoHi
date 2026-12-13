@@ -14,6 +14,7 @@ const { runDailyStats } = require("./dailyStats.js");
 const { cleanupExpiredTaskArchives } = require("./taskArchiveCleanup.js");
 const { computeRepeatCycleKey } = require("./resetCycle.js");
 const { archiveExpiredReviewWindowTasks } = require("./taskArchiveSync.js");
+const { cleanupExpiredGuests } = require("./guestAccounts.js");
 
 // ============================================================================
 // JOB #1: EXPIRE TASKS
@@ -33,41 +34,43 @@ async function expireTasks(now) {
         }
     );
 
-    console.log(
-        `[Scheduler] Task Expiry @ ${now.toISOString()} | Updated: ${res.modifiedCount ?? res.nModified}`
-    );
+    // quiet when nothing expired: the tick runs every 5 minutes
+    const expired = res.modifiedCount ?? res.nModified ?? 0;
+    if (expired > 0) console.log(`[Scheduler] Task Expiry @ ${now.toISOString()} | Missed: ${expired}`);
 }
 
 // ============================================================================
 // JOB #2: PER-USER DAILY RESET
-// - Detects reset boundary crossing per user
-// - Runs dailyStats ONLY once per cycle per user
+// - Finds the users whose reset boundary has been crossed since their last
+//   reset (each user has their own reset hour)
+// - Marks them reset for this cycle, then runs their daily stats ONCE, for
+//   those users only (stats are idempotent, so a crash mid-way is safe to rerun)
 // ============================================================================
 async function handleDailyReset(now) {
-    const users = await User.find({}, "_id preference.resetHour lastResetCycleKey");
+    const users = await User.find({}, "_id preference.resetHour lastResetCycleKey").lean();
 
+    const due = [];
     for (const user of users) {
-        const userId = user._id.toString();
-        const resetHour = user.preference?.resetHour ?? 0;
-
-        const currentResetKey = computeRepeatCycleKey(resetHour, now);
-        const lastKey = user.lastResetCycleKey ?? null;
-
-        // Already reset for this cycle -> skip
-        if (lastKey === currentResetKey) continue;
-
-        console.log(
-            `[Scheduler] Reset detected for user ${userId} -> ${currentResetKey}`
-        );
-
-        // New reset cycle detected for this user
-        await User.findByIdAndUpdate(user._id, {
-            lastResetCycleKey: currentResetKey
-        });
-
-        // Run daily stats (already per-user internally)
-        await runDailyStats();
+        const cycleKey = computeRepeatCycleKey(user.preference?.resetHour ?? 0, now);
+        if (user.lastResetCycleKey !== cycleKey) due.push({ _id: user._id, cycleKey });
     }
+    if (!due.length) return;
+
+    await User.bulkWrite(
+        due.map(({ _id, cycleKey }) => ({
+            updateOne: { filter: { _id }, update: { $set: { lastResetCycleKey: cycleKey } } }
+        }))
+    );
+
+    const updated = await runDailyStats(due.map(({ _id }) => _id));
+
+    // one line per tick: "3 users -> 2026-12-12@0, 1 user -> 2026-12-12@6"
+    const byCycle = new Map();
+    for (const { cycleKey } of due) byCycle.set(cycleKey, (byCycle.get(cycleKey) ?? 0) + 1);
+    const summary = [...byCycle]
+        .map(([key, count]) => `${count} ${count === 1 ? "user" : "users"} -> ${key}`)
+        .join(", ");
+    console.log(`[Scheduler] Daily reset: ${summary} | stats updated: ${updated}`);
 }
 
 // ============================================================================
@@ -79,9 +82,7 @@ async function handleDailyReset(now) {
 async function cleanupTaskArchives(now) {
     const { deletedCount } = await cleanupExpiredTaskArchives(now);
 
-    console.log(
-        `[Scheduler] Task Archive Cleanup @ ${now.toISOString()} | Deleted: ${deletedCount}`
-    );
+    if (deletedCount > 0) console.log(`[Scheduler] Task Archive Cleanup @ ${now.toISOString()} | Deleted: ${deletedCount}`);
 }
 
 // ============================================================================
@@ -93,9 +94,7 @@ async function cleanupTaskArchives(now) {
 async function syncTaskArchives(now) {
     const { archivedCount } = await archiveExpiredReviewWindowTasks(now);
 
-    console.log(
-        `[Scheduler] Task Archive Sync @ ${now.toISOString()} | Archived: ${archivedCount}`
-    );
+    if (archivedCount > 0) console.log(`[Scheduler] Task Archive Sync @ ${now.toISOString()} | Archived: ${archivedCount}`);
 }
 
 // ============================================================================
@@ -117,6 +116,9 @@ async function schedulerTick() {
         // 4. Clean expired task archives
         await cleanupTaskArchives(now);
 
+        // 5. Delete expired guest notebooks and everything in them
+        await cleanupExpiredGuests(now);
+
     } catch (err) {
         console.error("[Scheduler] Error:", err);
     }
@@ -136,8 +138,6 @@ function startScheduler(options = {}) {
         return;
     }
 
-    console.log("[Scheduler] Starting unified per-user scheduler...");
-
     schedulerTick();
 
     cron.schedule(
@@ -149,7 +149,7 @@ function startScheduler(options = {}) {
         }
     );
 
-    console.log(`[Scheduler] Running every ${schedule}`);
+    console.log(`[Scheduler] Started: every ${schedule} (Asia/Manila)`);
 }
 
 module.exports = {

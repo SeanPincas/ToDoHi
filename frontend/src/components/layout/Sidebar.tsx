@@ -10,6 +10,7 @@ import {
 } from "../../utils/repeatReview";
 
 import { useAuthContext } from "../../context/AuthContext";
+import LogoutConfirmModal from "../common/modals/LogoutConfirmModal";
 import { useQuote } from "../../context/QuoteContext";
 import { getMe } from "../../api/userApi";
 
@@ -19,16 +20,11 @@ import anahawImage from "../../assets/anahaw.webp";
 
 import UserSettingsModal from "../common/modals/UserSettingsModal";
 import { useTodo } from "../../context/TodoContext";
+import { profilePictureSrc } from "../../utils/uploadUrl";
 
-const getProfilePictureSrc = (profilePicture?: string) => {
-    if (!profilePicture) return "/default-profile.webp";
-    if (profilePicture.startsWith("http")) return profilePicture;
-    return `http://localhost:3500${profilePicture}`;
-};
 
 const Sidebar = () => {
     const [open, setOpen] = useState(false);
-    const [hoveredTab, setHoveredTab] = useState<string | null>(null);
     const [username, setUsername] = useState("Username");
     const [showUserSettingsModal, setShowUserSettingsModal] = useState(false);
     const [sidebarMetrics, setSidebarMetrics] = useState<React.CSSProperties>({});
@@ -37,15 +33,21 @@ const Sidebar = () => {
 
     const navigate = useNavigate();
     const location = useLocation();
-    const { logout, theme, toggleTheme, user } = useAuthContext();
+    // which page the rail marks as current (gold-tooled leather patch)
+    const onDashboard = location.pathname === "/";
+    const onMemoBoard = location.pathname.startsWith("/memoboard");
+    const { theme, toggleTheme, user } = useAuthContext();
+    // every Log out asks first (LogoutConfirmModal)
+    const [confirmLogout, setConfirmLogout] = useState(false);
     const { currentQuote } = useQuote();
     const { openModal } = useTodo();
     const bookmarkTheme = getBookmarkTheme(user?.preference?.bookmarkStyle);
     const [bookmarkImage, setBookmarkImage] = useState("");
 
     const [failedTasksYesterday, setFailedTasksYesterday] = useState<FailedYesterdayItem[]>([]);
+    // the "N missed yesterday" pill opens a short list of their names
+    const [showMissed, setShowMissed] = useState(false);
 
-    const hoverCollapseTimeout = useRef<number | null>(null);
     const sidebarRef = useRef<HTMLElement | null>(null);
     const dragStateRef = useRef<{
         startX: number;
@@ -61,40 +63,19 @@ const Sidebar = () => {
     const toggleSidebar = () => setOpen((prev) => !prev);
     const closeSidebar = () => setOpen(false);
 
-    const clearHoverTimeout = () => {
-        if (hoverCollapseTimeout.current) {
-            clearTimeout(hoverCollapseTimeout.current);
-            hoverCollapseTimeout.current = null;
-        }
-    };
-
-    const handleTabHoverStart = (tabId: string) => {
-        if (open) return;
-        clearHoverTimeout();
-        setHoveredTab(tabId);
-    };
-
-    const handleTabHoverEnd = () => {
-        if (open) return;
-        clearHoverTimeout();
-        hoverCollapseTimeout.current = window.setTimeout(() => {
-            setHoveredTab(null);
-        }, 1150);
-    };
-
     useEffect(() => {
         const loadSidebarMeta = async () => {
             try {
                 const user = await getMe();
 
                 if (user?.username) {
-                    setUsername(user.username);
+                    setUsername(user.isGuest ? "Guest" : user.username);
                 }
 
                 const failedPreview = await getFailedTasksYesterdayPreview();
                 setFailedTasksYesterday(failedPreview);
             } catch (err) {
-                console.error("Sidebar load failed:", err);
+                console.error("[Sidebar] Failed loading:", err);
             }
         };
 
@@ -134,19 +115,6 @@ const Sidebar = () => {
     }, [location.pathname]);
 
     useEffect(() => {
-        if (open) {
-            clearHoverTimeout();
-            setHoveredTab(null);
-        }
-    }, [open]);
-
-    useEffect(() => {
-        return () => {
-            clearHoverTimeout();
-        };
-    }, []);
-
-    useEffect(() => {
         if (!open) return;
 
         const handlePointerDownOutside = (event: MouseEvent | PointerEvent) => {
@@ -169,8 +137,6 @@ const Sidebar = () => {
     useEffect(() => {
         const handleOpenSidebarBookmark = () => {
             setOpen(true);
-            clearHoverTimeout();
-            setHoveredTab(null);
         };
 
         window.addEventListener("todohi:open-sidebar-bookmark", handleOpenSidebarBookmark);
@@ -308,75 +274,71 @@ const Sidebar = () => {
                 />
                 <div className="sidebar-tab sidebar-tab-top" aria-label="Sidebar quick actions">
                     <button
-                        className={`sidebar-rail-btn sidebar-rail-toggle ${hoveredTab === "settings" ? "hover-stretch" : ""}`}
+                        className={`sidebar-rail-btn sidebar-rail-toggle`}
                         onClick={toggleSidebar}
                         aria-expanded={open}
                         aria-label={open ? "Collapse sidebar settings" : "Open sidebar settings"}
-                        onMouseEnter={() => handleTabHoverStart("settings")}
-                        onMouseLeave={handleTabHoverEnd}
+                        data-tooltip="Menu"
+                        data-tooltip-side="right"
                     >
                         <span className="sidebar-rail-btn-icons">
                             <Icons.Menu />
                         </span>
-                        <span className={`sidebar-rail-btn-label ${hoveredTab === "settings" ? "visible" : ""}`}>Menu</span>
                     </button>
                     <button
-                        className={`sidebar-rail-btn ${hoveredTab === "dashboard" ? "hover-stretch" : ""}`}
+                        className={`sidebar-rail-btn ${onDashboard ? "is-active" : ""}`}
                         onClick={() => navigate("/")}
                         aria-label="Go to Dashboard"
-                        onMouseEnter={() => handleTabHoverStart("dashboard")}
-                        onMouseLeave={handleTabHoverEnd}
+                        data-tooltip="Dashboard"
+                        data-tooltip-side="right"
+                        aria-current={onDashboard ? "page" : undefined}
                     >
                         <Icons.Home />
-                        <span className={`sidebar-rail-btn-label ${hoveredTab === "dashboard" ? "visible" : ""}`}>Dashboard</span>
                     </button>
                     <button
-                        className={`sidebar-rail-btn ${hoveredTab === "memo" ? "hover-stretch" : ""}`}
+                        className={`sidebar-rail-btn ${onMemoBoard ? "is-active" : ""}`}
                         onClick={() => navigate("/memoboard")}
                         aria-label="Go to Memo Board"
-                        onMouseEnter={() => handleTabHoverStart("memo")}
-                        onMouseLeave={handleTabHoverEnd}
+                        data-tooltip="Memo Board"
+                        data-tooltip-side="right"
+                        aria-current={onMemoBoard ? "page" : undefined}
                     >
                         <Icons.Memo />
-                        <span className={`sidebar-rail-btn-label ${hoveredTab === "memo" ? "visible" : ""}`}>Memo Board</span>
                     </button>
                     <button
-                        className={`sidebar-rail-btn ${hoveredTab === "task-archive" ? "hover-stretch" : ""}`}
+                        className={`sidebar-rail-btn`}
                         onClick={() => openModal("taskArchive")}
                         aria-label="Open Task Archive"
-                        onMouseEnter={() => handleTabHoverStart("task-archive")}
-                        onMouseLeave={handleTabHoverEnd}
+                        data-tooltip="Task Archive"
+                        data-tooltip-side="right"
                     >
                         <Icons.Archive />
-                        <span className={`sidebar-rail-btn-label ${hoveredTab === "task-archive" ? "visible" : ""}`}>Task Archive</span>
                     </button>
                 </div>
 
                 <div className="sidebar-tab sidebar-tab-bottom-group" aria-label="Sidebar account quick actions">
                     <button
-                        className={`sidebar-rail-btn ${hoveredTab === "user-settings" ? "hover-stretch" : ""}`}
+                        className={`sidebar-rail-btn`}
                         onClick={() => setShowUserSettingsModal(true)}
                         aria-label="Open user settings"
-                        onMouseEnter={() => handleTabHoverStart("user-settings")}
-                        onMouseLeave={handleTabHoverEnd}
+                        data-tooltip="User settings"
+                        data-tooltip-side="right"
                     >
                         <Icons.User />
-                        <span className={`sidebar-rail-btn-label ${hoveredTab === "user-settings" ? "visible" : ""}`}>User Settings</span>
                     </button>
                     <button
-                        className={`sidebar-rail-btn sidebar-rail-btn-logout ${hoveredTab === "logout" ? "hover-stretch" : ""}`}
-                        onClick={logout}
+                        className={`sidebar-rail-btn sidebar-rail-btn-logout`}
+                        onClick={() => setConfirmLogout(true)}
                         aria-label="Logout"
-                        onMouseEnter={() => handleTabHoverStart("logout")}
-                        onMouseLeave={handleTabHoverEnd}
+                        data-tooltip="Log out"
+                        data-tooltip-side="right"
                     >
                         <Icons.Off />
-                        <span className={`sidebar-rail-btn-label ${hoveredTab === "logout" ? "visible" : ""}`}>Logout</span>
                     </button>
                 </div>
 
                 <div
-                    className="sidebar-panel"
+                    className="sidebar-panel bm-ribbon"
                     style={{
                         ["--sidebar-bookmark-image" as string]: bookmarkImage ? `url("${bookmarkImage}")` : "none",
                         ["--sidebar-bookmark-overlay-top" as string]: bookmarkTheme.overlayTop,
@@ -415,105 +377,110 @@ const Sidebar = () => {
                         className="sidebar-panel-burger"
                         onClick={closeSidebar}
                         aria-label="Collapse sidebar"
-                        title="Collapse sidebar"
+                        data-tooltip="Collapse sidebar"
                     >
                         <Icons.Menu />
                     </button>
 
-                    <div className="sidebar-section logo-section">
-                        <div className="sidebar-logo-wrapper" aria-hidden="true" />
-                        <img src="/logo.webp" alt="ToDoHi Logo" className="sidebar-logo" />
-                        <div className="sidebar-quote-shell">
-                            <p className="sidebar-quote">"{currentQuote}"</p>
-                        </div>
+                    {/* ---- the bookmark: a ribbon of the chosen pattern, frosted paper panels on it ---- */}
+                    <div className="bm-stitch bm-stitch--left" aria-hidden="true" />
+                    <div className="bm-stitch bm-stitch--right" aria-hidden="true" />
+
+                    <div className="bm-panel bm-logo">
+                        <img src="/logo.webp" alt="ToDoHi" className="bm-logo-img" />
+                        <p className="bm-quote">“{currentQuote}”</p>
                     </div>
 
-                    <div className="sidebar-divider" aria-hidden="true" />
-
-                    <div className="sidebar-section">
-                        <h4 className="section-title">Navigation</h4>
+                    <nav className="bm-panel bm-nav" aria-label="Pages">
                         <button
-                            className="sidebar-btn"
+                            type="button"
+                            className={`bm-nav-row ${onDashboard ? "is-current" : ""}`}
+                            aria-current={onDashboard ? "page" : undefined}
                             onClick={() => {
                                 closeSidebar();
                                 navigate("/");
                             }}
                         >
-                            <Icons.Home />
-                            Dashboard
+                            <Icons.Home aria-hidden="true" />
+                            <span>Dashboard</span>
                         </button>
                         <button
-                            className="sidebar-btn"
+                            type="button"
+                            className={`bm-nav-row ${onMemoBoard ? "is-current" : ""}`}
+                            aria-current={onMemoBoard ? "page" : undefined}
                             onClick={() => {
                                 closeSidebar();
                                 navigate("/memoboard");
                             }}
                         >
-                            <Icons.Memo />
-                            Memo Board
+                            <Icons.Memo aria-hidden="true" />
+                            <span>Memo Board</span>
                         </button>
-                    </div>
-
-                    <div className="sidebar-divider" aria-hidden="true" />
-
-                    <div className="sidebar-section sidebar-archive-section">
                         <button
-                            className="sidebar-btn"
+                            type="button"
+                            className="bm-nav-row"
                             onClick={() => {
                                 closeSidebar();
                                 openModal("taskArchive");
                             }}
                         >
-                            <Icons.Archive />
-                            Task Archive
+                            <Icons.Archive aria-hidden="true" />
+                            <span>Task Archive</span>
+                        </button>
+                    </nav>
+
+                    {/* last active day's missed tasks: a red pill, their names on a tap */}
+                    {failedTasksYesterday.length > 0 ? (
+                        <div className="bm-missed">
+                            <button
+                                type="button"
+                                className="bm-missed-pill"
+                                aria-expanded={showMissed}
+                                onClick={() => setShowMissed((v) => !v)}
+                            >
+                                <b>{failedTasksYesterday.length}</b>
+                                <span>missed last active day</span>
+                                <Icons.DropdownArrow className={`bm-missed-caret ${showMissed ? "is-open" : ""}`} aria-hidden="true" />
+                            </button>
+                            {showMissed && (
+                                <ul className="bm-panel bm-missed-list">
+                                    {failedTasksYesterday.map((task) => (
+                                        <li key={task._id}>{task.title}</li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
+                    ) : (
+                        <p className="bm-missed-none">
+                            <Icons.Confirm aria-hidden="true" />
+                            <span>Nothing missed last active day</span>
+                        </p>
+                    )}
+
+                    <div className="bm-spacer" />
+
+                    <div className="bm-panel bm-profile">
+                        <button
+                            type="button"
+                            className="bm-profile-row"
+                            onClick={() => setShowUserSettingsModal(true)}
+                            aria-label="Open user settings"
+                            data-tooltip="User settings"
+                        >
+                            <img src={profilePictureSrc(user?.profilePicture)} alt="" className="bm-profile-pic" />
+                            <span className="bm-profile-name">{username}</span>
+                            <img src={anahawImage} alt="" className="bm-profile-anahaw" aria-hidden="true" />
+                        </button>
+                        <button type="button" className="btn btn--danger bm-logout" onClick={() => setConfirmLogout(true)}>
+                            <Icons.Off aria-hidden="true" />
+                            <span>Log out</span>
                         </button>
                     </div>
 
-                    <div className="sidebar-divider" aria-hidden="true" />
-
-                    <div className="sidebar-section failed-section">
-                        <h4 className="section-title">Failed Tasks Yesterday</h4>
-                        <div className="failed-task-container">
-                            <ul className="failed-task-list">
-                                {failedTasksYesterday.length === 0 && <li className="failed-task-empty">No Failed Tasks Yesterday... Congratz ^o^</li>}
-                                {failedTasksYesterday.map((task) => (
-                                    <li key={task._id} className="failed-task-item">
-                                        {task.title}
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    </div>
-
-                    <div className="sidebar-bottom">
-                        <div className="sidebar-account-wrapper">
-                            <button
-                                type="button"
-                                className="profile-row"
-                                onClick={() => setShowUserSettingsModal(true)}
-                                aria-label="Open user settings"
-                            >
-                                <img
-                                    src={getProfilePictureSrc(user?.profilePicture)}
-                                    alt="Profile"
-                                    className="sidebar-profile-pic"
-                                />
-                                <p className="profile-name">{username}</p>
-                                <img src={anahawImage} alt="" className="profile-anahaw-icon" aria-hidden="true" />
-                            </button>
-
-                            <button className="logout-btn" onClick={logout}>
-                                <Icons.Off />
-                                Logout
-                            </button>
-                        </div>
-
-                        <div className="sidebar-footer-row">
-                            <footer className="sidebar-footer">� 2025 ToDoHi</footer>
-                            <span className="sidebar-footer-separator" aria-hidden="true">|</span>
-                            <div className="sidebar-theme-toggle">
-                                <ThemeToggle theme={theme} onToggle={toggleTheme} />
-                            </div>
+                    <div className="bm-foot">
+                        <span className="bm-foot-chip">© 2026 ToDoHi</span>
+                        <div className="sidebar-theme-toggle">
+                            <ThemeToggle theme={theme} onToggle={toggleTheme} />
                         </div>
                     </div>
                 </div>
@@ -521,12 +488,12 @@ const Sidebar = () => {
             </aside>
 
             {showUserSettingsModal && <UserSettingsModal onClose={() => setShowUserSettingsModal(false)} />}
+            <LogoutConfirmModal open={confirmLogout} onClose={() => setConfirmLogout(false)} />
         </>
     );
 };
 
 export default Sidebar;
-
 
 
 

@@ -6,12 +6,13 @@
 
 import axios from "axios";
 import { authHeaders } from "../utils/authHeaders";
+import { API_BASE } from "../utils/uploadUrl";
 
 // ---------------------------------------------------------------------------
 // BASE ROUTE
 // ---------------------------------------------------------------------------
 
-const BASE = "http://localhost:3500/api/quotes";
+const BASE = `${API_BASE}/quotes`;
 
 // ---------------------------------------------------------------------------
 // TYPES
@@ -28,18 +29,6 @@ export interface QuoteItem {
 // PUT /api/quotes/preferences
 // Body: { preferences: ["Motivation"] }
 // ---------------------------------------------------------------------------
-
-export const updateQuotePreferencesApi = async (
-    preferences: string[]
-) => {
-    const res = await axios.put(
-        `${BASE}/preferences`,
-        { preferences },
-        authHeaders()
-    );
-
-    return res.data;
-};
 
 // ---------------------------------------------------------------------------
 // GET RANDOM QUOTE (BASED ON USER PREFS)

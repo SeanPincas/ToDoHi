@@ -1,0 +1,529 @@
+/* ==========================================================================
+   CoverPage.css
+   The notebook cover: sign in ("open your notebook") and register ("start a
+   new notebook") on one page. The cover stays put; only the paper card turns.
+   ========================================================================== */
+
+.cover-page {
+    /* The whole notebook fits the screen: the book is exactly as tall as
+       the viewport (capped on big screens) and the ruled card scales its
+       line height to the room left, so nothing scrolls. */
+    /* table gap and leather frame: shared standard (design-system/layout.css) */
+    --cover-page-pad: var(--table-gap);
+    /* width follows the screen: fluid between a floor and a cap */
+    --cover-shell-w: clamp(560px, 30vw + 260px, 860px);
+    /* leather left showing on each side of the ruled card */
+    --cover-card-side: clamp(36px, 3.4vw, 64px);
+    --cover-card-w: calc(var(--cover-shell-w) - 2 * var(--cover-card-side));
+    --cover-shell-max-h: 1000px;
+    /* header breathing room, scaled to the screen height: above the label,
+       under the label (tagline), and before the pad */
+    --cover-brand-top: clamp(4px, 2.2vh, 26px);
+    --cover-tagline-gap: clamp(6px, 1.6vh, 16px);
+    --cover-card-gap: clamp(10px, 3vh, 34px);
+    /* the part of the pad that never moves: leather binding + the top
+       strip of the page under it (the perforation is its bottom edge) */
+    --cover-binding-h: 22px;
+    --cover-stub-h: 16px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--cover-page-pad);
+    box-sizing: border-box;
+}
+
+.cover-book-shell {
+    --cover-book-shell-pad: var(--book-frame-pad);
+    position: relative;
+    width: min(100%, var(--cover-shell-w));
+    height: min(var(--cover-shell-max-h), calc(100vh - 2 * var(--cover-page-pad)));
+    height: min(var(--cover-shell-max-h), calc(100dvh - 2 * var(--cover-page-pad)));
+    /* below this the page scrolls instead of shrinking further */
+    min-height: 500px;
+    padding: var(--cover-book-shell-pad);
+    border-radius: clamp(12px, 1.4vw, 18px);
+    border: 1px solid rgba(23, 45, 68, 0.72);
+    /* Leather cover: real grain tile + user-chosen colour (styles/textures.css) */
+    background-color: var(--leather-cover-base);
+    background-image: var(--leather-texture);
+    background-size: var(--leather-texture-size);
+    background-repeat: repeat;
+    background-blend-mode: var(--leather-texture-blend);
+    /* 3D book: board thickness, table shadow, padded leather rim (styles/bookDepth.css) */
+    box-shadow: var(--book-cast-shadow), var(--book-cover-bevel);
+    overflow: hidden;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.cover-book-shell::before {
+    content: "";
+    position: absolute;
+    inset: clamp(10px, 1vw, 14px);
+    border-radius: clamp(10px, 1vw, 14px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    pointer-events: none;
+}
+
+.cover-content {
+    position: relative;
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: var(--book-inner-pad) clamp(10px, 2vw, 18px);
+    box-sizing: border-box;
+}
+
+.cover-brand {
+    position: relative;
+    display: flex;
+    align-items: center;
+    z-index: 2;
+    width: fit-content;
+    max-width: 100%;
+    justify-content: center;
+    margin-top: var(--cover-brand-top);
+
+    /* Stitched leather label: a tan leather patch sewn onto the cover.
+       Same real grain as the cover (styles/textures.css), its own tan dye,
+       so it stays tan whatever cover colour the user picks. */
+    --brand-label-leather: #b98650;
+    --brand-stitch-inset: 7px;
+    padding: 18px 28px;
+    border: none;
+    border-radius: 14px;
+    background-color: var(--brand-label-leather);
+    background-image: var(--leather-texture);
+    background-size: var(--leather-texture-size);
+    background-repeat: repeat;
+    background-blend-mode: var(--leather-texture-blend);
+    box-shadow:
+        inset 1px 1px 1px rgba(255, 255, 255, 0.25),
+        inset -2px -2px 3px rgba(0, 0, 0, 0.25),
+        0 3px 0 color-mix(in srgb, var(--brand-label-leather) 62%, #000 38%),
+        0 10px 16px rgba(6, 14, 28, 0.45);
+}
+
+/* The cream running stitch around the edge of the label. */
+.cover-brand::before {
+    content: "";
+    position: absolute;
+    inset: var(--brand-stitch-inset);
+    border: 2px dashed rgba(250, 236, 205, 0.9);
+    border-radius: calc(14px - var(--brand-stitch-inset) + 2px);
+    pointer-events: none;
+}
+
+.cover-brand-logo {
+    width: clamp(160px, 22vw, 220px);
+    max-width: 100%;
+    height: auto;
+    display: block;
+}
+
+.cover-brand-tagline {
+    /* clear space under the leather label, scaled to the screen height */
+    margin: var(--cover-tagline-gap) 0 0;
+    font-size: clamp(13px, 1.15vw, 15px);
+    color: #e8bf68;
+    opacity: 0.96;
+    text-align: center;
+    max-width: min(100%, 420px);
+    line-height: 1.3;
+}
+
+.cover-card {
+    position: relative;
+    z-index: 1;
+    box-sizing: border-box;
+    width: min(100%, var(--cover-card-w));
+    /* Fit the screen: rows of the tallest side (register incl. wrapped
+       lines on phones + top/bottom padding rows; messages replace the
+       subtitle, so no row is reserved for them), shared by the stage height.
+       Never smaller than --cover-rule-min, never bigger than the normal
+       rule. */
+    --cover-rows: 21;
+    --cover-rule-min: 26px;
+    --rule: clamp(var(--cover-rule-min), calc((100cqh - 4px - var(--cover-binding-h) - var(--cover-stub-h)) / var(--cover-rows)), var(--rule-base));
+    /* top/bottom: one empty ruled row; every row inside is one --rule */
+    padding: var(--rule) clamp(18px, 5%, 30px);
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    border: 1.5px solid #c8bba4;
+    border-radius: 14px;
+    color: var(--text-main);
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.45) inset,
+        inset -6px 0 10px -10px var(--modal-paper-shadow-deep),
+        5px 0 8px -7px var(--modal-paper-shadow-side),
+        0 6px 10px -6px var(--modal-paper-shadow-side),
+        0 14px 18px -12px var(--modal-paper-shadow-deep);
+}
+
+/* Whole pixels keep the ruled lines crisp (no sub-pixel drift). */
+@supports (width: round(down, 1.5px, 1px)) {
+    .cover-card {
+        --rule: round(down, clamp(var(--cover-rule-min), calc((100cqh - 4px - var(--cover-binding-h) - var(--cover-stub-h)) / var(--cover-rows)), var(--rule-base)), 1px);
+    }
+}
+
+/* Wide enough for the legal links on one row: one row fewer to budget
+   (the subtitle may still wrap to two rows, so that row stays counted). */
+@container (min-width: 380px) {
+    .cover-card {
+        --cover-rows: 20;
+    }
+}
+
+/* ---- Form on ruled paper ----------------------------------------------
+   Rows come from the design system (styles/design-system): every child
+   below is a whole number of --rule rows, so nothing needs a gap. */
+.cover-form-body {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Privacy Policy · Terms & Conditions: one row, centred. */
+.cover-legal-links {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* column gap only: wrapped lines stay exactly one row apart */
+    gap: 0 10px;
+    flex-wrap: wrap;
+}
+
+.cover-legal-separator {
+    color: color-mix(in srgb, var(--text-muted) 70%, transparent);
+}
+
+/* Phones: the two links no longer fit on one row and wrap, which would
+   leave the dot hanging at the end of the first row. Stack them one per
+   row instead and drop the dot. The card is the size container
+   (.ruled-paper--measured). */
+@container (max-width: 300px) {
+    .cover-legal-links {
+        flex-direction: column;
+    }
+
+    .cover-legal-separator {
+        display: none;
+    }
+}
+
+/* ---- Screen sizes ----------------------------------------------------
+   Widths step down by breakpoint; heights always come from the viewport
+   (above). Short screens also get a smaller leather label. */
+
+@media (min-width: 1920px) {
+    .cover-page {
+        --cover-shell-max-h: 1080px;
+    }
+
+    .cover-brand-logo {
+        width: 228px;
+    }
+
+    .cover-card {
+        padding-inline: 32px;
+    }
+}
+
+@media (min-width: 1024px) and (max-width: 1919px) {
+    .cover-card {
+        padding-inline: clamp(22px, 2vw, 30px);
+    }
+}
+
+/* tablets: a bit narrower so the table still frames the book */
+@media (min-width: 768px) and (max-width: 1023px) {
+    .cover-page {
+        --cover-shell-w: clamp(500px, 64vw, 620px);
+        --cover-card-side: 36px;
+    }
+
+    .cover-card {
+        padding-inline: 20px;
+    }
+}
+
+@media (max-width: 767px) {
+    .cover-page {
+        --cover-shell-w: 100%;
+        --cover-card-w: 100%;
+    }
+
+    .cover-brand-logo {
+        width: clamp(140px, 42vw, 180px);
+    }
+
+    .cover-brand-tagline {
+        font-size: 12px;
+    }
+
+    .cover-card {
+        width: 100%;
+        padding-inline: 16px;
+    }
+}
+
+@media (max-width: 425px) {
+
+    .cover-book-shell::before {
+        inset: 8px;
+        border-radius: 8px;
+    }
+
+    .cover-content {
+        padding-inline: 8px;
+    }
+
+    .cover-brand {
+        --brand-stitch-inset: 5px;
+        padding: 10px 16px;
+    }
+
+    .cover-brand-tagline {
+        font-size: 11px;
+        line-height: 1.25;
+    }
+
+    .cover-card {
+        padding-inline: 12px;
+    }
+}
+
+/* ---- Short screens -----------------------------------------------------
+   Laptop browsers often leave only 600-900px of height. Trim the chrome
+   (paddings, the leather label, the tagline) before the form shrinks, so
+   the tallest page (register) always fits without being cut off. */
+
+@media (max-height: 960px) {
+    .cover-brand {
+        --brand-stitch-inset: 5px;
+        padding: 8px 16px;
+    }
+
+    .cover-brand-logo {
+        width: 140px;
+    }
+}
+
+@media (max-height: 720px) {
+    .cover-page {
+        --cover-binding-h: 18px;
+        --cover-stub-h: 12px;
+    }
+
+    .cover-brand {
+        --brand-stitch-inset: 4px;
+        padding: 6px 14px;
+    }
+
+    .cover-brand-logo {
+        width: 116px;
+    }
+
+    .cover-brand-tagline {
+        display: none;
+    }
+
+    .cover-card {
+        --cover-rule-min: 24px;
+    }
+}
+
+/* Very short screens (e.g. 320x568). */
+@media (max-height: 600px) {
+    .cover-page {
+        --cover-card-gap: 8px;
+        --cover-binding-h: 16px;
+        --cover-stub-h: 10px;
+    }
+
+    .cover-brand {
+        padding: 5px 12px;
+    }
+
+    .cover-brand-logo {
+        width: 100px;
+    }
+
+    .cover-card {
+        --cover-rule-min: 20px;
+    }
+}
+
+/* ---------------------------------------------------------------------- */
+/* --------------------------- SIGN IN / REGISTER ------------------------ */
+/* ---------------------------------------------------------------------- */
+
+/* Each side keeps the width its old page had. */
+.cover-card--sign-in,
+.cover-card--sign-up {
+    max-width: var(--cover-card-w);
+}
+
+/* "Account created" message after registering. */
+
+/* ---------------------------------------------------------------------- */
+/* ---------------------------- TEAR-OFF PAD ----------------------------- */
+/* ---------------------------------------------------------------------- */
+/*
+ * Sign in and register are pages on a tear-off pad hanging from a leather
+ * binding. Switching tears the current page along its perforation: a tug
+ * at the left corner, then it drops away; the other page is underneath.
+ * Durations must match TEAR_MS in CoverPage.tsx (300 + 620).
+ */
+
+.cover-card-stage {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    width: 100%;
+    /* the room left under the label; the card sizes its rule from it */
+    flex: 1 1 0;
+    min-height: 0;
+    container-type: size;
+    padding-top: var(--cover-card-gap);
+    box-sizing: border-box;
+}
+
+/* Both pages share one grid cell, so the torn page lies exactly on top. */
+.cover-pad {
+    display: grid;
+    justify-items: center;
+    align-items: start;
+    width: 100%;
+    padding-top: calc(var(--cover-binding-h) + var(--cover-stub-h));
+}
+
+.cover-pad > .cover-card {
+    grid-area: 1 / 1;
+    /* the tearable part: square top, right under the perforation */
+    border-top-width: 0;
+    border-radius: 0 0 14px 14px;
+    /* two more sheets peeking out underneath */
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.45) inset,
+        0 4px 0 -1px #efe8da,
+        0 7px 0 -2px #e3dccd,
+        5px 0 8px -7px var(--modal-paper-shadow-side),
+        0 10px 12px -6px var(--modal-paper-shadow-side),
+        0 18px 20px -12px var(--modal-paper-shadow-deep);
+}
+
+/* The top strip of the page: stays under the binding when the rest is
+   torn off. Its bottom edge is the perforation, a tight dotted line. */
+.cover-pad-stub {
+    position: absolute;
+    z-index: 1;
+    left: -1.5px;
+    right: -1.5px;
+    top: calc(-1 * var(--cover-stub-h));
+    height: var(--cover-stub-h);
+    box-sizing: border-box;
+    border: 1.5px solid #c8bba4;
+    border-top: 0;
+    border-bottom: 3px dotted rgba(107, 126, 145, 0.6);
+    background: var(--sheet-bg, #fbf8f1);
+    pointer-events: none;
+}
+
+/* stitched leather binding, holding the top strip */
+.cover-pad-binding {
+    position: absolute;
+    z-index: 2;
+    left: -10px;
+    right: -10px;
+    top: calc(-1 * (var(--cover-binding-h) + var(--cover-stub-h)));
+    height: var(--cover-binding-h);
+    border-radius: 8px;
+    background-color: var(--brand-label-leather, #b98650);
+    background-image: var(--leather-texture);
+    background-size: var(--leather-texture-size);
+    background-repeat: repeat;
+    background-blend-mode: var(--leather-texture-blend);
+    box-shadow:
+        inset 1px 1px 1px rgba(255, 255, 255, 0.3),
+        inset -2px -2px 3px rgba(0, 0, 0, 0.25),
+        0 3px 0 #7a5530,
+        0 6px 10px -4px rgba(20, 12, 4, 0.6);
+    pointer-events: none;
+}
+
+.cover-pad-binding::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border: 1.5px dashed rgba(250, 236, 205, 0.85);
+    border-radius: 5px;
+}
+
+/* the torn page: tug at the left corner, then drop away */
+.cover-pad > .cover-card.is-tearing {
+    z-index: 3;
+    pointer-events: none;
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.45) inset,
+        0 14px 22px -10px var(--modal-paper-shadow-deep);
+    animation:
+        cover-tear-rip 300ms cubic-bezier(0.3, 0.6, 0.4, 1) forwards,
+        cover-tear-drop 620ms cubic-bezier(0.55, 0, 0.85, 0.45) 300ms forwards;
+}
+
+@keyframes cover-tear-rip {
+    0% {
+        transform-origin: 100% 0;
+        transform: translateY(0) rotate(0);
+    }
+
+    55% {
+        transform-origin: 100% 0;
+        transform: translateY(3px) rotate(2.2deg);
+    }
+
+    100% {
+        transform-origin: 100% 0;
+        transform: translateY(6px) rotate(1deg);
+    }
+}
+
+@keyframes cover-tear-drop {
+    0% {
+        transform-origin: 50% 0;
+        transform: translateY(6px) rotate(1deg);
+        opacity: 1;
+    }
+
+    25% {
+        transform-origin: 50% 0;
+        transform: translateY(30px) rotate(-3deg);
+        opacity: 1;
+    }
+
+    100% {
+        transform-origin: 50% 0;
+        transform: translateY(115%) rotate(5deg);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cover-pad > .cover-card.is-tearing {
+        animation: cover-tear-fade 300ms ease forwards;
+    }
+}
+
+@keyframes cover-tear-fade {
+    to { opacity: 0; }
+}

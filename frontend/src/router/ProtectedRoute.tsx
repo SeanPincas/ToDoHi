@@ -17,7 +17,8 @@ const ProtectedRoute = () => {
 
     // ------------------ NOT LOGGED IN ------------------
     if (!isAuthenticated) {
-        return <Navigate to="/login" replace />;
+        // visitors start at the front door (the landing page)
+        return <Navigate to="/welcome" replace />;
     }
 
     // ------------------ AUTHENTICATED ------------------

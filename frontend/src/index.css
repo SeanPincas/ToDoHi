@@ -5,6 +5,12 @@
 /* Import Handwritten Font */
 @import url('https://fonts.googleapis.com/css2?family=Kalam:wght@300;400;700&display=swap');
 
+/* Surface textures (leather cover) + 3D book shadows */
+@import "./styles/textures.css";
+@import "./styles/bookDepth.css";
+@import "./styles/scrollbar.css";
+@import "./styles/design-system/index.css";
+
 /* Root CSS Variables (Global Theme Colors) */
 :root {
     /* FONT SYSTEM */
@@ -19,14 +25,13 @@
     /* SHELL + PAPER FOUNDATION */
     --app-shell-bg: #b28760;
     --table-bg-fallback: #a57b58;
-    --table-bg-image: url("./assets/wood-table.webp");
     --desk-shadow: rgba(49, 33, 20, 0.2);
     --paper-bg: #f6efe2;
     --sheet-bg: #fbf8f1;
     --white: var(--sheet-bg);
     --rule-line: rgba(107, 126, 145, 0.2);
     --page-line-color: var(--rule-line);
-    --page-line-gap: 34px;
+    /* line spacing: --rule in styles/design-system/rule.css */
     --page-line-thickness: 1px;
     --page-line-top-fade: rgba(255, 255, 255, 0.28);
     --page-line-bottom-fade: rgba(255, 255, 255, 0.02);
@@ -88,16 +93,7 @@ body {
     min-width: 0;
     margin: 0;
     padding: 0;
-    background-color: var(--table-bg-fallback);
-    background-image:
-        var(--table-bg-image),
-        radial-gradient(circle at 16% 12%, rgba(255, 255, 255, 0.08), transparent 40%),
-        radial-gradient(circle at 84% 88%, rgba(255, 255, 255, 0.07), transparent 36%),
-        linear-gradient(165deg, rgba(73, 50, 34, 0.2), transparent 55%);
-    background-size: cover, auto, auto, auto;
-    background-position: center center, center, center, center;
-    background-repeat: no-repeat;
-    background-attachment: fixed;
+    /* Wooden table surface: see "WOODEN TABLE" in styles/textures.css */
     font-family: var(--font-body);
     color: var(--text-main);
 
@@ -130,40 +126,6 @@ body {
         );
 }
 
-.btn-primary {
-    background: var(--btn-primary);
-    border: 1.5px solid var(--border-ink-strong);
-    padding: 8px 14px;
-    color: var(--text-main);
-    border-radius: 8px;
-    cursor: pointer;
-    transition:
-        background-color 0.35s ease,
-        color 0.35s ease,
-        border-color 0.35s ease;
-}
-
-.btn-primary:hover {
-    background: var(--btn-primary-hover);
-}
-
-.btn-danger {
-    background: var(--btn-danger);
-    border: 1.5px solid var(--border-ink-strong);
-    padding: 8px 14px;
-    color: var(--white);
-    border-radius: 8px;
-    cursor: pointer;
-    transition:
-        background-color 0.35s ease,
-        color 0.35s ease,
-        border-color 0.35s ease;
-}
-
-.btn-danger:hover {
-    background: var(--btn-danger-hover);
-}
-
 /* ---------------------------------------------------------------------- */
 /* --------------------------- DARK MODE OVERRIDES ----------------------- */
 /* ---------------------------------------------------------------------- */
@@ -176,7 +138,6 @@ body[data-theme="dark"] {
     /* SHELL + PAPER FOUNDATION */
     --app-shell-bg: #1a2431;
     --table-bg-fallback: #1a2431;
-    --table-bg-image: none;
     --desk-shadow: rgba(0, 0, 0, 0.35);
     --paper-bg: #111b28;
     --sheet-bg: #172434;

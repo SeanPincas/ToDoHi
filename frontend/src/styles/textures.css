@@ -1,0 +1,110 @@
+/* ---------------------------------------------------------------------- */
+/* --------------------------- SURFACE TEXTURES -------------------------- */
+/* ---------------------------------------------------------------------- */
+/*
+ * Material textures for the notebook-on-a-table theme.
+ *
+ * NAVY LEATHER is a hybrid: the wrinkles and grain come from one small
+ * seamless grey tile (assets/textures/leather-grain.webp, ~26 KB, 512px),
+ * extracted from the old leather photo. CSS supplies everything else:
+ * the navy dye, the edge vignette and the sheen. Because the tile is
+ * colourless and blended with `soft-light`, changing --leather-cover-base
+ * recolours the leather without a new image (users pick it in Settings).
+ *
+ * Usage (either way):
+ *   1. Utility class:  <div className="texture-leather">
+ *   2. Tokens in your own rule:
+ *        background-color: var(--leather-cover-base);
+ *        background-image: var(--leather-texture);
+ *        background-size: var(--leather-texture-size);
+ *        background-repeat: repeat;
+ *        background-blend-mode: var(--leather-texture-blend);
+ *
+ * Keep the three layer lists (image, size, blend) the same length and order.
+ */
+
+:root {
+    /* ======================== LEATHER BOOK COVER ======================== */
+
+    /* Dye colour of the hide. Navy by default; the user's chosen cover
+     * colour (Settings > Book Cover) overrides this on :root at runtime. */
+    --leather-cover-base: #1e4276;
+
+    /* Real wrinkles + grain, mid-grey = no change (soft-light blend). */
+    --leather-grain: url("../assets/textures/leather-grain.webp");
+    --leather-grain-size: 512px 512px;
+
+    --leather-texture:
+        /* edge vignette: the cover darkens toward its rim */
+        radial-gradient(ellipse 120% 95% at 50% 45%, transparent 58%, rgba(6, 18, 38, 0.3) 100%),
+        /* soft top-left sheen */
+        linear-gradient(145deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 40%, rgba(8, 22, 44, 0.18)),
+        /* wrinkles + grain */
+        var(--leather-grain);
+    --leather-texture-size: 100% 100%, 100% 100%, var(--leather-grain-size);
+    --leather-texture-blend: normal, normal, soft-light;
+}
+
+.texture-leather {
+    background-color: var(--leather-cover-base);
+    background-image: var(--leather-texture);
+    background-size: var(--leather-texture-size);
+    background-repeat: repeat;
+    background-blend-mode: var(--leather-texture-blend);
+}
+
+/* ---------------------------------------------------------------------- */
+/* ---------------------------- WOODEN TABLE ----------------------------- */
+/* ---------------------------------------------------------------------- */
+/*
+ * The desk under the notebook. One full-screen grey grain image
+ * (assets/textures/wood-grain.webp, ~80 KB, from a real oak plank) is
+ * coloured by CSS, so every wood type shares the same real grain without
+ * tiling seams. Users pick the wood in Settings > Table Wood; the choice is
+ * written to these variables on :root (utils/tableWoodStyles.ts).
+ *
+ *   --table-wood-base   the wood's colour
+ *   --table-wood-blend  soft-light = gentle grain, overlay = stronger grain
+ *   --table-wood-veil   a wash of the wood colour over the grain to soften it
+ *   --table-wood-glow   warm lamp light pooled at the top-left
+ */
+
+:root {
+    --table-wood-base: #bd9168;
+    --table-wood-blend: soft-light;
+    --table-wood-veil: transparent;
+    --table-wood-glow: rgba(255, 240, 215, 0.16);
+    --table-wood-grain: url("../assets/textures/wood-grain.webp");
+}
+
+/* Dark mode keeps its plain night desk, whatever wood is chosen. */
+body[data-theme="dark"] {
+    --table-wood-base: var(--table-bg-fallback);
+    --table-wood-grain: none;
+    --table-wood-veil: transparent;
+    --table-wood-glow: rgba(255, 255, 255, 0.04);
+}
+
+/* Layers are spelled out (not one shared variable) so a swatch can
+ * override the variables on itself and preview a different wood. */
+body,
+.texture-wood {
+    background-color: var(--table-wood-base);
+    background-image:
+        /* edges of the table fall into shadow */
+        radial-gradient(ellipse 140% 110% at 50% 45%, transparent 55%, rgba(20, 12, 6, 0.28) 100%),
+        /* lamp light from the top-left */
+        radial-gradient(ellipse 60% 50% at 18% 12%, var(--table-wood-glow), transparent 70%),
+        /* softens the grain for pale, smooth woods */
+        linear-gradient(var(--table-wood-veil), var(--table-wood-veil)),
+        /* the grain itself */
+        var(--table-wood-grain);
+    background-size: 100% 100%, 100% 100%, 100% 100%, cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-blend-mode: normal, normal, normal, var(--table-wood-blend);
+}
+
+body {
+    background-attachment: fixed;
+}

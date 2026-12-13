@@ -1,111 +1,128 @@
+/* ==========================================================================
+   LegalDocumentModal.css
+   Privacy Policy and Terms and Conditions: one sheet of ruled paper.
+   Follows context/ui-paper-spacing-rules.md: every heading and every line
+   of text sits centred in its own row; one empty row between sections.
+   ========================================================================== */
+
 .legal-document-overlay {
     z-index: 999;
 }
 
 .legal-document-card {
+    /* a reading size: a touch tighter than the full rule */
+    --rule: min(var(--rule-base), 36px);
+    --legal-pad-x: clamp(16px, 4vw, 40px);
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    width: min(94vw, 860px);
-    max-width: 94vw;
-    height: min(760px, 90vh);
-    max-height: 90vh;
-    min-height: 0;
-    padding: 24px 24px 22px;
+    box-sizing: border-box;
+    /* a comfortable reading measure */
+    width: min(94vw, 720px);
+    height: min(90vh, 800px);
+    /* one empty row on top, then the title row; the document scrolls below */
+    padding: var(--rule) var(--legal-pad-x) 0;
     overflow: hidden;
+    border: 1.5px solid var(--paper-attach-border, #c8bba4);
+    border-radius: 14px;
+    color: var(--text-main);
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.45) inset,
+        5px 0 8px -7px var(--modal-paper-shadow-side),
+        0 6px 10px -6px var(--modal-paper-shadow-side),
+        0 18px 26px -14px var(--modal-paper-shadow-deep);
 }
 
-.legal-document-card.task-management-modal.paper-sheet-lines {
-    --page-line-gap: 28px;
-    --page-line-color: rgba(107, 126, 145, 0.34);
-    background-image:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.02) 24%),
-        repeating-linear-gradient(
-            to bottom,
-            transparent 0,
-            transparent calc(var(--page-line-gap) - 1px),
-            var(--page-line-color) calc(var(--page-line-gap) - 1px),
-            var(--page-line-color) var(--page-line-gap)
-        );
-    background-size: 100% 100%, 100% var(--page-line-gap);
-    background-position: top left, top left;
-    background-color: var(--paper-bg);
-    background-repeat: no-repeat, repeat;
+/* the sheet is always a whole number of rows tall */
+@supports (height: round(down, 10px, 1px)) {
+    .legal-document-card {
+        height: round(down, min(90vh, 800px), var(--rule));
+    }
 }
 
-.legal-document-scroll {
+/* Title: one row, with room on the right for the close button. */
+.legal-document-title {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--rule) * 0.3);
+    flex: 0 0 auto;
+    margin: 0;
+    padding-right: calc(var(--rule) * 1.4);
+    height: var(--rule);
+    line-height: var(--rule);
+    font-family: var(--font-heading);
+    font-size: calc(var(--rule) * 0.72);
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.legal-document-title svg {
+    flex: 0 0 auto;
+    width: calc(var(--rule) * 0.58);
+    height: calc(var(--rule) * 0.58);
+}
+
+/* Close: a small leather tab in the corner, centred on the title row.
+   (Scoped to the card: component CSS loads before the design system.) */
+.legal-document-card .legal-document-close {
+    position: absolute;
+    top: calc(var(--rule) * 1.5);
+    right: var(--legal-pad-x);
+    transform: translateY(-50%);
+    width: var(--rule-control);
+    height: var(--rule-control);
+    margin: 0;
+}
+
+.legal-document-card .legal-document-close:hover {
+    transform: translateY(calc(-50% - 1px));
+}
+
+.legal-document-card .legal-document-close:active {
+    transform: translateY(calc(-50% + 1px));
+}
+
+/* The document: scrolls on the same lines, edge to edge. */
+.legal-document-content {
     flex: 1 1 auto;
     min-height: 0;
-    padding: 2px;
-    box-shadow:
-        5px 6px 10px var(--modal-paper-shadow),
-        2px 0 6px var(--modal-paper-shadow-side),
-        0 1px 0 rgba(255, 255, 255, 0.55) inset;
-    overflow: hidden;
-}
-
-.legal-document-content {
-    height: 100%;
     overflow-y: auto;
-    padding: 14px 16px 18px;
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--blue-dark) 22%, transparent 78%) transparent;
+    margin-inline: calc(-1 * var(--legal-pad-x));
+    /* one empty row under the title, one at the end */
+    padding: var(--rule) var(--legal-pad-x);
 }
 
-.legal-document-content::-webkit-scrollbar {
-    width: 4px;
-}
-
-.legal-document-content::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.legal-document-content::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--blue-dark) 18%, transparent 82%);
-    border-radius: 999px;
-}
-
-.legal-document-content::-webkit-scrollbar-thumb:hover {
-    background: color-mix(in srgb, var(--blue-dark) 28%, transparent 72%);
-}
-
+/* one empty row between sections */
 .legal-document-section + .legal-document-section {
-    margin-top: 16px;
+    margin-top: var(--rule);
 }
 
 .legal-document-section h4 {
-    margin: 0 0 6px;
+    margin: 0;
+    line-height: var(--rule);
     font-family: var(--font-heading);
-    font-size: 1rem;
-    line-height: 1.15;
+    font-size: calc(var(--rule) * 0.6);
+    font-weight: 700;
     color: color-mix(in srgb, var(--text-main) 90%, #4e4027 10%);
 }
 
 .legal-document-section p {
-    margin: 0 0 8px;
-    font-size: 0.92rem;
-    line-height: 1.55;
+    margin: 0;
+    line-height: var(--rule);
+    font-size: var(--type-body);
     color: color-mix(in srgb, var(--text-main) 88%, #5f4a28 12%);
 }
 
-@media (max-width: 767px) {
-    .legal-document-card {
-        width: min(96vw, 96vw);
-        height: min(92vh, 700px);
-        max-height: 92vh;
-        padding: 18px 16px 18px;
-    }
+.legal-document-section .legal-document-meta {
+    font-size: var(--type-note);
+    color: var(--text-muted);
+}
 
-    .legal-document-content {
-        padding: 12px 12px 16px;
-    }
-
-    .legal-document-section h4 {
-        font-size: 0.94rem;
-    }
-
-    .legal-document-section p {
-        font-size: 0.84rem;
-        line-height: 1.48;
+/* Narrow screens: a smaller title so it never runs under the close button. */
+@media (max-width: 480px) {
+    .legal-document-title {
+        font-size: calc(var(--rule) * 0.58);
     }
 }

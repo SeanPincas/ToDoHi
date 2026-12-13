@@ -1,0 +1,138 @@
+/* ==========================================================================
+   design-system/cards.css
+   GOLD STANDARD feature container: an INDEX CARD pasted onto the page.
+   Slightly whiter than the notebook paper, square corners, a red line under
+   the heading and faint blue ruled lines below it, held on by two strips of. Use it for every feature block on a page (stats, schedule,
+   charts, to-do, memos...).
+
+   <section class="index-card">
+       <h3 class="index-card-title">Schedule <small>today</small></h3>
+       <div class="index-card-body">…</div>
+   </section>
+
+   A header with more than a title (buttons, filters): wrap it all in
+   .index-card-head; the red line goes under the whole header.
+
+   Optional: --index-card-tilt (e.g. -0.4deg).
+   ========================================================================== */
+
+:root {
+    --index-card-bg: color-mix(in srgb, var(--paper-bg, #f6efe2) 45%, #fff 55%);
+    --index-card-red: rgba(196, 85, 74, 0.55);
+    --index-card-blue: rgba(95, 142, 178, 0.2);
+    /* a card is pasted on, not written on the page: its own fixed sizes,
+       never derived from the paper's --rule */
+    --index-card-head: 52px;
+    --index-card-rule: 24px;
+    --index-card-control-h: 38px; /* every dashboard + modal button: one height (ui-button-standards) */
+    /* hairline edge so the card never blends into the page */
+    --index-card-edge: rgba(110, 84, 52, 0.28);
+    /* soft neumorphic lift: light from the top-left, shade to the bottom-right */
+    --index-card-neo-light: rgba(255, 255, 255, 0.95);
+    --index-card-neo-shade: rgba(150, 128, 96, 0.24);
+}
+
+body[data-theme="dark"] {
+    --index-card-bg: color-mix(in srgb, var(--paper-bg) 82%, #fff 6%);
+    --index-card-red: rgba(217, 127, 122, 0.55);
+    --index-card-blue: rgba(140, 170, 210, 0.14);
+    --index-card-edge: rgba(200, 215, 235, 0.16);
+    --index-card-neo-light: rgba(120, 150, 190, 0.08);
+    --index-card-neo-shade: rgba(0, 0, 0, 0.5);
+}
+
+.index-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    box-sizing: border-box;
+    padding: 0 12px 12px;
+    border: 0.5px solid var(--index-card-edge);
+    border-radius: 0; /* real index cards are cut square */
+    background-color: var(--index-card-bg);
+    /* neumorphic: raised softly out of the page */
+    box-shadow:
+        -3px -3px 8px var(--index-card-neo-light),
+        3px 3px 8px var(--index-card-neo-shade),
+        inset 1px 1px 0 rgba(255, 255, 255, 0.7);
+    transform: rotate(var(--index-card-tilt, 0deg));
+}
+
+/* the header (title, or title + tools) sits above the red line */
+.index-card-head,
+.index-card-title {
+    border-bottom: 1.5px solid var(--index-card-red);
+}
+
+.index-card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+    margin: 0;
+    height: var(--index-card-head);
+    line-height: var(--index-card-head);
+    font-family: var(--font-heading);
+    font-size: clamp(16px, calc(var(--index-card-head) * 0.52), 21px);
+    font-weight: 700;
+    color: var(--text-main);
+    white-space: nowrap;
+}
+
+.index-card-title small {
+    font-family: var(--font-body);
+    font-size: 0.65em;
+    font-weight: 400;
+    color: var(--text-muted);
+}
+
+/* the body: faint blue ruled lines that scroll with the content */
+.index-card-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding-top: 6px;
+    background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(var(--index-card-rule) - 1px),
+        var(--index-card-blue) calc(var(--index-card-rule) - 1px),
+        var(--index-card-blue) var(--index-card-rule)
+    );
+    background-attachment: local;
+}
+
+body[data-theme="dark"] .index-card {
+    box-shadow:
+        -3px -3px 8px var(--index-card-neo-light),
+        3px 3px 8px var(--index-card-neo-shade),
+        inset 1px 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* ==========================================================================
+   Controls on a card are free stickers, not tied to the paper's rows.
+   The 2-row slot rule (rule.css, context/ui-paper-spacing-rules.md) does not
+   apply inside .index-card: buttons and fields take a fixed compact height
+   with no row margins, and sit wherever the card's layout puts them.
+   ========================================================================== */
+.index-card .btn,
+.index-card .field-control {
+    height: var(--index-card-control-h);
+    margin-block: 0;
+}
+
+.index-card .btn {
+    padding: var(--btn-pad);
+    font-size: 16px;
+}
+
+.index-card .btn--icon,
+.index-card .btn--corner {
+    width: var(--index-card-control-h);
+    padding: var(--btn-pad);
+}
+
+.index-card .btn--tall {
+    height: calc(var(--index-card-control-h) * 1.4);
+}

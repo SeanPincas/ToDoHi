@@ -33,7 +33,7 @@ export const computeDailyDashboardStats = (
         if (task.status !== "completed") return false;
 
         const completedAt = new Date(
-            task.updatedAt ?? task.createdAt
+            task.completedAt ?? task.updatedAt ?? task.createdAt
         );
 
         return completedAt >= start && completedAt < end;

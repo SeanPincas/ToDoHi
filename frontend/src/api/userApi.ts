@@ -5,9 +5,10 @@
 
 import axios from "axios";
 import { authHeaders } from "../utils/authHeaders";
+import { API_BASE } from "../utils/uploadUrl";
 
-const AUTH_API_URL = "http://localhost:3500/api/auth";
-const USER_API_URL = "http://localhost:3500/api/user";
+const AUTH_API_URL = `${API_BASE}/auth`;
+const USER_API_URL = `${API_BASE}/user`;
 
 // --------------------------- GET CURRENT USER ---------------------------
 export const getMe = async () => {
@@ -25,8 +26,11 @@ export const updateUserPreferences = async (data: {
     quoteDelay?: 5 | 10 | 30 | 45 | 60;
     theme?: "light" | "dark";
     bookmarkStyle?: string;
+    namePlateStyle?: string;
     wallpaperStyle?: string;
     frameStyle?: string;
+    coverColor?: string;
+    tableWood?: string;
     quoteCategory?: string[];
 }) => {
     const res = await axios.patch(

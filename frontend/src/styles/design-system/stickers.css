@@ -1,0 +1,82 @@
+/* ==========================================================================
+   stickers.css
+   Turns any image with a transparent background (our .webp art: bougainvillea,
+   sampaguita, maya, ...) into a die-cut sticker: a white border that follows
+   the picture's own outline, a soft shadow under it, and a slight tilt.
+   No extra artwork needed.
+
+   <div class="sticker" style="background-image: url(...)"></div>
+   <img class="sticker" src="..." alt="" />
+
+   Tune per use:
+     --sticker-edge    border thickness (default 1.5px)
+     --sticker-tilt    rotation (default -4deg)
+   ========================================================================== */
+
+.sticker {
+    --sticker-edge: 1.5px;
+    --sticker-tilt: -4deg;
+    --sticker-white: #fffdf8;
+    --sticker-line: rgba(110, 84, 52, 0.22);
+    --sticker-shadow: rgba(60, 40, 20, 0.38);
+    /* white copies around the outline = an even die-cut border; then a
+       hairline traced around that border; then 1px of shadow straight down
+       (no blur, no sideways offset), so it sits flat on the page */
+    filter:
+        drop-shadow(var(--sticker-edge) 0 0 var(--sticker-white))
+        drop-shadow(calc(var(--sticker-edge) * -1) 0 0 var(--sticker-white))
+        drop-shadow(0 var(--sticker-edge) 0 var(--sticker-white))
+        drop-shadow(0 calc(var(--sticker-edge) * -1) 0 var(--sticker-white))
+        drop-shadow(0.4px 0 0 var(--sticker-line))
+        drop-shadow(-0.4px 0 0 var(--sticker-line))
+        drop-shadow(0 0.4px 0 var(--sticker-line))
+        drop-shadow(0 -0.4px 0 var(--sticker-line))
+        drop-shadow(0 1.5px 0 var(--sticker-shadow));
+    transform: rotate(var(--sticker-tilt));
+}
+
+.sticker--tilt-right {
+    --sticker-tilt: 5deg;
+}
+
+.sticker--flat {
+    --sticker-tilt: 0deg;
+}
+
+body[data-theme="dark"] .sticker {
+    --sticker-white: #e9e4d8;
+    --sticker-line: rgba(0, 0, 0, 0.45);
+    --sticker-shadow: rgba(0, 0, 0, 0.45);
+}
+
+/* --------------------------------------------------------------------------
+   Placed stickers: pasted ON TOP of a layout, not part of it.
+   A placed sticker takes no space (no padding, margin or gap pushes it, and
+   it pushes nothing), floats above the content, and may overflow its parent
+   on any side. Place it with variables relative to its positioned parent:
+
+     --sticker-x  left edge        (default 0)
+     --sticker-y  vertical centre  (default 50%)
+     --sticker-w / --sticker-h     size
+     --sticker-fit  contain (keep shape) or 100% 100% (stretch)
+     --sticker-z    stacking       (default 6)
+
+   The parent needs position: relative and overflow: visible.
+   -------------------------------------------------------------------------- */
+.sticker.sticker--placed {
+    position: absolute;
+    left: var(--sticker-x, 0);
+    top: var(--sticker-y, 50%);
+    width: var(--sticker-w, 120px);
+    height: var(--sticker-h, 48px);
+    margin: 0;
+    flex: none;
+    min-width: 0;
+    max-width: none;
+    z-index: var(--sticker-z, 6);
+    pointer-events: none;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: var(--sticker-fit, contain);
+    transform: translateY(-50%) rotate(var(--sticker-tilt));
+}

@@ -8,28 +8,20 @@ import {
     repeatTaskArchiveEntryApi,
     type TaskArchiveEntry,
 } from "../../../api/taskApi";
-import { modalOverlayStyle } from "../../../styles/modalStyles";
 import { Icons } from "../../../styles/iconLibrary";
-import DropdownMenu from "../dropdownMenu/DropdownMenu";
-import { SegmentedSwitch } from "../switch/SegmentedSwitch";
 import {
-    CATEGORY_LABELS,
-    TASK_CATEGORIES,
-    TASK_CATEGORY_ICON_MAP,
-    TASK_COLORS,
     getTaskCategoryIconKey,
     getTaskStatusIconKey,
-    resolveTaskContainerColorToHex,
     safeCategoryLabel,
-    safeStatusLabel,
-    type TaskCategory,
 } from "../../../utils/taskUtils";
 import { REPEAT_REVIEW_REFRESH_EVENT } from "../../../utils/repeatReview";
+import { CATEGORY_FILTER_OPTIONS, COLOR_FILTER_OPTIONS, matchesTaskFilter } from "../../../utils/taskFilterOptions";
+import TodoFilterModal from "../../dashboard/TodoFilterModal";
+import { rowInk } from "./RepeatTaskModal";
+import { turnClasses, usePageTurn, withoutTurn } from "../../../utils/pageTurn";
 
-import "../../../styles/buttonStyles.css";
-import "./modalBaseTheme.css";
-import "./taskManagementModalTheme.css";
-import "./TaskArchiveModal.css";
+import "../../dashboard/TodoFilterModal.css"; // the dashed chips
+import "./TaskReviewPages.css";
 
 type ArchiveStatusTab = "all" | "completed" | "failed";
 type ArchiveDaysLeftSort = "none" | "highToLow" | "lowToHigh";
@@ -40,8 +32,8 @@ const ARCHIVE_TABS: ArchiveStatusTab[] = ["all", "completed", "failed"];
 
 const ARCHIVE_TAB_LABELS: Record<ArchiveStatusTab, string> = {
     all: "All",
-    completed: "Completed",
-    failed: "Failed",
+    completed: "Done",
+    failed: "Missed",
 };
 
 const TaskArchiveModal: React.FC = () => {
@@ -57,28 +49,14 @@ const TaskArchiveModal: React.FC = () => {
     const [selectedArchiveIds, setSelectedArchiveIds] = useState<Set<string>>(new Set());
 
     const [activeTab, setActiveTab] = useState<ArchiveStatusTab>("all");
-    const [activeCategory, setActiveCategory] = useState<"all" | TaskCategory>("all");
-    const [activeContainerColor, setActiveContainerColor] = useState<"all" | string>("all");
+    const [filters, setFilters] = useState<{ category: string; color: string }>({ category: "all", color: "all" });
+    const [isFilterOpen, setIsFilterOpen] = useState(false);
+    const { isTurningAway, turnAway } = usePageTurn();
     const [daysLeftSort, setDaysLeftSort] = useState<ArchiveDaysLeftSort>("none");
     const [layoutMode, setLayoutMode] = useState<ArchiveLayoutMode>("list");
 
     const isOpen = modal.isOpen && modal.type === "taskArchive";
     const modalData = modal.type === "taskArchive" ? modal.data ?? {} : {};
-
-    const colorOptions = Object.entries(TASK_COLORS).flatMap(([colorName, shades]) => ([
-        { value: `${colorName}-light`, label: `${colorName} light`, swatch: shades.light },
-        { value: `${colorName}-normal`, label: `${colorName} normal`, swatch: shades.normal },
-        { value: `${colorName}-dark`, label: `${colorName} dark`, swatch: shades.dark },
-    ]));
-
-    const categoryOptions = [
-        { value: "all", label: "All", iconKey: "List" as const },
-        ...TASK_CATEGORIES.map((cat) => ({
-            value: cat,
-            label: CATEGORY_LABELS[cat],
-            iconKey: TASK_CATEGORY_ICON_MAP[cat],
-        })),
-    ];
 
     const loadArchive = async () => {
         try {
@@ -110,12 +88,7 @@ const TaskArchiveModal: React.FC = () => {
     const filteredEntries = useMemo(() => {
         const nextEntries = entries.filter((entry) => {
             const statusMatch = activeTab === "all" ? true : entry.archiveType === activeTab;
-            const categoryMatch = activeCategory === "all" ? true : entry.category === activeCategory;
-            const colorMatch = activeContainerColor === "all"
-                ? true
-                : resolveTaskContainerColorToHex(entry.containerColor) === resolveTaskContainerColorToHex(activeContainerColor);
-
-            return statusMatch && categoryMatch && colorMatch;
+            return statusMatch && matchesTaskFilter(entry, filters);
         });
 
         if (daysLeftSort === "none") return nextEntries;
@@ -128,7 +101,7 @@ const TaskArchiveModal: React.FC = () => {
                 ? bDaysLeft - aDaysLeft
                 : aDaysLeft - bDaysLeft;
         });
-    }, [entries, activeTab, activeCategory, activeContainerColor, daysLeftSort]);
+    }, [entries, activeTab, filters, daysLeftSort]);
 
     const summary = useMemo(() => ({
         total: entries.length,
@@ -144,8 +117,7 @@ const TaskArchiveModal: React.FC = () => {
     useEffect(() => {
         if (!isOpen) return;
         setActiveTab("all");
-        setActiveCategory("all");
-        setActiveContainerColor("all");
+        setFilters({ category: "all", color: "all" });
         setDaysLeftSort("none");
         setLayoutMode("list");
         setSelectionMode("none");
@@ -165,7 +137,9 @@ const TaskArchiveModal: React.FC = () => {
 
     const handleClose = () => {
         if (modalData?.returnTo === "repeat" && modalData?.returnContext) {
-            openModal("repeat", modalData.returnContext);
+            // back to the review: this page turns over, like any next page
+            const context = modalData.returnContext;
+            turnAway(() => openModal("repeat", { ...context, turnIn: "forward" }));
             return;
         }
 
@@ -193,9 +167,20 @@ const TaskArchiveModal: React.FC = () => {
                 containerColor: entry.containerColor,
             },
             returnTo: "taskArchive",
-            returnContext: modal.data,
+            returnContext: withoutTurn(modal.data),
         });
     };
+
+    // Escape closes (the Filter modal closes itself first)
+    useEffect(() => {
+        if (!isOpen || isFilterOpen) return;
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key === "Escape") handleClose();
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isOpen, isFilterOpen]);
 
     if (!isOpen) return null;
 
@@ -218,29 +203,27 @@ const TaskArchiveModal: React.FC = () => {
         setLayoutMode((prev) => (prev === "list" ? "grid" : "list"));
     };
 
-    const handleOpenReviewTasksYesterday = async () => {
+    const handleOpenReviewLastActiveDayTasks = async () => {
+        // Always turns to the review page: with nothing to review it says so,
+        // instead of the button silently doing nothing.
+        let review: Awaited<ReturnType<typeof getRepeatReviewApi>> | null = null;
         try {
-            const review = await getRepeatReviewApi();
-
-            if (!review.reviewRequired || review.tasks.length === 0) {
-                return;
-            }
-
-            closeModal();
-
-            window.setTimeout(() => {
-                openModal("repeat", {
-                    tasks: review.tasks,
-                    cycleKey: review.cycleKey,
-                    retentionDays: review.retentionDays,
-                    archiveLabel: review.archiveLabel,
-                    reviewSource: review.reviewSource ?? "live",
-                    summary: review.summary,
-                });
-            }, 0);
+            review = await getRepeatReviewApi();
         } catch (err) {
-            console.error("[TaskArchiveModal] Failed opening review tasks yesterday:", err);
+            console.error("[TaskArchiveModal] Failed loading the last active day review:", err);
         }
+
+        // this page turns over onto the review
+        turnAway(() => openModal("repeat", {
+            tasks: review?.tasks ?? [],
+            cycleKey: review?.cycleKey,
+            retentionDays: review?.retentionDays ?? 30,
+            archiveLabel: review?.archiveLabel ?? "Task Archive",
+            reviewSource: review?.reviewSource ?? "archive",
+            summary: review?.summary ?? { total: 0, completed: 0, failed: 0 },
+            loadError: review ? undefined : "Couldn't load the last active day.",
+            turnIn: "forward",
+        }));
     };
 
     const handleRepeatEntry = async (archiveEntryId: string) => {
@@ -326,313 +309,269 @@ const TaskArchiveModal: React.FC = () => {
         });
     };
 
+    const turn = turnClasses(modalData?.turnIn, isTurningAway);
+    const filterCount = (filters.category !== "all" ? 1 : 0) + (filters.color !== "all" ? 1 : 0);
+    const busy = busyBulkAction !== null;
+    const sortLabel =
+        daysLeftSort === "highToLow" ? "Most days left first" : daysLeftSort === "lowToHigh" ? "Fewest days left first" : "Sort by days left";
+
     return (
-        <div
-            style={modalOverlayStyle}
-            className="task-archive-overlay"
-            onMouseDown={handleClose}
-        >
+        <>
+        <div className={`review-overlay ${turn.overlay}`} onMouseDown={handleClose}>
             <div
-                className={`modal-card-base task-archive-card task-management-modal paper-sheet-lines ${selectionMode === "repeat" ? "multi-repeat-mode" : ""} ${selectionMode === "delete" ? "multi-delete-mode" : ""}`}
-                onMouseDown={(e) => e.stopPropagation()}
+                className={`spiral-page ruled-paper rule-scope review-page archive-page ${turn.page}`}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="archive-title"
+                style={{ "--spiral-rows": 23 } as React.CSSProperties}
+                onMouseDown={(event) => event.stopPropagation()}
             >
-                <div className="task-archive-header task-management-modal-header">
-                    <div className="task-management-modal-title-group task-archive-title-group">
-                        <Icons.Notebook />
-                        <h3>Task Archive</h3>
-                    </div>
+                <header className="spiral-page-head">
+                    <h3 id="archive-title" className="spiral-page-title">
+                        <Icons.Archive aria-hidden="true" />
+                        <span>Task Archive</span>
+                    </h3>
                     <button
                         type="button"
-                        className="icon-btn-square task-management-modal-close-btn"
+                        className="btn btn--secondary btn--icon spiral-page-close"
                         onClick={handleClose}
-                        aria-label="Close task archive"
+                        aria-label="Close"
+                        data-tooltip="Close"
                     >
                         <Icons.Close />
                     </button>
-                </div>
+                </header>
 
-                <div className="task-archive-copy-block">
-                    <p className="task-archive-description task-management-modal-subtitle">
-                        Archived completed and failed tasks live here until their retention window ends. You can repeat them as fresh tasks or remove them manually.
-                    </p>
-                    <div className="task-archive-summary">
-                        <span>Total: {summary.total}</span>
-                        <span>Completed: {summary.completed}</span>
-                        <span>Failed: {summary.failed}</span>
+                <p className="review-intro">
+                    Finished and missed tasks rest here until their days run out, then delete themselves. Bring any back as a fresh
+                    task, or delete it now.
+                </p>
+
+                <p className="review-summary">
+                    <span className="review-stamp"><b>{summary.total}</b> archived</span>
+                    <span className="review-stamp review-stamp--completed"><Icons.Check aria-hidden="true" /><b>{summary.completed}</b> done</span>
+                    <span className="review-stamp review-stamp--failed"><Icons.Warning aria-hidden="true" /><b>{summary.failed}</b> missed</span>
+                    {selectionMode !== "none" && (
+                        <span className="review-summary-note">
+                            {selectedArchiveIds.size} selected to {selectionMode === "repeat" ? "repeat" : "delete"}
+                        </span>
+                    )}
+                </p>
+
+                <div className="review-toolbar">
+                    <div className="todo-filter-chips" role="radiogroup" aria-label="Show">
+                        {ARCHIVE_TABS.map((tab) => (
+                            <button
+                                type="button"
+                                key={tab}
+                                role="radio"
+                                aria-checked={activeTab === tab}
+                                className={`todo-filter-chip ${activeTab === tab ? "is-on" : ""}`}
+                                onClick={() => setActiveTab(tab)}
+                            >
+                                {ARCHIVE_TAB_LABELS[tab]}
+                            </button>
+                        ))}
                     </div>
-                    <div className="task-archive-review-entry">
+                    {/* centre of the row: the way to the other page */}
+                    <div className="review-jump">
                         <button
                             type="button"
-                            className="btn-secondary-rect task-archive-review-btn"
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onClick={handleOpenReviewTasksYesterday}
-                            disabled={loading || busyBulkAction !== null || busyEntryId !== null}
+                            className="btn btn--primary"
+                            onClick={handleOpenReviewLastActiveDayTasks}
+                            disabled={loading || busy || busyEntryId !== null || isTurningAway}
+                            data-tooltip="Back to the last active day's tasks"
                         >
-                            <Icons.ListDashes />
-                            <span>Review Tasks Yesterday</span>
+                            <Icons.Repeat aria-hidden="true" />
+                            <span>Review Last Active Day</span>
                         </button>
                     </div>
-                </div>
-
-                <div className="todo-tabs task-archive-filters">
-                    <SegmentedSwitch
-                        value={activeTab}
-                        options={ARCHIVE_TABS.map((tab) => ({
-                            value: tab,
-                            label: ARCHIVE_TAB_LABELS[tab],
-                        }))}
-                        onChange={(value) => setActiveTab(value as ArchiveStatusTab)}
-                        className="todo-status-switch"
-                    />
-
-                    <div className="todo-category-menu task-archive-category-menu">
-                        <DropdownMenu
-                            label="Category"
-                            value={activeCategory === "all" ? "All Categories" : CATEGORY_LABELS[activeCategory]}
-                            selectedValue={activeCategory}
-                            options={categoryOptions}
-                            onChange={(value) => setActiveCategory(value as "all" | TaskCategory)}
-                            maxHeight={235}
-                            renderOption={(option) => {
-                                const IconComp = option.iconKey ? Icons[option.iconKey] : null;
-                                return (
-                                    <span className="todo-category-option">
-                                        {IconComp && <IconComp className="todo-category-option-icon" />}
-                                        <span>{option.label}</span>
-                                    </span>
-                                );
-                            }}
-                        />
-                    </div>
-
-                    <div className="todo-color-menu task-archive-color-menu">
-                        <DropdownMenu
-                            label="Container Color"
-                            value="Container Color"
-                            selectedValue={activeContainerColor}
-                            options={[
-                                { value: "all", label: "All", swatch: "transparent" },
-                                ...colorOptions,
-                            ]}
-                            onChange={(value) => setActiveContainerColor(value)}
-                            maxHeight={260}
-                            menuClassName="todo-color-grid-menu"
-                            itemClassName="todo-color-grid-item"
-                            renderValue={(selected) => {
-                                const swatchColor = selected?.value === "all" ? "transparent" : selected?.swatch;
-                                return (
-                                    <span className="todo-color-trigger-value">
-                                        <span
-                                            className={`todo-color-trigger-swatch ${selected?.value === "all" ? "all" : ""}`}
-                                            style={swatchColor ? { backgroundColor: swatchColor } : undefined}
-                                        />
-                                        <span className="todo-filter-text">
-                                            {selected?.value === "all" || !selected ? "All Colors" : "Color"}
-                                        </span>
-                                    </span>
-                                );
-                            }}
-                            renderOption={(option, isActive) => (
-                                option.value === "all" ? (
-                                    <span className={`todo-color-all-option ${isActive ? "active" : ""}`}>
-                                        All
-                                    </span>
-                                ) : (
-                                    <span
-                                        className={`todo-color-option-fill ${isActive ? "active" : ""}`}
-                                        style={{ backgroundColor: option.swatch }}
-                                    />
-                                )
-                            )}
-                        />
-                    </div>
-
-                    <button
-                        type="button"
-                        className={`icon-btn-square task-archive-sort-btn ${daysLeftSort !== "none" ? "active" : ""}`}
-                        onClick={handleToggleDaysLeftSort}
-                        aria-label={
-                            daysLeftSort === "highToLow"
-                                ? "Days left sorted high to low. Click to sort low to high"
-                                : daysLeftSort === "lowToHigh"
-                                    ? "Days left sorted low to high. Click to clear sorting"
-                                    : "Sort archive tasks by days left"
-                        }
-                        title={
-                            daysLeftSort === "highToLow"
-                                ? "Days left: high to low"
-                                : daysLeftSort === "lowToHigh"
-                                    ? "Days left: low to high"
-                                    : "Days left sort"
-                        }
-                    >
-                        <Icons.Clock />
-                        {daysLeftSort !== "none" && (
-                            <span className={`task-archive-sort-indicator ${daysLeftSort}`}>
-                                <Icons.ArrowUp />
-                            </span>
-                        )}
-                    </button>
-
-                    <button
-                        type="button"
-                        className={`icon-btn-square task-archive-layout-btn ${layoutMode === "grid" ? "active" : ""}`}
-                        onClick={handleToggleLayoutMode}
-                        aria-label={layoutMode === "grid" ? "Switch archive layout to list view" : "Switch archive layout to grid view"}
-                        title={layoutMode === "grid" ? "Grid view" : "List view"}
-                    >
-                        {layoutMode === "grid" ? <Icons.Shapes /> : <Icons.Todo />}
-                    </button>
-
-                    <div className="task-archive-bulk-actions">
+                    <div className="review-tools">
                         <button
                             type="button"
-                            className={`icon-btn-square btn-green-rect task-archive-bulk-btn ${selectionMode === "repeat" ? "active" : ""}`}
+                            className={`btn btn--secondary ${filterCount ? "is-pressed" : ""}`}
+                            onClick={() => setIsFilterOpen(true)}
+                            data-tooltip="Filter by category and colour"
+                        >
+                            <Icons.Filter aria-hidden="true" />
+                            <span>Filters</span>
+                            {filterCount > 0 && <span className="review-badge">{filterCount}</span>}
+                        </button>
+                        <button
+                            type="button"
+                            className={`btn btn--secondary btn--icon ${daysLeftSort !== "none" ? "is-pressed" : ""}`}
+                            onClick={handleToggleDaysLeftSort}
+                            aria-label={sortLabel}
+                            data-tooltip={sortLabel}
+                        >
+                            {daysLeftSort === "none" ? <Icons.Clock /> : <Icons.ArrowUp className={daysLeftSort === "highToLow" ? "is-flipped" : ""} />}
+                        </button>
+                        <button
+                            type="button"
+                            className="btn btn--secondary btn--icon"
+                            onClick={handleToggleLayoutMode}
+                            aria-label={layoutMode === "grid" ? "Show as a list" : "Show as cards"}
+                            data-tooltip={layoutMode === "grid" ? "Show as a list" : "Show as cards"}
+                        >
+                            {layoutMode === "grid" ? <Icons.Todo /> : <Icons.Shapes />}
+                        </button>
+                        <button
+                            type="button"
+                            className={`btn btn--success btn--icon ${selectionMode === "repeat" ? "is-pressed" : ""}`}
                             onClick={() => toggleSelectionMode("repeat")}
-                            disabled={actionableArchiveEntries.length === 0 || busyBulkAction !== null}
-                            aria-label={selectionMode === "repeat" ? "Cancel multi-repeat mode" : "Enable multi-repeat mode"}
-                            title={selectionMode === "repeat" ? "Cancel multi-repeat mode" : "Enable multi-repeat mode"}
+                            disabled={actionableArchiveEntries.length === 0 || busy}
+                            aria-pressed={selectionMode === "repeat"}
+                            aria-label={selectionMode === "repeat" ? "Stop selecting" : "Select several to repeat"}
+                            data-tooltip={selectionMode === "repeat" ? "Stop selecting" : "Select several to repeat"}
                         >
                             {selectionMode === "repeat" ? <Icons.Close /> : <Icons.Repeat />}
                         </button>
                         <button
                             type="button"
-                            className={`icon-btn-square btn-danger-rect task-archive-bulk-btn task-archive-bulk-delete-btn ${selectionMode === "delete" ? "active" : ""}`}
+                            className={`btn btn--danger btn--icon ${selectionMode === "delete" ? "is-pressed" : ""}`}
                             onClick={() => toggleSelectionMode("delete")}
-                            disabled={actionableArchiveEntries.length === 0 || busyBulkAction !== null}
-                            aria-label={selectionMode === "delete" ? "Cancel multi-delete mode" : "Enable multi-delete mode"}
-                            title={selectionMode === "delete" ? "Cancel multi-delete mode" : "Enable multi-delete mode"}
+                            disabled={actionableArchiveEntries.length === 0 || busy}
+                            aria-pressed={selectionMode === "delete"}
+                            aria-label={selectionMode === "delete" ? "Stop selecting" : "Select several to delete"}
+                            data-tooltip={selectionMode === "delete" ? "Stop selecting" : "Select several to delete"}
                         >
                             {selectionMode === "delete" ? <Icons.Close /> : <Icons.Delete />}
                         </button>
                     </div>
                 </div>
 
-                <div className="task-archive-list-wrapper task-management-modal-panel">
-                    <div className={`task-archive-list ${layoutMode === "grid" ? "grid-layout" : "list-layout"}`}>
-                        {loading && <div className="task-archive-empty-state">Loading archive...</div>}
-                        {!loading && error && <div className="task-archive-empty-state">{error}</div>}
-                        {!loading && !error && filteredEntries.length === 0 && (
-                            <div className="task-archive-empty-state">No archived tasks match the current filters.</div>
-                        )}
-
-                        {!loading && !error && filteredEntries.map((entry) => {
-                            const CategoryIcon = Icons[getTaskCategoryIconKey(entry.category)];
-                            const StatusIcon = Icons[getTaskStatusIconKey(entry.archiveType)];
-                            const archiveAccent = entry.archiveType === "completed"
-                                ? "var(--success-accent)"
-                                : "var(--btn-danger)";
-                            const isBusy = busyEntryId === entry._id;
-
-                            return (
-                                <div
-                                    key={entry._id}
-                                    className={`task-archive-item ${entry.archiveType} ${layoutMode === "grid" ? "grid-layout" : "list-layout"}`}
-                                    onClick={() => handleViewEntry(entry)}
-                                >
-                                    {selectionMode !== "none" && (
-                                        <div
-                                            className="task-archive-select"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                toggleArchiveSelection(entry._id);
+                <ul className={`review-list ${layoutMode === "grid" ? "is-grid" : ""}`}>
+                    {loading && entries.length === 0 && <li className="review-empty">Opening the archive…</li>}
+                    {!loading && error && <li className="review-empty">{error}</li>}
+                    {!loading && !error && filteredEntries.length === 0 && (
+                        <li className="review-empty">{entries.length ? "No archived tasks match these filters." : "The archive is empty."}</li>
+                    )}
+                    {!error && filteredEntries.map((entry) => {
+                        const CategoryIcon = Icons[getTaskCategoryIconKey(entry.category)];
+                        const StatusIcon = Icons[getTaskStatusIconKey(entry.archiveType)];
+                        const isDone = entry.archiveType === "completed";
+                        const isBusy = busyEntryId === entry._id;
+                        const picking = selectionMode !== "none";
+                        const isSelected = selectedArchiveIds.has(entry._id);
+                        const daysLeft = getDaysLeftValue(entry.retentionDeleteAt);
+                        return (
+                            <li
+                                key={entry._id}
+                                className={`review-row ${isSelected ? "is-selected" : ""}`}
+                                style={{ "--row-ink": rowInk(entry.containerColor) } as React.CSSProperties}
+                                onClick={() => (picking ? toggleArchiveSelection(entry._id) : handleViewEntry(entry))}
+                            >
+                                {picking && (
+                                    <input
+                                        type="checkbox"
+                                        checked={isSelected}
+                                        aria-label={`Select ${entry.title}`}
+                                        onClick={(event) => event.stopPropagation()}
+                                        onChange={() => toggleArchiveSelection(entry._id)}
+                                    />
+                                )}
+                                <span className="review-row-title">{entry.title}</span>
+                                <span className="review-row-meta review-row-meta--category">
+                                    <CategoryIcon aria-hidden="true" />
+                                    <span>{safeCategoryLabel(entry.category)}</span>
+                                </span>
+                                <span className={`review-row-meta review-row-status ${isDone ? "is-completed" : "is-failed"}`}>
+                                    <StatusIcon aria-hidden="true" />
+                                    <span>{isDone ? "Done" : "Missed"}</span>
+                                </span>
+                                <span className={`review-row-meta review-row-days ${daysLeft <= 2 ? "is-soon" : ""}`}>
+                                    <Icons.Clock aria-hidden="true" />
+                                    <span>{getDaysLeftLabel(entry.retentionDeleteAt)}</span>
+                                </span>
+                                {!picking && (
+                                    <span className="review-row-actions">
+                                        <button
+                                            type="button"
+                                            className="review-icon-btn review-icon-btn--repeat"
+                                            disabled={isBusy}
+                                            onClick={(event) => {
+                                                event.stopPropagation();
+                                                handleRepeatEntry(entry._id);
                                             }}
+                                            aria-label={`Repeat ${entry.title} today`}
+                                            data-tooltip="Repeat today"
                                         >
-                                            <input
-                                                type="checkbox"
-                                                checked={selectedArchiveIds.has(entry._id)}
-                                                readOnly
-                                            />
-                                        </div>
-                                    )}
+                                            <Icons.Repeat aria-hidden="true" />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="review-icon-btn review-icon-btn--delete"
+                                            disabled={isBusy}
+                                            onClick={(event) => {
+                                                event.stopPropagation();
+                                                handleDeleteEntry(entry._id);
+                                            }}
+                                            aria-label={`Delete ${entry.title}`}
+                                            data-tooltip="Delete now"
+                                        >
+                                            <Icons.Delete aria-hidden="true" />
+                                        </button>
+                                    </span>
+                                )}
+                            </li>
+                        );
+                    })}
+                </ul>
 
-                                    <div className="task-archive-item-main">
-                                        <span className="task-archive-title">{entry.title}</span>
-                                        <span
-                                            className="task-archive-color-line"
-                                            style={{ backgroundColor: entry.containerColor || archiveAccent }}
-                                            aria-hidden="true"
-                                        />
-                                        <div className="task-archive-subinfo-right">
-                                            <span className="task-archive-meta-label">
-                                                {safeCategoryLabel(entry.category)}
-                                            </span>
-                                            <CategoryIcon className="task-archive-meta-icon" />
-                                            <span className={`task-archive-meta-label task-archive-status-label ${entry.archiveType}`}>
-                                                {safeStatusLabel(entry.archiveType)}
-                                            </span>
-                                            <StatusIcon className={`task-archive-meta-icon task-archive-status-icon ${entry.archiveType}`} />
-                                            <span className="task-archive-retention-label">
-                                                {getDaysLeftLabel(entry.retentionDeleteAt)}
-                                            </span>
-                                        </div>
-                                    </div>
+                {/* FOOT: the red line, then the tick / hint line, then the buttons */}
+                <div className="review-foot">
+                {/* one-line hint in place of the review page's tick */}
+                <p className="review-tick archive-hint">
+                    <Icons.Info aria-hidden="true" />
+                    <span>
+                        {selectionMode === "none"
+                            ? "Tap a task to read it. Use the green or red buttons above to select several at once."
+                            : "Tap tasks to select them, then press the button on the right."}
+                    </span>
+                </p>
 
-                                    {selectionMode === "none" && (
-                                        <div className="task-archive-item-actions">
-                                            <>
-                                                <button
-                                                    type="button"
-                                                    className="btn-green-rect task-archive-action-btn"
-                                                    disabled={isBusy}
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        handleRepeatEntry(entry._id);
-                                                    }}
-                                                >
-                                                    <Icons.Repeat />
-                                                    <span>{isBusy ? "Working..." : "Repeat"}</span>
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    className="btn-danger-rect task-archive-action-btn task-archive-delete-btn"
-                                                    disabled={isBusy}
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        handleDeleteEntry(entry._id);
-                                                    }}
-                                                >
-                                                    <Icons.Delete />
-                                                    <span>Delete</span>
-                                                </button>
-                                            </>
-                                        </div>
-                                    )}
-                                </div>
-                            );
-                        })}
+                <div className="review-actions">
+                    <div className="review-actions-end">
+                        {selectionMode === "repeat" && (
+                            <button type="button" className="btn btn--success" disabled={selectedArchiveIds.size === 0 || busy} onClick={handleBulkRepeat}>
+                                <Icons.Repeat aria-hidden="true" />
+                                <span>{busyBulkAction === "repeat" ? "Repeating…" : `Repeat Selected (${selectedArchiveIds.size})`}</span>
+                            </button>
+                        )}
+                        {selectionMode === "delete" && (
+                            <button type="button" className="btn btn--danger" disabled={selectedArchiveIds.size === 0 || busy} onClick={handleBulkDelete}>
+                                <Icons.Delete aria-hidden="true" />
+                                <span>{busyBulkAction === "delete" ? "Deleting…" : `Delete Selected (${selectedArchiveIds.size})`}</span>
+                            </button>
+                        )}
+                        {selectionMode === "none" && (
+                            <button type="button" className="btn btn--ghost" onClick={handleClose}>
+                                <span>Close</span>
+                            </button>
+                        )}
                     </div>
                 </div>
-
-                <div className="task-archive-footer-actions">
-                    {selectionMode === "repeat" && (
-                        <button
-                            type="button"
-                            className="btn-green-rect task-archive-mode-action-btn"
-                            onMouseDown={(e) => e.stopPropagation()}
-                            disabled={selectedArchiveIds.size === 0 || busyBulkAction !== null}
-                            onClick={handleBulkRepeat}
-                        >
-                            <Icons.Repeat />
-                            <span>{busyBulkAction === "repeat" ? "Working..." : `Repeat Selected (${selectedArchiveIds.size})`}</span>
-                        </button>
-                    )}
-
-                    {selectionMode === "delete" && (
-                        <button
-                            type="button"
-                            className="btn-danger-rect task-archive-mode-action-btn task-archive-mode-delete-btn"
-                            onMouseDown={(e) => e.stopPropagation()}
-                            disabled={selectedArchiveIds.size === 0 || busyBulkAction !== null}
-                            onClick={handleBulkDelete}
-                        >
-                            <Icons.Delete />
-                            <span>{busyBulkAction === "delete" ? "Working..." : `Delete Selected (${selectedArchiveIds.size})`}</span>
-                        </button>
-                    )}
                 </div>
             </div>
         </div>
+
+        {/* outside the overlay: its backdrop clicks must not close the archive */}
+        <TodoFilterModal
+            open={isFilterOpen}
+            onClose={() => setIsFilterOpen(false)}
+            title="Filter archive"
+            lastDay="all"
+            lastDayOptions={[]}
+            category={filters.category}
+            categoryOptions={CATEGORY_FILTER_OPTIONS}
+            color={filters.color}
+            colorOptions={COLOR_FILTER_OPTIONS}
+            onApply={(draft) => setFilters({ category: draft.category, color: draft.color })}
+            countFor={(draft) =>
+                entries.filter((entry) => (activeTab === "all" || entry.archiveType === activeTab) && matchesTaskFilter(entry, draft)).length
+            }
+        />
+        </>
     );
 };
 

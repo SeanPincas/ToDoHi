@@ -1,0 +1,75 @@
+/* ==========================================================================
+   DateSelector.css  ‹ [ 📅 Today ] ›
+   ========================================================================== */
+
+.date-selector {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* the "next" arrow is the left arrow turned around */
+.date-selector-next > svg {
+    transform: scaleX(-1);
+}
+
+.date-selector-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: var(--index-card-control-h, 38px);
+    min-width: 108px;
+    justify-content: center;
+    padding: 0 10px;
+    border: 1px dashed rgba(27, 42, 74, 0.35);
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-main);
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.date-selector-label > span {
+    line-height: 1;
+    transform: translateY(var(--btn-label-nudge, 0.12em));
+}
+
+.date-selector-label > svg {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+}
+
+.date-selector-label:hover {
+    background: rgba(27, 42, 74, 0.05);
+}
+
+.date-selector-label:focus-visible {
+    outline: 2px solid var(--ink-pen-focus, #0b1630);
+    outline-offset: 2px;
+}
+
+.date-selector-label.is-today {
+    font-weight: 700;
+}
+
+/* the browser's date picker, opened from the label; invisible itself */
+.date-selector-native {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.date-selector-today {
+    font-size: 13px;
+}
+
+body[data-theme="dark"] .date-selector-label {
+    border-color: rgba(184, 199, 230, 0.35);
+}

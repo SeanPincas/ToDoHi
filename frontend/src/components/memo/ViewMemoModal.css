@@ -1,268 +1,495 @@
-/* ============================================================================
-   ViewMemoModal.css
-   Zoomed memo viewer — square card
-   ============================================================================ */
-
-/* ================= OVERLAY ================= */
-
-.memo-zoom-overlay {
+/* ==========================================================================
+   ViewMemoModal.css  a board item held up close: the memo sheet or the
+   torn list page, big, with Edit / Delete underneath
+   ========================================================================== */
+.memo-view-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.55);
+    z-index: 1000;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(20, 14, 8, 0.45);
     backdrop-filter: blur(3px);
-    z-index: 600;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    animation: memoViewFade 0.16s ease-out;
 }
 
-/* ================= WRAPPER ================= */
-
-.memo-zoom-wrapper {
+.memo-view-stage {
     display: flex;
     flex-direction: column;
-    align-items: center;
-}
-
-/* ================= PIN ================= */
-
-.memo-zoom-pin {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-
-    /* pull pin closer to card surface */
-    margin-bottom: -32px;
-
-    box-shadow: 0 3px 6px rgba(0,0,0,0.35);
-    z-index: 2;
-}
-
-/* ================= CARD ================= */
-
-.memo-zoom-card {
-    border-radius: 14px;
-    padding: 18px;
-
-    display: flex;
-    flex-direction: column;
+    align-items: stretch;
     gap: 14px;
-
-    box-shadow: 0 10px 28px rgba(0,0,0,0.35);
+    width: min(92vw, 480px);
+    max-height: calc(100vh - 40px);
+    animation: memoViewLift 0.2s ease-out;
 }
 
-/* ---------- DESKTOP ---------- */
-@media (min-width: 901px) {
-    .memo-zoom-card {
-        width: 440px;
-        height: 440px;
-    }
-
-    .memo-zoom-title-wrap {
-        --memo-zoom-title-visible-width: 332px;
-    }
+.memo-view-stage--list {
+    width: min(92vw, 460px);
 }
 
-/* ---------- TABLET ---------- */
-@media (max-width: 900px) and (min-width: 481px) {
-    .memo-zoom-card {
-        width: 360px;
-        height: 360px;
-    }
-
-    .memo-zoom-title-wrap {
-        --memo-zoom-title-visible-width: 254px;
-    }
-}
-
-/* ---------- PHONE ---------- */
-@media (max-width: 480px) {
-    .memo-zoom-card {
-        width: 300px;
-        height: 300px;
-    }
-
-    .memo-zoom-title-wrap {
-        --memo-zoom-title-visible-width: 204px;
-    }
-}
-
-/* ================= HEADER ================= */
-
-.memo-zoom-header {
+/* ---- the paper ---------------------------------------------------------- */
+.memo-view-paper {
+    --view-rule: 30px;
+    position: relative;
     display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 12px;
-    padding-top: 15px;
-}
-
-.memo-zoom-title-wrap {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.memo-zoom-title-wrap.marquee {
-    overflow: hidden;
-}
-
-.memo-zoom-title {
-    font-size: 1.3rem;
-    font-weight: 700;
-    margin: 0;
-    color: black;
-    white-space: nowrap;
-}
-
-.memo-zoom-title-wrap.marquee .memo-zoom-title {
-    display: inline-block;
-    min-width: max-content;
-    padding-right: 32px;
-    animation: memoZoomTitleMarquee 9s linear infinite;
-}
-
-.memo-zoom-emoji {
-    flex: 0 0 auto;
-    margin-top: -10px;
-    font-size: 1.8rem;
-}
-
-@keyframes memoZoomTitleMarquee {
-    0% {
-        transform: translateX(0);
-    }
-    12% {
-        transform: translateX(0);
-    }
-    88% {
-        transform: translateX(calc(-100% + var(--memo-zoom-title-visible-width, 250px)));
-    }
-    100% {
-        transform: translateX(calc(-100% + var(--memo-zoom-title-visible-width, 250px)));
-    }
-}
-
-/* ================= CONTENT ================= */
-
-.memo-zoom-content {
-    flex: 1;
-    width: 100%;
+    flex-direction: column;
     box-sizing: border-box;
-    background: transparent;
+    min-height: 0;
+    font-family: "Kalam", cursive;
+    color: #1b2a4a;
+}
 
-    padding: 0px 4px;
+.memo-view-pin {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    z-index: 2;
+    width: 26px;
+    height: 26px;
+    margin-left: -13px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff 0 12%, var(--memo-pin, #c0392b) 30%, color-mix(in srgb, var(--memo-pin, #c0392b) 60%, #000) 100%);
+    box-shadow: 4px 5px 4px rgba(0, 0, 0, 0.35);
+}
 
-    font-size: 0.95rem;
-    line-height: 1.4;
+.memo-view-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
 
+.memo-view-title {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-family: var(--font-heading);
+    font-size: 26px;
+    line-height: 1.15;
+}
+
+.memo-view-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(27, 42, 74, 0.3);
+    font-size: 14.5px;
+    color: rgba(27, 42, 74, 0.75);
+}
+
+.memo-view-foot span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.memo-view-foot svg {
+    width: 15px;
+    height: 15px;
+}
+
+/* MEMO: the board sheet, big: tilt, curled corner, faint rules */
+.memo-view-memo {
+    min-height: min(440px, calc(100vh - 140px));
+    padding: 50px 26px 14px;
+    background: linear-gradient(135deg, var(--memo-paper) 80%, color-mix(in srgb, var(--memo-paper) 82%, #000) 100%);
+    border-bottom-right-radius: 46px 18px;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 18px 30px rgba(20, 12, 4, 0.45);
+    transform: rotate(-1deg);
+}
+
+.memo-view-memo .memo-view-title {
+    padding-bottom: 6px;
+}
+
+.memo-view-note {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin-bottom: 8px;
     overflow-y: auto;
     white-space: pre-wrap;
-    overflow-wrap: normal;
-    word-break: normal;
-    hyphens: manual;
-    color: black;
-
-    /* ----------------------------------
-       Slim scrollbar
-       ---------------------------------- */
-    scrollbar-width: thin;                /* Firefox */
-    scrollbar-color: rgba(0,0,0,0.35) transparent;
+    overflow-wrap: anywhere;
+    font-size: 17px;
+    line-height: var(--view-rule);
+    background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--view-rule) - 1px), rgba(27, 42, 74, 0.12) calc(var(--view-rule) - 1px) var(--view-rule));
+    background-attachment: local;
+    scrollbar-width: thin;
 }
 
-/* Webkit browsers */
-.memo-zoom-content::-webkit-scrollbar {
-    width: 6px;
+/* LIST: the torn notebook page, big */
+.memo-view-list {
+    min-height: min(500px, calc(100vh - 140px));
+    padding: 50px 22px 14px 62px;
+    background:
+        linear-gradient(90deg, transparent 48px, rgba(214, 69, 65, 0.6) 48px 50px, transparent 50px),
+        var(--memo-paper, #fffdf7);
+    clip-path: polygon(0 9px, 4.17% 0, 8.33% 9px, 12.5% 0, 16.67% 9px, 20.83% 0, 25% 9px, 29.17% 0, 33.33% 9px, 37.5% 0, 41.67% 9px, 45.83% 0, 50% 9px, 54.17% 0, 58.33% 9px, 62.5% 0, 66.67% 9px, 70.83% 0, 75% 9px, 79.17% 0, 83.33% 9px, 87.5% 0, 91.67% 9px, 95.83% 0, 100% 9px, 100% 100%, 0 100%);
+    filter: drop-shadow(0 18px 22px rgba(20, 12, 4, 0.45));
+    transform: rotate(0.8deg);
 }
 
-.memo-zoom-content::-webkit-scrollbar-track {
-    background: transparent;
+.memo-view-list .memo-view-title {
+    font-family: "Caveat", var(--font-heading);
+    font-size: 34px;
+    line-height: 1.05;
 }
 
-.memo-zoom-content::-webkit-scrollbar-thumb {
-    background-color: rgba(0,0,0,0.35);
-    border-radius: 6px;
+.memo-view-progress {
+    flex: 0 0 auto;
+    padding: 0 8px;
+    border: 1.5px solid rgba(27, 42, 74, 0.5);
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.6;
 }
 
-.memo-zoom-content::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(0,0,0,0.55);
-}
-/* ================= FOOTER ================= */
-
-.memo-zoom-footer {
-    margin-top: 6px;
-
-    display: flex;
-    align-items: center;
-
-    width: 100%;
-    position: relative;
-}
-
-/* hint physically centered */
-.memo-zoom-hint {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-
-    font-size: 0.75rem;
-    color: #eee;
-    opacity: 0.9;
-
-    white-space: nowrap;
-}
-
-/* actions always hug right */
-.memo-zoom-actions {
-    margin-left: auto;
-    margin-right: 10px;
-
-    display: flex;
-    gap: 6px;
-
-    align-items: flex-end;
-}
-
-.memo-zoom-actions .icon-btn-square {
-    width: 34px;
-    height: 34px;
+/* rows sit on the rules: the rules are drawn on the list itself */
+.memo-view-rows {
+    flex: 1 1 auto;
+    min-height: calc(var(--view-rule) * 5);
+    margin: 10px 0 8px -40px;
     padding: 0;
-
-    border-radius: 6px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    list-style: none;
+    overflow-y: auto;
+    background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--view-rule) - 1px), rgba(74, 144, 226, 0.35) calc(var(--view-rule) - 1px) var(--view-rule));
+    background-attachment: local;
+    scrollbar-width: thin;
 }
 
-/* Icon inside button */
-.memo-zoom-actions .icon-btn-square svg {
+.memo-view-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    height: var(--view-rule);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: 400 17px/1 "Kalam", cursive;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+/* the tick sits in the margin, the words right of the red line */
+.memo-view-tick {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    margin-left: 2px;
+    border: 1.8px solid rgba(27, 42, 74, 0.65);
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.5);
+    transition: background 0.15s ease;
+}
+
+.memo-view-tick svg {
+    width: 14px;
+    height: 14px;
+    color: #fff;
+}
+
+.memo-view-row-text {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.memo-view-row:hover .memo-view-tick {
+    background: rgba(255, 255, 255, 0.9);
+}
+
+.memo-view-row:focus-visible {
+    outline: 2px solid var(--ink-pen-focus, #0b1630);
+    outline-offset: -2px;
+    border-radius: 4px;
+}
+
+.memo-view-row.is-done .memo-view-tick {
+    border-color: #3d6b38;
+    background: #3d6b38;
+}
+
+.memo-view-row.is-done .memo-view-row-text {
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+    text-decoration-color: rgba(192, 57, 43, 0.75);
+    opacity: 0.6;
+}
+
+/* ---- under the paper --------------------------------------------------- */
+.memo-view-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.memo-view-hint {
+    margin: 0;
+    padding: 3px 10px;
+    border-radius: 6px;
+    background: rgba(251, 246, 234, 0.9);
+    font-size: 13px;
+    font-weight: 700;
+    color: #1b2a4a;
+}
+
+.memo-view-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.memo-view-stage .btn.memo-view-btn {
+    height: 36px;
+    margin: 0;
+    padding: 0 14px;
+    gap: 6px;
+    font-size: 15px;
+}
+
+.memo-view-stage .btn.memo-view-btn svg {
     width: 16px;
     height: 16px;
 }
 
-/* ---------- Tablet ---------- */
-@media (max-width: 900px) {
-    .memo-zoom-actions .icon-btn-square {
-        width: 30px;
-        height: 30px;
-    }
+@keyframes memoViewFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
 
-    .memo-zoom-actions .icon-btn-square svg {
-        width: 14px;
-        height: 14px;
+@keyframes memoViewLift {
+    from { opacity: 0; transform: translateY(14px) scale(0.97); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .memo-view-overlay,
+    .memo-view-stage {
+        animation: none;
     }
 }
 
-/* ---------- Phone ---------- */
-@media (max-width: 480px) {
-    .memo-zoom-actions .icon-btn-square {
-        width: 28px;
-        height: 28px;
+@media (max-width: 600px) {
+    .memo-view-paper {
+        --view-rule: 27px;
     }
 
-    .memo-zoom-actions .icon-btn-square svg {
-        width: 13px;
-        height: 13px;
+    .memo-view-memo {
+        padding: 44px 18px 12px;
     }
+
+    .memo-view-list {
+        padding: 44px 16px 12px 52px;
+        background:
+            linear-gradient(90deg, transparent 40px, rgba(214, 69, 65, 0.6) 40px 42px, transparent 42px),
+            var(--memo-paper, #fffdf7);
+    }
+
+    .memo-view-rows {
+        margin-left: -38px;
+    }
+
+    .memo-view-title {
+        font-size: 22px;
+    }
+
+    .memo-view-list .memo-view-title {
+        font-size: 28px;
+    }
+
+    .memo-view-bar {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .memo-view-actions {
+        justify-content: flex-end;
+    }
+}
+
+/* one more rule above the first row (the rows sit between two lines) */
+.memo-view-rows {
+    background:
+        linear-gradient(rgba(74, 144, 226, 0.35), rgba(74, 144, 226, 0.35)) 0 0 / 100% 1px no-repeat,
+        repeating-linear-gradient(to bottom, transparent 0 calc(var(--view-rule) - 1px), rgba(74, 144, 226, 0.35) calc(var(--view-rule) - 1px) var(--view-rule));
+    background-attachment: local;
+}
+
+/* a list's footer sits under a solid blue rule like the rows (not dashed) */
+.memo-view-list .memo-view-foot {
+    border-top: 1px solid rgba(74, 144, 226, 0.35);
+}
+
+/* IMAGE: the photo print, big, its title written under it */
+.memo-view-stage.memo-view-stage--image {
+    width: auto;
+    max-width: min(92vw, 820px);
+}
+
+.memo-view-photo {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0;
+    padding: 12px 12px 10px;
+    background: #fdfcf8;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 18px 30px rgba(20, 12, 4, 0.45);
+    transform: rotate(-0.8deg);
+}
+
+.memo-view-photo .memo-view-pin {
+    top: -8px;
+}
+
+.memo-view-photo img {
+    display: block;
+    max-width: 100%;
+    max-height: calc(100vh - 200px);
+    margin: 0 auto;
+    object-fit: contain;
+    background: #e9e4d8;
+}
+
+.memo-view-caption {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 4px 0;
+    font-family: "Caveat", "Kalam", cursive;
+    font-size: 26px;
+    line-height: 1.1;
+    color: #1b2a4a;
+    overflow-wrap: anywhere;
+}
+
+.memo-view-caption small {
+    flex: 0 0 auto;
+    font-family: "Kalam", cursive;
+    font-size: 13px;
+    color: rgba(27, 42, 74, 0.6);
+}
+
+.memo-view-caption-empty {
+    opacity: 0.45;
+}
+
+/* IMAGE: a photo print, like on the board: the picture in an even thin white
+   border (no strip below, that's a polaroid's), its title and date on a
+   paper tag underneath */
+.memo-view-photo.memo-view-photo--image {
+    align-items: center;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.memo-view-photo--image img {
+    box-sizing: border-box;
+    max-height: calc(100vh - 250px);
+    border: 10px solid #fdfcf8;
+    background: #fdfcf8;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 18px 30px rgba(20, 12, 4, 0.45);
+}
+
+.memo-view-photo--image .memo-view-caption {
+    align-items: baseline;
+    margin-top: 16px;
+    padding: 4px 14px;
+    border-radius: 8px;
+    background: rgba(251, 248, 241, 0.95);
+    box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.4);
+    font-size: 22px;
+    transform: rotate(1.5deg);
+}
+
+/* POLAROID: the instant photo, big: square picture, deep white strip with
+   the caption centred on it */
+.memo-view-photo.memo-view-photo--polaroid {
+    width: min(84vw, 420px, calc((100vh - 170px) * 0.84));
+    padding: 6% 6% 0;
+    background: linear-gradient(170deg, #fffefa, #f3f0e7);
+    transform: rotate(1.2deg);
+}
+
+.memo-view-photo--polaroid img {
+    width: 100%;
+    max-height: none;
+    aspect-ratio: 1;
+    object-fit: cover;
+}
+
+.memo-view-photo--polaroid .memo-view-caption {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 22%;
+    padding: 14px 6px 12px;
+    font-size: 32px;
+    text-align: center;
+}
+
+/* STICKER: the cut-out, big, with its white edge; its title on a paper tag */
+.memo-view-photo.memo-view-photo--sticker {
+    align-items: center;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    transform: rotate(-2deg);
+}
+
+.memo-view-photo--sticker img {
+    max-width: min(80vw, 520px);
+    max-height: calc(100vh - 220px);
+    background: none;
+    /* its even white edge is in the picture (utils/stickerOutline.ts) */
+    filter: drop-shadow(0 12px 14px rgba(20, 12, 4, 0.5));
+}
+
+/* for the moment before that's ready (or if it can't be): a simple edge */
+.memo-view-photo--sticker img.is-outline-pending {
+    filter:
+        drop-shadow(4px 0 0 #fff) drop-shadow(-4px 0 0 #fff)
+        drop-shadow(0 4px 0 #fff) drop-shadow(0 -4px 0 #fff)
+        drop-shadow(0 12px 14px rgba(20, 12, 4, 0.5));
+}
+
+.memo-view-photo--sticker .memo-view-caption {
+    margin-top: 16px;
+    padding: 4px 14px;
+    border-radius: 8px;
+    background: rgba(251, 248, 241, 0.95);
+    box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.4);
+    font-size: 22px;
+    transform: rotate(2deg);
+}
+
+/* POLAROID (refined): Classic or Mini photo, caption in marker */
+.memo-view-photo--polaroid img {
+    aspect-ratio: var(--img-aspect, 1);
+}
+
+.memo-view-photo.memo-view-photo--polaroid {
+    width: min(84vw, 420px, calc((100vh - 200px) / (0.06 + 0.88 / var(--img-aspect, 1) + 0.26)));
+}
+
+.memo-view-photo--polaroid .memo-view-caption {
+    font-family: "Permanent Marker", "Caveat", cursive;
+    font-size: 26px;
+    color: var(--marker, #1e3a6b);
+}
+
+.memo-view-photo--polaroid .memo-view-caption small {
+    font-family: "Kalam", cursive;
+    color: rgba(27, 42, 74, 0.55);
 }

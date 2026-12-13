@@ -1,134 +1,140 @@
 // ============================================================================
-// DeleteConfirmMemoModal.tsx
+// DeleteConfirmMemoModal.tsx: "Delete … memos?" on a flash card, the danger
+// version (the same card as DeleteConfirmModal: design-system/modals.css).
+// Shows each memo going as a little strip of its own paper colour.
 // ============================================================================
 
 import { useEffect, useState } from "react";
-import "./DeleteConfirmMemoModal.css";
+import { createPortal } from "react-dom";
 
 import { useMemoContext } from "../../context/MemoContext";
-import { modalOverlayStyle } from "../../styles/modalStyles";
+import { useToast } from "../../context/ToastContext";
 import { Icons } from "../../styles/iconLibrary";
 
-import "../common/modals/modalBaseTheme.css";
-import "../common/modals/taskManagementModalTheme.css";
 import "../common/modals/DeleteConfirmModal.css";
-import "../../styles/ButtonStyles.css";
+import "./DeleteConfirmMemoModal.css";
+
+const SHOWN = 4; // memos listed; the rest are "and N more"
 
 const DeleteConfirmMemoModal = () => {
-    const {
-        memos,
-        activeModal,
-        activeModalData,
-        activeMemoId,
-        closeModal,
-        removeMemo,
-    } = useMemoContext();
+    const { memos, activeModal, activeModalData, activeMemoId, closeModal, removeMemo } = useMemoContext();
+    const toast = useToast();
 
-    const memoIds = activeModalData?.memoIds?.length
+    const memoIds: string[] = activeModalData?.memoIds?.length
         ? activeModalData.memoIds
         : activeMemoId
             ? [activeMemoId]
             : [];
     const selectedMemos = memoIds
         .map((memoId) => memos.find((m) => m._id === memoId) ?? null)
-        .filter(Boolean);
-    const memo = memos.find((m) => m._id === activeMemoId) ?? selectedMemos[0] ?? null;
-    const isBulkDelete = memoIds.length > 1;
+        .filter((m): m is NonNullable<typeof m> => Boolean(m));
+    const count = memoIds.length;
+    const isOpen = activeModal === "deleteConfirm" && count > 0;
     const [isDeleting, setIsDeleting] = useState(false);
+    const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
     useEffect(() => {
-        if (activeModal !== "deleteConfirm") {
-            setIsDeleting(false);
-        }
-    }, [activeModal, memoIds.length]);
+        if (!isOpen) return;
+        setIsDeleting(false);
+        setErrorMsg(null);
+    }, [isOpen]);
 
-    if (activeModal !== "deleteConfirm" || memoIds.length === 0) return null;
+    // Escape = Cancel
+    useEffect(() => {
+        if (!isOpen) return;
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key !== "Escape") return;
+            event.stopPropagation();
+            if (!isDeleting) closeModal();
+        };
+        window.addEventListener("keydown", onKey, true);
+        return () => window.removeEventListener("keydown", onKey, true);
+    }, [isOpen, isDeleting, closeModal]);
+
+    if (!isOpen) return null;
+
+    const memosWord = `${count} ${count === 1 ? "memo" : "memos"}`;
+    const shown = selectedMemos.slice(0, SHOWN);
+    const more = count - shown.length;
 
     const handleConfirm = async () => {
         if (isDeleting) return;
-
+        setIsDeleting(true);
+        setErrorMsg(null);
         try {
-            setIsDeleting(true);
             for (const memoId of memoIds) {
                 await removeMemo(memoId);
             }
             activeModalData?.onConfirmSuccess?.();
             closeModal();
+            toast.success(memoIds.length === 1 ? "Unpinned" : `${memoIds.length} items unpinned`, "Taken off the board.");
         } catch (err) {
             console.error("[DeleteConfirmMemoModal] Delete failed:", err);
+            setErrorMsg("Couldn't delete everything. Try again.");
             setIsDeleting(false);
         }
     };
 
-    return (
-        <div
-            style={modalOverlayStyle}
-            className="delete-confirm-overlay"
-            onMouseDown={closeModal}
-        >
+    return createPortal(
+        <div className="delete-confirm-overlay" onMouseDown={() => !isDeleting && closeModal()}>
             <div
-                className="modal-card-base delete-memo-modal-card delete-confirm-card task-management-modal paper-sheet-lines"
+                className="flash-card flash-card--ruled flash-card--danger delete-confirm-card"
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="delete-memo-title"
+                aria-describedby="delete-memo-warning"
                 onMouseDown={(e) => e.stopPropagation()}
             >
-                <div className="delete-memo-header delete-confirm-header task-management-modal-header">
-                    <div className="delete-memo-title-group delete-confirm-title-group task-management-modal-title-group">
-                        <Icons.Warning className="warning-icon" />
-                        <h3>Delete Memo</h3>
-                    </div>
+                <header className="flash-card-head">
+                    <h3 id="delete-memo-title" className="flash-card-title">
+                        <Icons.Delete aria-hidden="true" />
+                        <span>{count === 1 ? "Delete this memo?" : `Delete ${count} memos?`}</span>
+                    </h3>
                     <button
                         type="button"
-                        className="icon-btn-square task-management-modal-close-btn"
+                        className="btn btn--secondary btn--icon flash-card-close"
                         onClick={closeModal}
-                        aria-label="Close delete memo modal"
+                        disabled={isDeleting}
+                        aria-label="Cancel"
+                        data-tooltip="Cancel"
                     >
                         <Icons.Close />
                     </button>
-                </div>
+                </header>
 
-                <div className="delete-memo-copy-block delete-confirm-copy-block">
-                    <p className="delete-memo-text delete-confirm-message task-management-modal-subtitle">
-                        {isBulkDelete
-                            ? `Are you sure you want to permanently delete these ${memoIds.length} memos?`
-                            : "Are you sure you want to permanently delete this memo?"}
-                    </p>
-                    {!isBulkDelete && memo && (
-                        <p className="delete-memo-title-preview">
-                            "{memo.title}"
-                        </p>
-                    )}
-                    {isBulkDelete && (
-                        <p className="delete-memo-title-preview">
-                            {selectedMemos.length === memoIds.length
-                                ? `${memoIds.length} memos selected`
-                                : `${selectedMemos.length}/${memoIds.length} memos ready to delete`}
-                        </p>
-                    )}
-                    <p className="delete-memo-note delete-confirm-note">
-                        This action cannot be undone.
-                    </p>
-                </div>
+                {/* each memo going: a strip of its own paper */}
+                <ul className="delete-memo-strips">
+                    {shown.map((memo) => (
+                        <li key={memo._id} style={{ background: memo.containerColor || "#fff6c9" }}>
+                            <span>{memo.title || (memo.kind === "image" || memo.kind === "polaroid" || memo.kind === "sticker" ? "Untitled picture" : "Untitled")}</span>
+                        </li>
+                    ))}
+                    {more > 0 && <li className="is-more">and {more} more</li>}
+                </ul>
 
-                <div className="delete-memo-actions delete-confirm-actions">
-                    <button
-                        className="btn-secondary-rect delete-memo-action-btn delete-confirm-action-btn"
-                        onClick={closeModal}
-                        disabled={isDeleting}
-                    >
-                        <Icons.Close />
+                <p id="delete-memo-warning" className="delete-confirm-warning">
+                    <Icons.Warning aria-hidden="true" />
+                    <span>This can't be undone.</span>
+                </p>
+
+                {errorMsg && (
+                    <p className="field-message field-message--danger delete-confirm-error" role="alert">
+                        {errorMsg}
+                    </p>
+                )}
+
+                <div className="flash-card-foot">
+                    <button type="button" className="btn btn--ghost" onClick={closeModal} disabled={isDeleting}>
                         <span>Cancel</span>
                     </button>
-
-                    <button
-                        className="btn-danger-rect delete-memo-action-btn delete-confirm-action-btn"
-                        onClick={handleConfirm}
-                        disabled={isDeleting}
-                    >
-                        <Icons.Delete />
-                        <span>Delete</span>
+                    <button type="button" className="btn btn--danger" onClick={handleConfirm} disabled={isDeleting}>
+                        <Icons.Delete aria-hidden="true" />
+                        <span>{isDeleting ? "Deleting..." : `Delete ${memosWord}`}</span>
                     </button>
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 };
 

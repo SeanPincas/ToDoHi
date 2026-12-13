@@ -1,0 +1,115 @@
+/* ==========================================================================
+   design-system/rule.css
+   THE paper ruling: one line spacing for the whole app.
+   ==========================================================================
+
+   Everything that sits on lined paper is measured in "rules":
+
+     --rule          distance between two ruled lines (one row)
+     --rule-inset    breathing room kept above and below a control inside
+                     its row, so the ruled lines stay visible around it
+     --rule-line     line colour / thickness: see --page-line-* in index.css
+
+   Rules of thumb
+     - Heights, paddings and gaps on ruled paper are whole rules
+       (0, 1, 2 × --rule). Never a stray 10px; it knocks every line below
+       out of step.
+     - Text sits INSIDE a row (between two lines), never on top of a line.
+     - Controls (inputs, buttons, dropdowns) are one row tall minus the
+       insets: height = --rule − 2 × --rule-inset.
+
+   Responsiveness: the rule only ever changes HERE. Every size that uses it
+   follows along, so the alignment stays exact on every screen.
+   ========================================================================== */
+
+:root {
+    /* the full-size rule; --rule is this unless a box scales it (below) */
+    --rule-base: 40px;
+    --rule: var(--rule-base);
+    --rule-inset: 3px;
+
+    /* one row of content, minus the insets: the standard control height */
+    --rule-control: calc(var(--rule) - 2 * var(--rule-inset));
+
+    /* Controls (inputs, buttons) take a TWO-row slot and sit centred on the
+       ruled line between those rows, with free space above and below:
+
+           ───── line ─────   label text, centred in its row
+           ───── line ─────
+                              free space (gap)
+           ┌──────────────┐
+           │   control    │ ← centred on this line
+           └──────────────┘
+                              free space (gap)
+           ───── line ─────   next text row
+
+       The gap is this fraction of a row (0.25 = quarter, 0.5 = half);
+       control height = 2 rows − 2 gaps. */
+    --control-gap-ratio: 0.25;
+
+    /* the app-wide lined paper uses the same spacing */
+    --page-line-gap: var(--rule);
+}
+
+/* A box that sets its own --rule (e.g. to fit the screen height) adds
+   .rule-scope so everything derived from the rule is recomputed for it. */
+.rule-scope {
+    --rule-control: calc(var(--rule) - 2 * var(--rule-inset));
+    --page-line-gap: var(--rule);
+}
+
+/* Touch screens: a taller row keeps inputs and buttons easy to tap. */
+@media (pointer: coarse) {
+    :root {
+        --rule-base: 44px;
+    }
+}
+
+/* ---- Lined paper -------------------------------------------------------
+   Lines are drawn at the bottom of every row, counted from the top of the
+   padding box. Give the element padding-top in whole rules and its content
+   rows land exactly between the lines. */
+.ruled-paper {
+    background-color: var(--paper-bg);
+    background-image:
+        linear-gradient(180deg, var(--page-line-top-fade), var(--page-line-bottom-fade)),
+        repeating-linear-gradient(
+            to bottom,
+            transparent 0,
+            transparent calc(var(--rule) - var(--page-line-thickness)),
+            var(--page-line-color) calc(var(--rule) - var(--page-line-thickness)),
+            var(--page-line-color) var(--rule)
+        );
+    background-origin: padding-box;
+    background-position: 0 0;
+    /* lines scroll with the content of a scrollable sheet */
+    background-attachment: local;
+}
+
+/* Optional: lets .type-display size itself to the sheet's width (cqi).
+   Only on sheets that have an explicit width. */
+.ruled-paper--measured {
+    container-type: inline-size;
+}
+
+/* ---- Row helpers -------------------------------------------------------- */
+
+/* One row: content centred between two lines. */
+.rule-row {
+    box-sizing: border-box;
+    min-height: var(--rule);
+    margin: 0;
+    line-height: var(--rule);
+}
+
+/* An empty row, for breathing space. */
+.rule-gap {
+    display: block;
+    height: var(--rule);
+}
+
+/* Pad an element by whole rows (top and bottom). */
+.rule-pad {
+    box-sizing: border-box;
+    padding-block: var(--rule);
+}
