@@ -33,12 +33,12 @@ const MOBILE_BOOK_SWIPE_DISTANCE_PX = 54;
 const MOBILE_BOOK_VERTICAL_TOLERANCE_PX = 28;
 const MOBILE_BOTTOM_NAV_SWIPE_DISTANCE_PX = 34;
 
-const MOBILE_DASHBOARD_PAGE_IDS = ["overview", "planner-memos", "insights"] as const;
+const MOBILE_DASHBOARD_PAGE_IDS = ["overview", "planner", "memos", "insights"] as const;
 type MobileDashboardPageId = (typeof MOBILE_DASHBOARD_PAGE_IDS)[number];
 
 type MobileDashboardPage = {
     id: MobileDashboardPageId;
-    index: 0 | 1 | 2;
+    index: number;
     label: string;
 };
 
@@ -90,7 +90,7 @@ const Dashboard: React.FC = () => {
             ? window.matchMedia(MOBILE_BOOK_MODE_QUERY).matches
             : false
     ));
-    const [activeMobilePageIndex, setActiveMobilePageIndex] = useState<0 | 1 | 2>(0);
+    const [activeMobilePageIndex, setActiveMobilePageIndex] = useState<number>(0);
     const dashboardPageRef = useRef<HTMLDivElement | null>(null);
     const mobileBookStageRef = useRef<HTMLDivElement | null>(null);
     const settingsMenuRef = useRef<HTMLDivElement | null>(null);
@@ -121,13 +121,18 @@ const Dashboard: React.FC = () => {
             label: "Overview",
         },
         {
-            id: "planner-memos",
+            id: "planner",
             index: 1,
-            label: "Planner and Memos",
+            label: "Daily Planner",
+        },
+        {
+            id: "memos",
+            index: 2,
+            label: "Memos",
         },
         {
             id: "insights",
-            index: 2,
+            index: 3,
             label: "Insights",
         },
     ]), []);
@@ -135,19 +140,19 @@ const Dashboard: React.FC = () => {
     const activeMobilePage = mobileDashboardPages[activeMobilePageIndex] ?? mobileDashboardPages[0];
 
     const goToMobilePage = (pageIndex: number) => {
-        const clampedIndex = Math.max(0, Math.min(mobileDashboardPages.length - 1, pageIndex)) as 0 | 1 | 2;
+        const clampedIndex = Math.max(0, Math.min(mobileDashboardPages.length - 1, pageIndex));
         setActiveMobilePageIndex(clampedIndex);
     };
 
     const goToNextMobilePage = () => {
         setActiveMobilePageIndex((currentIndex) => (
-            Math.min(mobileDashboardPages.length - 1, currentIndex + 1) as 0 | 1 | 2
+            Math.min(mobileDashboardPages.length - 1, currentIndex + 1)
         ));
     };
 
     const goToPreviousMobilePage = () => {
         setActiveMobilePageIndex((currentIndex) => (
-            Math.max(0, currentIndex - 1) as 0 | 1 | 2
+            Math.max(0, currentIndex - 1)
         ));
     };
 
@@ -536,7 +541,7 @@ const Dashboard: React.FC = () => {
     useEffect(() => {
         setActiveMobilePageIndex((currentIndex) => {
             if (currentIndex < 0) return 0;
-            if (currentIndex > 2) return 2;
+            if (currentIndex > MOBILE_DASHBOARD_PAGE_IDS.length - 1) return MOBILE_DASHBOARD_PAGE_IDS.length - 1;
             return currentIndex;
         });
     }, [isMobileBookMode]);
@@ -946,9 +951,9 @@ const Dashboard: React.FC = () => {
                                         </section>
 
                                         <section
-                                            className="mobile-book-page mobile-book-page-planner-memos"
-                                            data-mobile-page="planner-memos"
-                                            aria-label="Planner and Memos"
+                                            className="mobile-book-page mobile-book-page-planner"
+                                            data-mobile-page="planner"
+                                            aria-label="Daily Planner"
                                         >
                                             <div className="mobile-book-page-stack mobile-book-page-stack-secondary">
                                                 <div className="bento-box right-page-planner mobile-book-card-shell">
@@ -956,7 +961,15 @@ const Dashboard: React.FC = () => {
                                                         <DailyPlanPreview />
                                                     </div>
                                                 </div>
+                                            </div>
+                                        </section>
 
+                                        <section
+                                            className="mobile-book-page mobile-book-page-memos"
+                                            data-mobile-page="memos"
+                                            aria-label="Memos"
+                                        >
+                                            <div className="mobile-book-page-stack mobile-book-page-stack-secondary">
                                                 <div className="bento-box left-page-memo mobile-book-card-shell">
                                                     <div className="bento-scroll memo-pane-scroll mobile-book-card-scroll">
                                                         <MemoPreview />

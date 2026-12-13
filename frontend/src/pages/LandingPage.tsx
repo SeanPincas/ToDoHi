@@ -6,11 +6,12 @@
 // paper, "Make it yours" on the cover's leather, and a guest ticket.
 // Visitors who aren't signed in arrive here (ProtectedRoute).
 // ============================================================================
-import React, { useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { useAuthContext } from "../context/AuthContext";
 import { useTodo } from "../context/TodoContext";
+import { Icons } from "../styles/iconLibrary";
 
 import mayaImage from "../assets/maya.webp";
 import sampaguitaImage from "../assets/sampaguita.webp";
@@ -80,6 +81,33 @@ const LandingPage: React.FC = () => {
     const { openModal } = useTodo();
     const navigate = useNavigate();
 
+    // phones & tablets: the section links and Log in / Register fold into a burger menu
+    const [menuOpen, setMenuOpen] = useState(false);
+    const headerRef = useRef<HTMLElement>(null);
+
+    useEffect(() => {
+        if (!menuOpen) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") setMenuOpen(false);
+        };
+        const onPointer = (e: PointerEvent) => {
+            if (!headerRef.current?.contains(e.target as Node)) setMenuOpen(false);
+        };
+        const onResize = () => {
+            if (window.innerWidth > 900) setMenuOpen(false);
+        };
+        document.addEventListener("keydown", onKey);
+        document.addEventListener("pointerdown", onPointer);
+        window.addEventListener("resize", onResize);
+        return () => {
+            document.removeEventListener("keydown", onKey);
+            document.removeEventListener("pointerdown", onPointer);
+            window.removeEventListener("resize", onResize);
+        };
+    }, [menuOpen]);
+
+    const closeMenu = () => setMenuOpen(false);
+
     // while the landing page is open, the page scrollbar is a cream paper
     // ribbon: a cover-coloured one would vanish against the leather cover
     useEffect(() => {
@@ -98,15 +126,26 @@ const LandingPage: React.FC = () => {
             {/* the top of the page is the notebook's cover: leather, stitched */}
             <div className="lp-cover texture-leather">
             {/* ---------------- TOP ---------------- */}
-            <header className="lp-top">
+            <header className="lp-top" ref={headerRef}>
                 <Link to="/welcome" className="lp-ribbon" aria-label="ToDoHi home">
                     <span className="lp-ribbon-label">
                         ToDoHi<span className="lp-heart" aria-hidden="true">♥</span>
                     </span>
                 </Link>
+                <button
+                    type="button"
+                    className="lp-burger"
+                    aria-label={menuOpen ? "Close menu" : "Open menu"}
+                    aria-expanded={menuOpen}
+                    aria-controls="lp-menu"
+                    onClick={() => setMenuOpen((open) => !open)}
+                >
+                    {menuOpen ? <Icons.Close aria-hidden="true" /> : <Icons.Menu aria-hidden="true" />}
+                </button>
+                <div id="lp-menu" className={`lp-menu${menuOpen ? " is-open" : ""}`}>
                 <nav className="lp-nav" aria-label="Sections">
                     {NAV_LINKS.map((link) => (
-                        <a key={link.href} href={link.href} className="lp-tape-link">
+                        <a key={link.href} href={link.href} className="lp-tape-link" onClick={closeMenu}>
                             {link.label}
                         </a>
                     ))}
@@ -124,11 +163,9 @@ const LandingPage: React.FC = () => {
                             <Link to="/register" className="lp-btn lp-btn--tan">
                                 Register
                             </Link>
-                            <button type="button" className="lp-btn lp-btn--green" onClick={getStarted}>
-                                Get Started
-                            </button>
                         </>
                     )}
+                </div>
                 </div>
             </header>
 

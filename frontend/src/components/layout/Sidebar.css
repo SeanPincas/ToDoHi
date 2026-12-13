@@ -1397,3 +1397,37 @@
     outline: 2px solid var(--ink-pen-focus, #0b1630);
     outline-offset: 2px;
 }
+
+/* ==========================================================================
+   Phones: the bookmark sits flush on the left edge of the screen, full
+   height, and can't be dragged side to side.
+   ========================================================================== */
+@media (max-width: 767px) {
+    .sidebar {
+        /* beats the inline drag offset */
+        --sidebar-drag-offset: 0px !important;
+    }
+
+    .sidebar-drag-handle {
+        display: none;
+    }
+
+    .layout-wrapper.mobile-dashboard-nav-mode .sidebar.open {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 0;
+        height: 100vh;
+        height: 100dvh;
+    }
+
+    .layout-wrapper.mobile-dashboard-nav-mode .sidebar.open .sidebar-panel {
+        top: 0;
+        left: 0;
+        height: 100%;
+        border-top: 0;
+        border-left: 0;
+        border-bottom: 0;
+        border-radius: 0 10px 10px 0;
+    }
+}

@@ -1030,3 +1030,233 @@ body.lp-body {
     width: 140px;
     transform: rotate(-22deg);
 }
+
+/* ==========================================================================
+   Responsive: tablets (≤ 900px) and phones (≤ 640px)
+   ========================================================================== */
+
+/* desktop: the menu wrapper is invisible to layout, nav + buttons sit in the bar */
+.lp-menu {
+    display: contents;
+}
+
+.lp-burger {
+    display: none;
+}
+
+/* grids never ask for more room than a phone has */
+.lp-cards {
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+}
+
+.lp-benefits {
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+}
+
+@media (max-width: 900px) {
+    /* header: ribbon on the left, a stitched leather burger on the right */
+    .lp-top {
+        position: relative;
+        z-index: 20;
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        padding-left: 24px;
+        padding-right: 24px;
+    }
+
+    .lp-burger {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        margin-top: 24px;
+        padding: 0;
+        border: 0;
+        border-radius: 10px;
+        background-color: #8c5c2e;
+        background-image: url("../assets/textures/leather-grain.webp");
+        background-size: 300px;
+        background-blend-mode: soft-light;
+        outline: 1.5px dashed rgba(255, 248, 234, 0.7);
+        outline-offset: -5px;
+        box-shadow: 0 3px 5px rgba(0, 0, 0, 0.4);
+        color: #fff8ea;
+        cursor: pointer;
+    }
+
+    .lp-burger:focus-visible {
+        outline: 3px solid #fff8ea;
+        outline-offset: 3px;
+    }
+
+    .lp-burger svg {
+        width: 28px;
+        height: 28px;
+    }
+
+    /* the menu drops down as a sheet of notebook paper */
+    .lp-menu {
+        display: none;
+        position: absolute;
+        top: 84px;
+        right: 24px;
+        width: min(320px, calc(100% - 48px));
+        box-sizing: border-box;
+        padding: 22px 20px 20px;
+        flex-direction: column;
+        gap: 18px;
+        background: #fbf6ea repeating-linear-gradient(to bottom, transparent 0 31px, rgba(70, 110, 170, 0.16) 31px 32px);
+        border-radius: 4px;
+        box-shadow: 0 16px 30px rgba(0, 0, 0, 0.5);
+        transform: rotate(0.6deg);
+    }
+
+    .lp-menu.is-open {
+        display: flex;
+        animation: lp-menu-in 0.18s ease-out;
+    }
+
+    .lp-menu .lp-nav {
+        flex: none;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        padding-top: 0;
+    }
+
+    .lp-menu .lp-tape-link {
+        min-height: 40px;
+        font-size: 19px;
+    }
+
+    .lp-menu .lp-top-actions {
+        padding-top: 14px;
+        border-top: 1.5px dashed rgba(58, 42, 20, 0.3);
+    }
+
+    .lp-menu .lp-top-actions .lp-btn {
+        flex: 1 1 auto;
+    }
+
+    /* roomier sections shrink a little */
+    .lp-hero {
+        padding: 30px 24px 70px;
+        gap: 32px;
+    }
+
+    .lp-section {
+        padding: 24px 24px 70px;
+    }
+
+    .lp-split {
+        gap: 36px;
+    }
+
+    .lp-band--graph {
+        padding-top: 60px;
+    }
+
+    .lp-band--leather {
+        padding-top: 54px;
+    }
+}
+
+@keyframes lp-menu-in {
+    from {
+        opacity: 0;
+        transform: translateY(-8px) rotate(0.6deg);
+    }
+}
+
+@media (max-width: 640px) {
+    .lp-top {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .lp-ribbon {
+        width: 104px;
+        padding: 20px 0 32px;
+    }
+
+    .lp-ribbon-label {
+        font-size: 21px;
+    }
+
+    .lp-burger {
+        margin-top: 18px;
+    }
+
+    .lp-menu {
+        top: 72px;
+        right: 16px;
+        width: calc(100% - 32px);
+    }
+
+    .lp-hero {
+        padding: 24px 16px 60px;
+    }
+
+    .lp-section {
+        padding: 20px 16px 60px;
+    }
+
+    .lp-card {
+        padding: 28px 20px 24px;
+        transform: rotate(-1deg);
+    }
+
+    .lp-card h1 {
+        font-size: 32px;
+    }
+
+    .lp-lead,
+    .lp-copy p,
+    .lp-torn p {
+        font-size: 17px;
+        line-height: 1.6;
+    }
+
+    .lp-actions .lp-btn--big {
+        flex: 1 1 100%;
+    }
+
+    .lp-tape-title {
+        font-size: 28px;
+        margin-bottom: 28px !important;
+    }
+
+    .lp-copy h2,
+    .lp-note h2,
+    .lp-torn h2,
+    .lp-ticket h2 {
+        font-size: 30px;
+    }
+
+    .lp-note {
+        padding: 26px 20px 20px;
+    }
+
+    .lp-torn {
+        padding: 36px 20px 30px;
+    }
+
+    .lp-ticket-body {
+        padding: 28px 22px;
+    }
+
+    .lp-cards {
+        gap: 26px;
+    }
+
+    .lp-split,
+    .lp-split--top {
+        gap: 28px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lp-menu.is-open {
+        animation: none;
+    }
+}
