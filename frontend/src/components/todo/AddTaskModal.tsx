@@ -24,6 +24,7 @@ import "../common/modals/taskManagementModalTheme.css";
 import "../../styles/ButtonStyles.css";
 
 import "./AddTaskModal.css";
+import { apiErrorMessage } from "../../utils/apiError";
 
 // Colour swatches are pen zigzags: a marker line climbing to the right,
 // like testing a pen in the margin. Three shapes alternate down each column.
@@ -146,8 +147,9 @@ const AddTaskModal: React.FC = () => {
             }
 
             closeModal();
-        } catch (err: any) {
-            setErrorMsg(err?.message ?? "Failed to create task.");
+        } catch (err) {
+            console.error("[AddTaskModal] Failed adding the task:", err);
+            setErrorMsg(apiErrorMessage(err, "Couldn't add the task. Try again."));
         }
 
         setLoading(false);

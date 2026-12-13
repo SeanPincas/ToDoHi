@@ -10,6 +10,7 @@ import { useAuthContext } from "../../context/AuthContext";
 import { Icons } from "../../styles/iconLibrary";
 import CoverLegalLinks from "./CoverLegalLinks";
 import GuestEntry from "./GuestEntry";
+import { apiErrorMessage } from "../../utils/apiError";
 
 interface SignInFormProps {
     email: string;
@@ -41,9 +42,7 @@ const SignInForm = ({ email, onEmailChange, notice, onSwitchToSignUp }: SignInFo
         try {
             await login(email.trim(), password.trim());
         } catch (err: unknown) {
-            const message =
-                (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-            setError(message || "Login failed");
+            setError(apiErrorMessage(err, "Login failed"));
         } finally {
             setBusy(false);
         }

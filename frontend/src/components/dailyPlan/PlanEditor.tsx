@@ -12,7 +12,6 @@ import {
     addMinutes,
     createPlan,
     getDailyPlan,
-    localDateKey,
     timeToMinutes,
     type PlanEntry,
     type PlanPreset,
@@ -20,6 +19,7 @@ import {
     savePlanPreset,
     deletePlan,
 } from "../../api/dailyPlanApi";
+import { localDateKey } from "../../utils/dateKeys";
 import {
     TASK_CATEGORIES,
     CATEGORY_LABELS,
@@ -36,6 +36,7 @@ import TimeWheelModal from "../common/dateSelector/TimeWheelModal";
 
 import "../todo/AddTaskModal.css";
 import "./PlanEditor.css";
+import { apiErrorMessage } from "../../utils/apiError";
 
 // Category menu in A-Z order by label, with "Others" always last.
 const CATEGORIES_AZ: TaskCategory[] = [...TASK_CATEGORIES].sort((a, b) => {
@@ -309,9 +310,10 @@ const PlanEditor: React.FC<Props> = ({ open, date, preset, startTime: pickedStar
             setConflictOpen(false);
             onSaved();
             onClose();
-        } catch (err: any) {
+        } catch (err) {
+            console.error(`[PlanEditor] Failed ${isEdit ? "saving" : "adding"} the plan:`, err);
             setConflictOpen(false);
-            setErrorMsg(err?.response?.data?.message ?? (isEdit ? "Couldn't save the plan." : "Couldn't add the plan."));
+            setErrorMsg(apiErrorMessage(err, isEdit ? "Couldn't save the plan." : "Couldn't add the plan."));
         }
         setLoading(false);
     };

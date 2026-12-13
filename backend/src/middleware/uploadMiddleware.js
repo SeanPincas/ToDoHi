@@ -1,16 +1,12 @@
+// ============================================================================
+// uploadMiddleware.js: multer for the profile photo (field "profilePicture").
+// Held in memory: the controller saves it into MongoDB (utils/storedFiles.js).
+// ============================================================================
 const multer = require("multer");
 const path = require("path");
 
 // --------------------------- STORAGE CONFIG ---------------------------
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        cb(null, "uploads/")
-    },
-    filename: (req, file, cb) => {
-        const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1E9);
-        cb(null, uniqueSuffix + path.extname(file.originalname))
-    }
-});
+const storage = multer.memoryStorage();
 
 // --------------------------- FILE FILTER ---------------------------
 // Only allow image file only

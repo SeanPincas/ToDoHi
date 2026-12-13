@@ -1,8 +1,9 @@
 // ------------------------------ STATS API (CONNECTS FRONTEND ↔ BACKEND) ------------------------------
 import axios from "axios";
 import { authHeaders } from "../utils/authHeaders";
+import { API_BASE } from "../utils/uploadUrl";
 
-const API_URL = "http://localhost:3500/api/stats";
+const API_URL = `${API_BASE}/stats`;
 
 // ------------------------------ TYPES ------------------------------
 export interface HistoryTask {

@@ -1,0 +1,13 @@
+# pictures people upload (profile photos, pinned memo pictures)
+backend/uploads/
+
+# environment files (secrets): only the examples are committed
+.env
+.env.*
+!.env.example
+
+# files set aside for deleting (moved here instead of deleted)
+_to_delete/
+
+# installed packages: every machine and host installs its own (npm ci)
+node_modules/

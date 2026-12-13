@@ -19,6 +19,7 @@ services:
       - "5175:5175"
     environment:
       - CHOKIDAR_USEPOLLING=true
+      - VITE_API_URL=http://localhost:3500
     volumes:
       - ./frontend:/app
       - /app/node_modules

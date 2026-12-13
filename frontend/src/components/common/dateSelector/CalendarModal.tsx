@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 import "./CalendarModal.css";
 
 import { Icons } from "../../../styles/iconLibrary";
-import { localDateKey, timeToMinutes } from "../../../api/dailyPlanApi";
+import { timeToMinutes } from "../../../api/dailyPlanApi";
+import { keyToDate, localDateKey } from "../../../utils/dateKeys";
 import { getStatsHistory, type HistoryPlan } from "../../../api/statsApi";
 import { inkFor } from "../../../utils/categoryInk";
 import { PEN_CIRCLE } from "../penSwatch/PenSwatch";
@@ -26,11 +27,6 @@ interface Props {
 }
 
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
-
-const keyToDate = (key: string) => {
-    const [y, m, d] = key.split("-").map(Number);
-    return new Date(y, (m || 1) - 1, d || 1);
-};
 
 const fmtMinutes = (total: number) => {
     const h = Math.floor(total / 60);

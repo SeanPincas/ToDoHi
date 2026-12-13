@@ -795,3 +795,174 @@
         padding-bottom: 4px;
     }
 }
+
+/* ==========================================================================
+   Delete mode (newer design): memos stay their own colour; a round tick in
+   the top-right corner shows which are picked; picked ones lift a little
+   with a dashed oxblood ring, the others fade back a touch
+   ========================================================================== */
+.memo-preview-card.index-card .memo-preview-item.delete-mode {
+    cursor: pointer;
+    transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+}
+
+.memo-preview-card.index-card .memo-preview-item.delete-mode:not(.selected) {
+    opacity: 0.72;
+}
+
+.memo-preview-card.index-card .memo-preview-item.delete-mode:not(.selected):hover {
+    opacity: 1;
+}
+
+.memo-preview-card.index-card .memo-preview-item.delete-mode.selected {
+    opacity: 1;
+    border: 0.5px solid rgba(0, 0, 0, 0.1);
+    border-radius: 0;
+    outline: 2.5px dashed #9a3a30;
+    outline-offset: 3px;
+    box-shadow: 0 6px 12px rgba(60, 40, 20, 0.25);
+    translate: 0 -3px;
+}
+
+.memo-preview-item.delete-mode:focus-visible {
+    outline: 2.5px solid var(--ink-pen-focus, #0b1630);
+    outline-offset: 3px;
+}
+
+/* the old list checkbox and red ✕ overlay are gone */
+.memo-preview-item.list-layout.delete-mode {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.memo-pick {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    box-sizing: border-box;
+    border: 2px solid rgba(27, 42, 74, 0.55);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.7);
+    color: #fff;
+    pointer-events: none;
+}
+
+.memo-pick.is-on {
+    border-color: #9a3a30;
+    background: #9a3a30;
+    animation: memo-pick-pop 0.3s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.memo-pick svg {
+    width: 14px;
+    height: 14px;
+}
+
+@keyframes memo-pick-pop {
+    0% { transform: scale(0.5); }
+    100% { transform: scale(1); }
+}
+
+.memo-preview-delete-btn {
+    margin-top: 7px;
+}
+
+/* a List on the dashboard card: its first three rows as bullets */
+.memo-preview-bullets {
+    margin: 2px 0 2px;
+    padding: 0 0 0 16px;
+    font-size: 0.8rem;
+    line-height: 1.35;
+}
+
+.memo-preview-bullets li {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.memo-preview-bullets li.is-done {
+    text-decoration: line-through;
+    opacity: 0.6;
+}
+
+.memo-preview-bullets li.memo-preview-bullets-more {
+    list-style: none;
+    margin-left: -16px;
+    font-size: 0.75rem;
+    opacity: 0.7;
+}
+
+/* a List: title centred, category under it, then the rows as real bullets
+   lined up at the left (not centred) */
+.memo-preview-bullets {
+    align-self: stretch;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 4px 0 0;
+    padding-left: 18px;
+    list-style: disc outside;
+    text-align: left;
+}
+
+.memo-preview-bullets li {
+    display: list-item;
+}
+
+.memo-preview-bullets li::marker {
+    color: currentColor;
+}
+
+/* the bullets themselves: drawn dots (a row's text is cut with "…" when long,
+   which hides the browser's own outside bullet) */
+.memo-preview-bullets {
+    padding-left: 0;
+    list-style: none;
+}
+
+.memo-preview-bullets li {
+    position: relative;
+    display: block;
+    padding-left: 13px;
+    list-style: none;
+}
+
+.memo-preview-bullets li::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 0.62em;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.memo-preview-bullets li.memo-preview-bullets-more {
+    margin-left: 0;
+    padding-left: 13px;
+}
+
+.memo-preview-bullets li.memo-preview-bullets-more::before {
+    display: none;
+}
+
+/* grid view: a list is a long card spanning two rows, and the square memos
+   in the other columns move up into the space beside it (dense packing),
+   so there are no gaps under the short cards */
+.memo-preview-list.grid-layout {
+    grid-auto-flow: row dense;
+}
+
+.memo-preview-item.grid-layout.is-list {
+    grid-row: span 2;
+    align-self: stretch;
+    aspect-ratio: auto;
+    height: auto;
+    justify-content: flex-start;
+    padding-top: 22px;
+}

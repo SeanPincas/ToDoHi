@@ -1,8 +1,10 @@
 // ------------------------------ DAILY PLAN API (CONNECTS FRONTEND ↔ BACKEND) ------------------------------
 import axios from "axios";
 import { authHeaders } from "../utils/authHeaders";
+import { localDateKey } from "../utils/dateKeys";
+import { API_BASE } from "../utils/uploadUrl";
 
-const API_URL = "http://localhost:3500/api/daily-plans";
+const API_URL = `${API_BASE}/daily-plans`;
 
 // ------------------------------ TYPES ------------------------------
 export interface PlanEntry {
@@ -22,10 +24,6 @@ export interface PlanEntry {
 }
 
 // ------------------------------ HELPERS ------------------------------
-/** The user's local calendar day as YYYY-MM-DD (the key the backend stores). */
-export const localDateKey = (d: Date = new Date()): string =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
 /** "HH:mm" → minutes since midnight. */
 /** Plans of today, and of yesterday (a grace day), can be ticked off or undone. */
 export const canTickDay = (date: string, todayKey: string = localDateKey()): boolean => {

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import "./DateSelector.css";
 
 import { Icons } from "../../../styles/iconLibrary";
-import { localDateKey } from "../../../api/dailyPlanApi";
+import { keyToDate, localDateKey, shiftKey } from "../../../utils/dateKeys";
 import CalendarModal from "./CalendarModal";
 import WheelDateModal from "./WheelDateModal";
 
@@ -23,17 +23,6 @@ interface Props {
      *  page puts its own Today button elsewhere. */
     showToday?: boolean;
 }
-
-const keyToDate = (key: string) => {
-    const [y, m, d] = key.split("-").map(Number);
-    return new Date(y, (m || 1) - 1, d || 1);
-};
-
-const shiftKey = (key: string, days: number) => {
-    const d = keyToDate(key);
-    d.setDate(d.getDate() + days);
-    return localDateKey(d);
-};
 
 const describe = (key: string) => {
     const today = localDateKey();

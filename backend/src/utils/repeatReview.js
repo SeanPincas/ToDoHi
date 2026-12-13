@@ -10,7 +10,7 @@ const Task = require("../models/taskModel");
 const TaskArchive = require("../models/taskArchiveModel");
 const User = require("../models/userModel");
 const { getCycleWindow } = require("./resetCycle");
-const { computeRepeatCycleKey } = require("./resetCycle");
+const { computeRepeatCycleKey, getTaskCycleEventAt, isWithinPreviousCycle } = require("./resetCycle");
 const { DEFAULT_ARCHIVE_LABEL, DEFAULT_REVIEW_LIMIT } = require("./repeatReviewConstants");
 const { syncPreviousCycleTasksToArchiveForUser } = require("./taskArchiveSync");
 // Only entries still waiting for a decision are offered for review. Once the
@@ -40,37 +40,7 @@ function buildRepeatReviewSummary(tasks) {
     return summary;
 }
 
-function getTaskCycleEventAt(task) {
-    if (!task) return null;
 
-    if (task.status === "completed") {
-        return task.completedAt ?? task.createdAt ?? null;
-    }
-
-    if (task.status === "failed") {
-        return task.deadline
-            ?? task.failedAt
-            ?? task.createdAt
-            ?? null;
-    }
-
-    return null;
-}
-
-function isWithinPreviousCycle(dateValue, cycleWindow) {
-    if (!dateValue) return false;
-
-    const eventAt = new Date(dateValue);
-
-    if (Number.isNaN(eventAt.getTime())) {
-        return false;
-    }
-
-    // Treat the exact reset boundary as part of the cycle that just ended.
-    // This keeps tasks that fail/complete exactly at resetHour visible in the
-    // previous-cycle review instead of dropping into a gap between cycles.
-    return eventAt >= cycleWindow.previousCycleStart && eventAt <= cycleWindow.currentCycleStart;
-}
 
 function mapArchiveEntryToReviewTask(entry) {
     return {

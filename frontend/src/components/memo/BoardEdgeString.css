@@ -1,0 +1,83 @@
+/* ==========================================================================
+   BoardEdgeString.css  red yarn along the edge a memo is pushing against
+   ========================================================================== */
+.board-edge-string {
+    position: absolute;
+    inset: 0;
+    z-index: 5000; /* over the memos: it holds them back */
+    overflow: visible;
+    pointer-events: none;
+}
+
+.board-edge-yarn {
+    fill: none;
+    stroke: #b3171b;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* the yarn's twist: short light flecks along the strand */
+.board-edge-yarn-twist {
+    fill: none;
+    stroke: rgba(255, 190, 180, 0.45);
+    stroke-width: 1.2;
+    stroke-dasharray: 2 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* it appears (pins popping in) and twangs once */
+.board-edge-pin {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: edgePinIn 0.18s ease-out both;
+}
+
+.board-edge-strand {
+    animation: edgeStringIn 0.15s ease-out both;
+}
+
+.board-edge-strand--left > g:first-child,
+.board-edge-strand--right > g:first-child {
+    animation: edgeTwangX 0.45s ease-out;
+}
+
+.board-edge-strand--top > g:first-child,
+.board-edge-strand--bottom > g:first-child {
+    animation: edgeTwangY 0.45s ease-out;
+}
+
+@keyframes edgePinIn {
+    from { transform: scale(0.2); }
+    to { transform: scale(1); }
+}
+
+@keyframes edgeStringIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes edgeTwangX {
+    0% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    50% { transform: translateX(2px); }
+    75% { transform: translateX(-1px); }
+    100% { transform: translateX(0); }
+}
+
+@keyframes edgeTwangY {
+    0% { transform: translateY(0); }
+    25% { transform: translateY(-3px); }
+    50% { transform: translateY(2px); }
+    75% { transform: translateY(-1px); }
+    100% { transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .board-edge-pin,
+    .board-edge-strand,
+    .board-edge-strand > g:first-child {
+        animation: none;
+    }
+}

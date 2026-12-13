@@ -1,6 +1,16 @@
 import {
     // ---------------- BASIC ACTIONS ----------------
     PiPlus,
+    PiMinus,
+    PiPalette,
+    PiFlipHorizontal,
+    PiListBulletsDuotone,
+    PiImageDuotone,
+    PiCameraDuotone,
+    PiStickerDuotone,
+    PiStackDuotone,
+    PiArrowClockwise,
+    PiArrowCounterClockwise,
     PiTrash,
     PiPencilSimple,
     PiX,
@@ -45,6 +55,7 @@ import {
     // ---------------- FEEDBACK / ALERT ----------------
     PiWarningCircle,
     PiInfo,
+    PiArrowUUpLeft,
     PiQuestionMark,
     PiWarningOctagon,
 
@@ -78,6 +89,16 @@ import {
 export const Icons = {
     // ---------------- BASIC CRUD ----------------
     Add: PiPlus,
+    Minus: PiMinus,
+    Palette: PiPalette,
+    Reset: PiArrowCounterClockwise,
+    Flip: PiFlipHorizontal, // mirror a picture
+    BulletList: PiListBulletsDuotone, // a List board item
+    Image: PiImageDuotone, // an Image board item
+    Camera: PiCameraDuotone, // a Polaroid board item
+    Sticker: PiStickerDuotone, // a Sticker board item
+    Stack: PiStackDuotone, // stacking order (z-index)
+    Rotate: PiArrowClockwise,
     Delete: PiTrash,
     Edit: PiPencilSimple,
     Close: PiX,
@@ -123,6 +144,7 @@ export const Icons = {
     // ---------------- ALERTS / FEEDBACK ----------------
     Warning: PiWarningCircle,
     Info: PiInfo,
+    Undo: PiArrowUUpLeft,
     Question: PiQuestionMark,
     Alert: PiWarningOctagon,
 

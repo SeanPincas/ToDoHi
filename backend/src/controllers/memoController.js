@@ -4,6 +4,12 @@ const Task = require("../models/taskModel.js");
 const User = require("../models/userModel.js");
 
 const { getNextZIndex } = require("../utils/memoBoard");
+const {
+    PICTURE_KINDS,
+    memoImageLimitFor,
+    deleteMemoImageFile,
+} = require("../utils/memoImages");
+const { saveUpload, deleteStoredFile } = require("../utils/storedFiles");
 const { validCategories } = require("../utils/helpers");
 const {
     MEMO_TITLE_MAX_LENGTH,
@@ -11,18 +17,23 @@ const {
     normalizeMemoTitle,
     normalizeMemoContent,
     validateMemoLengths,
+    CREATABLE_KINDS,
+    normalizeListItems,
+    validateListItems,
 } = require("../utils/memoLimits");
 
 // --------------------------- CREATE MEMO MANUALLY ---------------------------
 exports.createMemo = async (req, res) => {
     try {
         const { title, content, category, containerColor, pinColor, position } = req.body
+        const kind = CREATABLE_KINDS.includes(req.body.kind) ? req.body.kind : "memo";
         const normalizedTitle = normalizeMemoTitle(title);
-        const normalizedContent = normalizeMemoContent(content);
-        const memoLengthError = validateMemoLengths({
-            title: normalizedTitle,
-            content: normalizedContent,
-        });
+        // a list keeps its words in rows, not in content
+        const normalizedContent = kind === "list" ? "" : normalizeMemoContent(content);
+        const listItems = kind === "list" ? normalizeListItems(req.body.listItems) : [];
+        const memoLengthError =
+            validateMemoLengths({ title: normalizedTitle, content: normalizedContent }) ||
+            validateListItems(listItems);
 
         if (memoLengthError) {
             return res.status(400).json({ message: memoLengthError });
@@ -32,6 +43,8 @@ exports.createMemo = async (req, res) => {
 
         const newMemo = await Memo.create({
             userId: req.user._id,
+            kind,
+            listItems,
             title: normalizedTitle,
             content: normalizedContent,
             category: validCategories.includes(category) ? category : "others",
@@ -52,9 +65,75 @@ exports.createMemo = async (req, res) => {
 
         res.status(201).json({ message: "Memo Created Successfully", memo: newMemo })
     } catch (err) {
+        console.error("[memoController] createMemo failed:", err);
         res.status(500).json({ message: "Error Creating Memo", error: err.message })
     }
 }
+
+const HEX_COLOR = /^#([0-9A-F]{3}){1,2}$/i;
+
+// --------------------------- CREATE A PICTURE ---------------------------
+// The file came through memoImageUpload (in memory); it's only stored once
+// every check has passed, and removed again if creating the memo fails.
+exports.createImageMemo = async (req, res) => {
+    let imageUrl = null;
+    try {
+        if (!req.file) return res.status(400).json({ message: "Choose a picture to pin." });
+
+        const kind = PICTURE_KINDS.includes(req.body.kind) ? req.body.kind : null;
+        if (!kind) {
+            return res.status(400).json({ message: "That kind of picture can't be pinned." });
+        }
+        // a sticker is a cut-out: PNG only (it keeps the see-through parts)
+        if (kind === "sticker" && req.file.mimetype !== "image/png") {
+            return res.status(400).json({ message: "Stickers must be PNG pictures." });
+        }
+
+        const limit = memoImageLimitFor(req.user);
+        const used = await Memo.countDocuments({ userId: req.user._id, kind: { $in: PICTURE_KINDS } });
+        if (used >= limit) {
+            return res.status(400).json({
+                message: `You've pinned ${limit} pictures, the most ${req.user.isGuest ? "a guest" : "an account"} can have. Delete one to add another.`,
+            });
+        }
+
+        const normalizedTitle = normalizeMemoTitle(req.body.title);
+        const lengthError = validateMemoLengths({ title: normalizedTitle, content: "" });
+        if (lengthError) {
+            return res.status(400).json({ message: lengthError });
+        }
+
+        const aspect = Number(req.body.aspect);
+        const pinColor = /^#([0-9A-F]{3}){1,2}$/i.test(req.body.pinColor || "") ? req.body.pinColor : "#d32f2f";
+        const nextZ = await getNextZIndex(req.user._id);
+        imageUrl = await saveUpload(req.file, req.user._id, "memo");
+
+        const memo = await Memo.create({
+            userId: req.user._id,
+            kind,
+            title: normalizedTitle,
+            content: "",
+            imageUrl,
+            // a polaroid's photo is square (Classic) or 3:4 (Mini)
+            imageAspect:
+                kind === "polaroid"
+                    ? aspect < 0.9 ? 0.75 : 1
+                    : Number.isFinite(aspect) ? Math.min(2.5, Math.max(0.4, aspect)) : 1,
+            ...(kind === "polaroid" && HEX_COLOR.test(req.body.captionColor || "") ? { captionColor: req.body.captionColor } : {}),
+            category: validCategories.includes(req.body.category) ? req.body.category : "others",
+            pinColor,
+            position: { xPct: 50, yPct: 50, z: nextZ },
+        });
+
+        await User.findByIdAndUpdate(req.user._id, { $inc: { "stats.totalMemosCreated": 1 } });
+
+        res.status(201).json({ message: "Picture Pinned", memo });
+    } catch (err) {
+        if (imageUrl) await deleteStoredFile(imageUrl);
+        console.error("[memoController] createImageMemo failed:", err);
+        res.status(500).json({ message: "Error Pinning Picture", error: err.message });
+    }
+};
 
 // --------------------------- CREATE MEMO FROM TASK ---------------------------
 exports.createMemoFromTask = async (req, res) => {
@@ -104,6 +183,7 @@ exports.createMemoFromTask = async (req, res) => {
 
         res.status(201).json({ message: "Memo Created From Task", memo: newMemo });
     } catch (err) {
+        console.error("[memoController] createMemoFromTask failed:", err);
         res.status(500).json({ message: " Error Creating Memo From Task", error: err.message })
     };
 }
@@ -115,6 +195,7 @@ exports.getAllMemos = async (req, res) => {
             .sort({ "position.z": 1, createdAt: -1 });
         res.json(memos);
     } catch (err) {
+        console.error("[memoController] getAllMemos failed:", err);
         res.status(500).json({ message: "Error Fetching Memos", error: err.message })
     }
 }
@@ -131,12 +212,17 @@ exports.updateMemo = async (req, res) => {
             containerColor,
             pinColor
         } = req.body
+        const existing = await Memo.findOne({ _id: id, userId: req.user._id }).select("kind");
+        if (!existing) return res.status(404).json({ message: "Memo Not Found" });
+        const isList = existing.kind === "list";
+
         const normalizedTitle = normalizeMemoTitle(title);
-        const normalizedContent = normalizeMemoContent(content);
-        const memoLengthError = validateMemoLengths({
-            title: normalizedTitle,
-            content: normalizedContent,
-        });
+        const normalizedContent = isList ? "" : normalizeMemoContent(content);
+        // rows change only when they're sent (a list's kind never changes)
+        const listItems = isList && Array.isArray(req.body.listItems) ? normalizeListItems(req.body.listItems) : null;
+        const memoLengthError =
+            validateMemoLengths({ title: normalizedTitle, content: normalizedContent }) ||
+            (listItems ? validateListItems(listItems) : null);
 
         if (memoLengthError) {
             return res.status(400).json({ message: memoLengthError });
@@ -147,6 +233,8 @@ exports.updateMemo = async (req, res) => {
             {
                 title: normalizedTitle,
                 content: normalizedContent,
+                ...(listItems ? { listItems } : {}),
+                ...(HEX_COLOR.test(req.body.captionColor || "") ? { captionColor: req.body.captionColor } : {}),
                 category,
                 containerColor,
                 pinColor
@@ -161,11 +249,30 @@ exports.updateMemo = async (req, res) => {
 
         res.json({ message: "Memo Updated Successfully", memo: updateMemo });
     } catch (err) {
+        console.error("[memoController] updateMemo failed:", err);
         res.status(500).json({ message: "Error Updating Memo", error: err.message });
     }
 };
 
 // ------------------------------ UPDATE MEMO LAYOUT -----------------------------
+// Edit mode's rotate / resize / flip, when the layout item carries them
+// (clamped to the model's limits; anything missing stays as it is).
+const layoutTransformUpdate = (item) => {
+    const update = {};
+    if (typeof item.rotation === "number" && Number.isFinite(item.rotation)) {
+        let r = ((item.rotation % 360) + 360) % 360;
+        if (r > 180) r -= 360;
+        update["transform.rotation"] = Math.round(r * 10) / 10;
+    }
+    if (typeof item.scale === "number" && Number.isFinite(item.scale)) {
+        update["transform.scale"] = Math.round(Math.min(1.8, Math.max(0.6, item.scale)) * 100) / 100;
+    }
+    if (typeof item.flipX === "boolean") {
+        update["transform.flipX"] = item.flipX;
+    }
+    return update;
+};
+
 exports.updateMemoLayout = async (req, res) => {
     try {
         const userId = req.user._id;
@@ -244,7 +351,8 @@ exports.updateMemoLayout = async (req, res) => {
                 update: {
                     "position.xPct": item.xPct,
                     "position.yPct": item.yPct,
-                    "position.z": index // compacted, authoritative
+                    "position.z": index, // compacted, authoritative
+                    ...layoutTransformUpdate(item),
                 }
             }
         }));
@@ -256,7 +364,7 @@ exports.updateMemoLayout = async (req, res) => {
         });
 
     } catch (err) {
-        console.error("🔥 updateMemoLayout ERROR:", err);
+        console.error("[memoController] updateMemoLayout failed:", err);
         res.status(500).json({
             message: "Failed to update memo layout",
             error: err.message
@@ -276,9 +384,13 @@ exports.deleteMemo = async (req, res) => {
 
         if (!deleted) return res.status(404).json({ message: "Memo Not Found" });
 
+        // a picture's file goes with it
+        await deleteMemoImageFile(deleted.imageUrl);
+
         res.json({ message: "Memo Deleted Successfully" });
 
     } catch (err) {
+        console.error("[memoController] deleteMemo failed:", err);
         res.status(500).json({ message: "Error Deleting Memo", error: err.message });
     }
 };

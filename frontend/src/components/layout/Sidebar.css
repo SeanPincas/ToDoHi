@@ -1021,3 +1021,379 @@
     outline: 2px solid var(--rail-gold-hi);
     outline-offset: 2px;
 }
+
+/* ==========================================================================
+   THE BOOKMARK (newer design): a ribbon of the chosen pattern (the theme's
+   image fills it, no colour wash), a swallowtail notch at the foot, gold
+   stitching down both edges, a glossy laminated sheen; everything sits on
+   frosted cream paper panels so it reads on any of the 20 patterns.
+   ========================================================================== */
+.sidebar-panel.bm-ribbon {
+    --bm-paper: rgba(251, 246, 234, 0.93);
+    --bm-ink: #1b2a4a;
+    --bm-notch: 46px;
+    padding: 54px 16px calc(var(--bm-notch) + 26px);
+    gap: 12px;
+    border: 0;
+    border-radius: 0;
+    background:
+        linear-gradient(115deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0) 62%, rgba(255, 255, 255, 0.12) 100%),
+        var(--sidebar-bookmark-image);
+    background-size: cover, cover;
+    background-position: center, center;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - var(--bm-notch)), 0 100%);
+    box-shadow: none;
+    filter: drop-shadow(8px 6px 12px rgba(20, 12, 4, 0.4));
+    color: var(--bm-ink);
+    scrollbar-width: none;
+}
+
+.sidebar-panel.bm-ribbon::-webkit-scrollbar {
+    display: none;
+}
+
+/* tucked into the notebook: a soft shadow along the top */
+.sidebar-panel.bm-ribbon::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 16px;
+    background: linear-gradient(rgba(0, 0, 0, 0.32), rgba(0, 0, 0, 0));
+    pointer-events: none;
+}
+
+.bm-stitch {
+    position: absolute;
+    top: 0;
+    bottom: calc(var(--bm-notch) + 18px);
+    width: 0;
+    border-left: 2px dashed rgba(246, 211, 138, 0.9);
+    pointer-events: none;
+}
+
+.bm-stitch--left { left: 7px; }
+.bm-stitch--right { right: 7px; }
+
+.sidebar-panel.bm-ribbon .sidebar-panel-burger {
+    top: 14px;
+    left: 16px;
+    background: var(--bm-paper);
+    border-color: rgba(27, 42, 74, 0.35);
+    color: var(--bm-ink);
+}
+
+/* a frosted paper panel */
+.bm-panel {
+    position: relative;
+    flex: 0 0 auto;
+    border-radius: 12px;
+    background: var(--bm-paper);
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.9);
+}
+
+/* logo + quote */
+.bm-logo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 12px 12px 10px;
+}
+
+.bm-logo-img {
+    width: min(170px, 80%);
+    height: auto;
+}
+
+.bm-quote {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.35;
+    text-align: center;
+    color: #6f6a60;
+}
+
+/* the pages, on ruled lines; the current one is underlined and its icon
+   takes the accent colour (the red of the logo's heart) */
+.bm-nav {
+    display: flex;
+    flex-direction: column;
+    padding: 4px 12px;
+    background-image: repeating-linear-gradient(to bottom, transparent 0 43px, rgba(27, 42, 74, 0.12) 43px 44px);
+}
+
+.bm-nav-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 44px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    font-family: var(--font-heading);
+    font-size: 19px;
+    color: var(--bm-ink);
+    text-align: left;
+    cursor: pointer;
+}
+
+.bm-nav-row svg {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+}
+
+.bm-nav-row > span {
+    padding: 0 2px;
+    transform: translateY(0.1em);
+}
+
+.bm-nav {
+    --bm-nav-accent: #c8392d;
+}
+
+.bm-nav-row > span {
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 2.5px;
+    text-underline-offset: 5px;
+    transition: text-decoration-color 0.15s ease;
+}
+
+.bm-nav-row svg {
+    transition: color 0.15s ease;
+}
+
+.bm-nav-row:hover > span {
+    text-decoration-color: color-mix(in srgb, var(--bm-nav-accent) 40%, transparent);
+}
+
+.bm-nav-row.is-current {
+    font-weight: 700;
+    color: var(--bm-ink);
+}
+
+.bm-nav-row.is-current > span {
+    text-decoration-color: var(--bm-nav-accent);
+}
+
+.bm-nav-row.is-current svg {
+    color: var(--bm-nav-accent);
+}
+
+.bm-nav-row:focus-visible {
+    outline: 2px solid var(--ink-pen-focus, #0b1630);
+    outline-offset: -2px;
+    border-radius: 6px;
+}
+
+/* missed last active day: a red pill; its names on a tap */
+.bm-missed {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.bm-missed-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 999px;
+    background: #c0392b;
+    color: #fff;
+    font-family: var(--font-body);
+    font-size: 14.5px;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+    cursor: pointer;
+}
+
+.bm-missed-caret {
+    width: 13px;
+    height: 13px;
+    transition: transform 0.2s;
+}
+
+.bm-missed-caret.is-open {
+    transform: rotate(180deg);
+}
+
+.bm-missed-list {
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 4px 12px;
+    list-style: none;
+}
+
+.bm-missed-list li {
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(27, 42, 74, 0.12);
+    font-size: 14px;
+    color: #9a3a30;
+    text-decoration: line-through;
+    text-decoration-color: rgba(154, 58, 48, 0.5);
+}
+
+.bm-missed-list li:last-child {
+    border-bottom: 0;
+}
+
+.bm-missed-none {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--bm-paper);
+    font-size: 13.5px;
+    color: #3d6b38;
+}
+
+.bm-missed-none svg {
+    width: 15px;
+    height: 15px;
+}
+
+.bm-spacer {
+    flex: 1 1 auto;
+    min-height: 8px;
+}
+
+/* who's signed in + log out */
+.bm-profile {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+}
+
+.bm-profile-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 2px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--bm-ink);
+    text-align: left;
+    cursor: pointer;
+}
+
+.bm-profile-row:hover {
+    background: rgba(27, 42, 74, 0.06);
+}
+
+.bm-profile-pic {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 2px solid #1e4276;
+    object-fit: cover;
+    background: #f4e3b5;
+}
+
+.bm-profile-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    font-family: var(--font-heading);
+    font-size: 18px;
+    font-weight: 700;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.bm-profile-anahaw {
+    width: 22px;
+    height: 22px;
+}
+
+.btn.bm-logout {
+    width: 100%;
+    height: 38px;
+}
+
+/* © chip + theme toggle, just above the notch */
+.bm-foot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.bm-foot-chip {
+    padding: 2px 10px;
+    border-radius: 6px;
+    background: rgba(251, 246, 234, 0.85);
+    font-size: 12px;
+    color: #3a3a3a;
+}
+
+/* compact Log out on the bookmark */
+.sidebar-panel.bm-ribbon .btn.bm-logout {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 14.5px;
+}
+
+.sidebar-panel.bm-ribbon .btn.bm-logout svg {
+    width: 15px;
+    height: 15px;
+}
+
+/* the closed rail: buttons centred between the gold thread on the left and
+   the cover's gold stitching on the right (measured from screenshots: the
+   column sat ~2px left of that middle) */
+.sidebar .sidebar-tab {
+    padding-left: 7px;
+    padding-right: 3px;
+}
+
+.sidebar .sidebar-tab .sidebar-rail-btn {
+    align-self: center;
+    justify-content: center;
+}
+
+/* the burger (collapse) button: a stitched leather tab like the other
+   buttons (tan leather, cream running stitch, padded bevel) */
+.sidebar-panel.bm-ribbon .sidebar-panel-burger {
+    position: absolute;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 10px;
+    background-color: var(--btn-leather-secondary, #8c5c2e);
+    background-image: var(--leather-texture);
+    background-size: var(--leather-texture-size);
+    background-blend-mode: var(--leather-texture-blend);
+    color: #fff8ea;
+    box-shadow:
+        inset 1px 1px 1px rgba(255, 255, 255, 0.18),
+        inset -1px -2px 2px rgba(0, 0, 0, 0.3),
+        0 2px 3px rgba(0, 0, 0, 0.35);
+}
+
+.sidebar-panel.bm-ribbon .sidebar-panel-burger::before {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border: 1.5px dashed var(--btn-stitch, rgba(250, 236, 205, 0.85));
+    border-radius: 7px;
+    pointer-events: none;
+}
+
+.sidebar-panel.bm-ribbon .sidebar-panel-burger:hover {
+    color: #fff;
+    background-color: color-mix(in srgb, var(--btn-leather-secondary, #8c5c2e) 88%, #fff 12%);
+}
+
+.sidebar-panel.bm-ribbon .sidebar-panel-burger:focus-visible {
+    outline: 2px solid var(--ink-pen-focus, #0b1630);
+    outline-offset: 2px;
+}

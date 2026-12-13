@@ -17,6 +17,7 @@ const dailyPlanRoutes = require("./routes/dailyPlanRoute.js");
 const quoteRoutes = require("./routes/quoteRoute.js");
 const statsRoutes = require("./routes/statsRoute.js");
 const taskPresetRoutes = require("./routes/taskPresetRoute.js");
+const fileRoutes = require("./routes/fileRoute");
 
 // Environment Setup
 dotenv.config();
@@ -24,13 +25,24 @@ dotenv.config();
 // Initialize Express App
 const app = express();
 
-app.use(apiLimiter);
+// Behind a host's proxy (Render, Railway…), the visitor's real IP is in
+// X-Forwarded-For: trust that one hop, or the rate limits would count every
+// visitor as the same person. (Harmless locally, where there's no proxy.)
+app.set("trust proxy", 1);
 
-// Enable CORS and JSON body parsing
+// CORS first, so even a "too many requests" reply reaches the browser readably.
+// FRONTEND_ORIGIN may list several sites, comma-separated, e.g.
+// FRONTEND_ORIGIN=https://todohi.vercel.app,http://localhost:5175
+const allowedOrigins = (process.env.FRONTEND_ORIGIN || "http://localhost:5173")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
 app.use(cors({
-  origin: process.env.FRONTEND_ORIGIN || "http://localhost:5173",
+  origin: allowedOrigins,
   credentials: true
 }));
+
+app.use(apiLimiter);
 app.use(express.json());
 
 // ---------------- ROUTES ----------------
@@ -42,8 +54,9 @@ app.use("/api/daily-plans", dailyPlanRoutes);
 app.use("/api/quotes", quoteRoutes);
 app.use("/api/stats", statsRoutes);
 app.use("/api/task-presets", taskPresetRoutes);
+app.use("/api/files", fileRoutes); // stored pictures (memo pictures, profile photos)
 
-app.use("/uploads", express.static("uploads")); // Serve uploaded files
+app.use("/uploads", express.static("uploads")); // older pictures saved on disk, before /api/files
 
 // ---------------- BASE ROUTE ----------------
 app.get("/", (req, res) => res.send("ToDoHi Backend Running . . ."));
@@ -52,8 +65,7 @@ app.get("/", (req, res) => res.send("ToDoHi Backend Running . . ."));
 const startServer = async () => {
   try {
     // Connect to MongoDB
-    await connectDB();
-    console.log("✅ Connected to MongoDB");
+    await connectDB(); // db.js logs the host and database once connected
 
     // Start Scheduler after DB connection
     startScheduler({
@@ -64,10 +76,10 @@ const startServer = async () => {
     // Start listening
     const PORT = process.env.PORT || 3500;
     app.listen(PORT, () =>
-      console.log(`🚀 Server running on port ${PORT}`)
+      console.log(`[Server] Running on port ${PORT}`)
     );
   } catch (err) {
-    console.error("❌ Failed to start server:", err);
+    console.error("[Server] Failed to start:", err);
   }
 };
 

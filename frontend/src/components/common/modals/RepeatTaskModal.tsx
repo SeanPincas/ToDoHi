@@ -123,6 +123,7 @@ const RepeatTaskModal: React.FC = () => {
     const handleDeleteAll = () => {
         openModal("deleteConfirm", {
             taskIds: tasks.map((task) => task._id),
+            items: tasks.map((task) => ({ title: task.title, containerColor: task.containerColor })),
             // the review lists Task Archive entries: delete those, not live tasks
             fromArchive: reviewSource === "archive",
             cycleKey: modalData?.cycleKey,

@@ -4,12 +4,13 @@ import { useNavigate } from "react-router-dom";
 import "./DashboardPage.css";
 
 import DashboardStats from "../components/dashboard/DashboardStats";
+import LogoutConfirmModal from "../components/common/modals/LogoutConfirmModal";
 import TodoPreview from "../components/dashboard/TodoPreview";
 import MemoPreview from "../components/dashboard/MemoPreview";
 import DailyPlanPreview from "../components/dashboard/DailyPlanPreview";
 import DateSelector from "../components/common/dateSelector/DateSelector";
 import WeeklyCharts from "../components/dashboard/charts/WeeklyCharts";
-import { localDateKey } from "../api/dailyPlanApi";
+import { localDateKey } from "../utils/dateKeys";
 import DailyPlanModal from "../components/dailyPlan/DailyPlanModal";
 import PlanEditor from "../components/dailyPlan/PlanEditor";
 import strawhatIcon from "../assets/strawhat.webp";
@@ -43,7 +44,7 @@ type MobileDashboardPage = {
 
 const Dashboard: React.FC = () => {
     const { openModal } = useTodo();
-    const { user, logout, refreshUser } = useAuthContext();
+    const { user, refreshUser } = useAuthContext();
     const { currentQuote } = useQuote();
     const navigate = useNavigate();
 
@@ -184,9 +185,11 @@ const Dashboard: React.FC = () => {
         setShowUserSettingsModal(true);
     };
 
+    // the phone menu's Log out asks first, like the bookmark's
+    const [confirmLogout, setConfirmLogout] = useState(false);
     const handleMobileLogout = () => {
         closeMobileBottomMenus();
-        logout();
+        setConfirmLogout(true);
     };
 
     const isMobileEmptySpaceInteractiveTarget = (target: HTMLElement | null) => {
@@ -801,8 +804,8 @@ const Dashboard: React.FC = () => {
                         {/* Right page: each feature is an index card pasted on the
                             page (styles/design-system/cards.css). */}
                         <section className="book-page right-book-page">
-                            <section className="index-card journal-section journal-section--glance" aria-labelledby="journal-glance">
-                                <h3 id="journal-glance" className="index-card-title">At a glance</h3>
+                            {/* no header: the four tickets speak for themselves */}
+                            <section className="index-card journal-section journal-section--glance" aria-label="At a glance">
                                 <div className="dashboard-stats-wrapper">
                                     <DashboardStats />
                                 </div>
@@ -1046,6 +1049,7 @@ const Dashboard: React.FC = () => {
             {showUserSettingsModal ? (
                 <UserSettingsModal onClose={() => setShowUserSettingsModal(false)} />
             ) : null}
+            <LogoutConfirmModal open={confirmLogout} onClose={() => setConfirmLogout(false)} />
         </div>
     );
 };

@@ -18,7 +18,6 @@ import {
     getDayRoutines,
     getDayPlan,
     getPlanPresets,
-    localDateKey,
     pinPlanPreset,
     saveDayRoutine,
     setPlanDone,
@@ -28,6 +27,7 @@ import {
     type PlanPreset,
     canTickDay,
 } from "../../api/dailyPlanApi";
+import { localDateKey } from "../../utils/dateKeys";
 import { Icons } from "../../styles/iconLibrary";
 import DateSelector from "../common/dateSelector/DateSelector";
 import DailyPlanPie, { DAY, formatLeft, minutesToHHMM, nowMinutes, toDialPlans } from "./DailyPlanPie";

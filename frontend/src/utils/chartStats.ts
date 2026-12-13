@@ -7,6 +7,7 @@
 // ============================================================================
 
 import type { HistoryMemo, HistoryPlan, HistoryTask, StatsHistory } from "../api/statsApi";
+import { keyToDate, localDateKey, shiftKey } from "./dateKeys";
 
 // ------------------------------ DAYS ------------------------------
 
@@ -19,20 +20,6 @@ export interface DayBucket {
     isToday: boolean;
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
-export const toDateKey = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-
-export const keyToDate = (key: string): Date => {
-    const [y, m, d] = key.split("-").map(Number);
-    return new Date(y, (m || 1) - 1, d || 1);
-};
-
-export const shiftKey = (key: string, days: number): string => {
-    const d = keyToDate(key);
-    d.setDate(d.getDate() + days);
-    return toDateKey(d);
-};
 
 const safeHour = (resetHour?: number) =>
     typeof resetHour === "number" && resetHour >= 0 && resetHour <= 23 ? resetHour : 0;
@@ -42,7 +29,7 @@ export const todayKeyFor = (resetHour = 0, now: Date = new Date()): string => {
     const boundary = new Date(now);
     boundary.setHours(safeHour(resetHour), 0, 0, 0);
     if (now < boundary) boundary.setDate(boundary.getDate() - 1);
-    return toDateKey(boundary);
+    return localDateKey(boundary);
 };
 
 export const dayBucket = (key: string, resetHour = 0, todayKey?: string): DayBucket => {

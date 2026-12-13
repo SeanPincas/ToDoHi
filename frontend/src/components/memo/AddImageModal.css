@@ -1,0 +1,374 @@
+/* ==========================================================================
+   AddImageModal.css  the picture box (drop zone / crop frame), shape and
+   zoom tools
+   ========================================================================== */
+.add-image-page .add-image-box {
+    position: relative;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    height: calc(7 * var(--rule));
+    padding: 0;
+    overflow: hidden;
+    border-style: dashed;
+    border-width: 2px;
+    border-color: color-mix(in srgb, var(--field-border) 55%, transparent);
+    border-radius: var(--field-radius);
+    background: url(../../assets/cork-board-soft.webp) center / cover;
+}
+
+.add-image-page .add-image-box.has-picture {
+    border-style: solid;
+    border-width: var(--ink-nib-width);
+    border-color: var(--field-border);
+}
+
+.add-image-page .add-image-box.is-dropping {
+    border-color: var(--blue-dark, #1e4276);
+    box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--blue-light, #4a90e2) 35%, transparent);
+}
+
+/* nothing chosen yet: a paper card on the cork */
+.add-image-drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    max-width: 82%;
+    padding: 16px 22px;
+    border: 0;
+    border-radius: 10px;
+    background: rgba(251, 248, 241, 0.95);
+    box-shadow: 0 6px 14px -6px rgba(40, 25, 10, 0.5);
+    font: inherit;
+    color: var(--ink-pen, #1b2a4a);
+    cursor: pointer;
+    transform: rotate(-1deg);
+    transition: transform 0.15s ease;
+}
+
+.add-image-drop:hover:not(:disabled) {
+    transform: rotate(0deg) translateY(-2px);
+}
+
+.add-image-drop:disabled {
+    cursor: not-allowed;
+    opacity: 0.8;
+}
+
+.add-image-drop svg {
+    width: 34px;
+    height: 34px;
+}
+
+.add-image-drop strong {
+    font-family: var(--font-heading);
+    font-size: 18px;
+}
+
+.add-image-drop small {
+    font-size: 13px;
+    color: var(--text-muted, #6f6a60);
+    text-align: center;
+}
+
+/* the crop frame: a white-bordered print, drag to frame */
+.add-image-frame {
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 0 0 4px #fff, 0 8px 16px rgba(20, 12, 4, 0.45);
+    cursor: grab;
+    touch-action: none;
+}
+
+.add-image-frame:active {
+    cursor: grabbing;
+}
+
+.add-image-frame:focus-visible {
+    outline: 3px solid var(--ink-pen-focus, #0b1630);
+    outline-offset: 6px;
+}
+
+.add-image-frame img {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    max-width: none;
+    user-select: none;
+    pointer-events: none;
+}
+
+/* thirds guide while framing */
+.add-image-thirds {
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(90deg, transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.5) calc(33.33% - 0.5px) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px) calc(66.66% - 0.5px), rgba(255, 255, 255, 0.5) calc(66.66% - 0.5px) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px)),
+        linear-gradient(transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.5) calc(33.33% - 0.5px) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px) calc(66.66% - 0.5px), rgba(255, 255, 255, 0.5) calc(66.66% - 0.5px) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px));
+    pointer-events: none;
+}
+
+/* edit: the pinned picture, as it is */
+.add-image-saved {
+    max-width: calc(100% - 24px);
+    max-height: calc(100% - 24px);
+    box-shadow: 0 0 0 4px #fff, 0 8px 16px rgba(20, 12, 4, 0.45);
+}
+
+/* shape + zoom row */
+.add-image-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    min-height: var(--rule);
+}
+
+.add-image-shapes {
+    display: flex;
+    gap: 6px;
+}
+
+.add-image-shape {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 9px;
+    border: 1.5px solid rgba(27, 42, 74, 0.35);
+    border-radius: 8px;
+    background: var(--field-bg);
+    font: inherit;
+    font-size: 13.5px;
+    color: var(--ink-pen, #1b2a4a);
+    cursor: pointer;
+}
+
+.add-image-shape i {
+    display: inline-block;
+    border: 1.6px solid currentColor;
+    border-radius: 2px;
+}
+
+.add-image-shape--original i { width: 14px; height: 10px; border-style: dashed; }
+.add-image-shape--square i { width: 11px; height: 11px; }
+.add-image-shape--landscape i { width: 14px; height: 10px; }
+.add-image-shape--portrait i { width: 10px; height: 14px; }
+
+.add-image-shape.is-on {
+    border-color: var(--ink-pen, #1b2a4a);
+    background: var(--ink-pen, #1b2a4a);
+    color: #fbf6ea;
+}
+
+.add-image-shape:focus-visible {
+    outline: 2px solid var(--ink-pen-focus, #0b1630);
+    outline-offset: 2px;
+}
+
+.add-image-zoom {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.add-image-page .btn.add-image-zoom-btn {
+    width: 28px;
+    height: 28px;
+    margin: 0;
+    padding: 0;
+}
+
+.add-image-page .btn.add-image-zoom-btn svg {
+    width: 13px;
+    height: 13px;
+}
+
+.add-image-zoom input[type="range"] {
+    width: 110px;
+    accent-color: var(--ink-pen, #1b2a4a);
+}
+
+.add-image-page .btn--link.add-image-change {
+    margin-left: 4px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.add-memo-count.is-full {
+    color: #8e3229;
+    font-weight: 700;
+}
+
+@media (max-width: 600px) {
+    .add-image-page .add-image-box {
+        height: calc(6 * var(--rule));
+    }
+
+    .add-image-zoom input[type="range"] {
+        width: 80px;
+    }
+}
+
+/* ---- on the ruled lines -----------------------------------------------------
+   the picture box takes 7 rows (inset from the lines like every field box);
+   shapes and zoom each take exactly one row, so everything below stays on
+   the lines */
+.add-image-page .add-image-box {
+    height: calc(7 * var(--rule) - 2 * var(--rule) * var(--control-gap-ratio));
+    margin-block: calc(var(--rule) * var(--control-gap-ratio));
+}
+
+.add-image-tools {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 0;
+    height: calc(2 * var(--rule));
+    min-height: 0;
+}
+
+.add-image-shapes,
+.add-image-zoom {
+    align-items: center;
+    height: var(--rule);
+}
+
+.add-image-page .btn--link.add-image-change {
+    height: var(--rule);
+    line-height: var(--rule);
+}
+
+@media (max-width: 600px) {
+    .add-image-page .add-image-box {
+        height: calc(6 * var(--rule) - 2 * var(--rule) * var(--control-gap-ratio));
+    }
+}
+
+/* a polaroid: the shape is fixed (square), said in a small note */
+.add-image-shape-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: var(--rule);
+    font-size: 14px;
+    color: var(--text-muted, #6f6a60);
+}
+
+.add-image-shape-note i {
+    display: inline-block;
+    width: 11px;
+    height: 13px;
+    border: 1.6px solid currentColor;
+    border-bottom-width: 4px;
+    border-radius: 2px;
+}
+
+/* a sticker while framing: a checkerboard behind it shows the see-through
+   parts, and the white die-cut edge shows on the print */
+.add-image-box.is-sticker .add-image-frame {
+    background: repeating-conic-gradient(#e9e4d8 0 25%, #fdfcf8 0 50%) 0 0 / 16px 16px;
+    box-shadow: 0 0 0 2px rgba(27, 42, 74, 0.35);
+}
+
+.add-image-box.is-sticker .add-image-saved {
+    box-shadow: none;
+    filter: drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff) drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff) drop-shadow(0 5px 5px rgba(40, 25, 10, 0.4));
+}
+
+/* ==========================================================================
+   POLAROID while framing: the photo in its white frame, a deep strip below
+   with the caption written live in the chosen marker
+   ========================================================================== */
+.add-polaroid {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-sizing: border-box;
+    padding: 12px 12px 0;
+    background: linear-gradient(170deg, #fffefa, #f1eee5);
+    border-radius: 2px;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06), 0 10px 18px rgba(20, 12, 4, 0.45);
+    transform: rotate(-1deg);
+}
+
+.add-polaroid .add-image-frame {
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.add-polaroid-saved {
+    display: block;
+    width: auto;
+    height: calc(7 * var(--rule) - 2 * var(--rule) * var(--control-gap-ratio) - 16px - 12px - 54px);
+    object-fit: cover;
+}
+
+.add-polaroid-strip {
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    height: 54px;
+    padding: 0 6px;
+    overflow: hidden;
+    font-family: "Permanent Marker", "Caveat", cursive;
+    font-size: 19px;
+    line-height: 1.1;
+    color: var(--marker, #1e3a6b);
+    text-align: center;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.add-polaroid-strip em {
+    font-style: normal;
+    opacity: 0.35;
+}
+
+/* a marker swatch: a little pen, cap in the ink colour */
+.add-polaroid-marker {
+    position: relative;
+    width: 14px;
+    height: calc(var(--rule) * 0.72);
+    padding: 0;
+    border: 0;
+    border-radius: 4px 4px 3px 3px;
+    background: linear-gradient(to bottom, var(--marker) 0 42%, #f3f0e7 42% 46%, #e2ddd0 46%);
+    box-shadow: inset -2px 0 0 rgba(0, 0, 0, 0.12), 0 2px 3px rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+    transform: rotate(-12deg);
+    transition: transform 0.15s ease;
+}
+
+.add-polaroid-marker::before {
+    content: "";
+    position: absolute;
+    top: -5px;
+    left: 3px;
+    width: 8px;
+    height: 6px;
+    border-radius: 3px 3px 0 0;
+    background: var(--marker);
+}
+
+.add-polaroid-marker:hover {
+    transform: rotate(0deg) translateY(-2px);
+}
+
+.add-polaroid-marker.is-on {
+    transform: rotate(0deg) translateY(-3px);
+    outline: 2px solid var(--ink-pen, #1b2a4a);
+    outline-offset: 3px;
+}
+
+.add-polaroid-marker:focus-visible {
+    outline: 2.5px solid var(--ink-pen-focus, #0b1630);
+    outline-offset: 3px;
+}
+
+/* zoomed out, the frame's empty edges show white (as they'll be saved) */
+.add-image-frame {
+    background: #fff;
+}

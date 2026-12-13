@@ -185,10 +185,54 @@ function getCycleWindow(resetHour, now = new Date(), timeZone = DEFAULT_APP_TIME
     };
 }
 
+// ============================================================================
+// TASK CYCLE EVENT AT: the moment that puts a finished task in a cycle
+// (done → when it was ticked off; missed → its deadline). Shared with the
+// rule below by the Review and the Task Archive.
+// ============================================================================
+function getTaskCycleEventAt(task) {
+    if (!task) return null;
+
+    if (task.status === "completed") {
+        return task.completedAt ?? task.createdAt ?? null;
+    }
+
+    if (task.status === "failed") {
+        return task.deadline
+            ?? task.failedAt
+            ?? task.createdAt
+            ?? null;
+    }
+
+    return null;
+}
+
+// ============================================================================
+// IS WITHIN PREVIOUS CYCLE: did this event happen in the cycle that just ended?
+// The one rule for "yesterday", shared by the Review and the Task Archive so
+// the two can never disagree.
+// Treat the exact reset boundary as part of the cycle that just ended. This
+// keeps tasks that fail/complete exactly at resetHour visible in the
+// previous-cycle review instead of dropping into a gap between cycles.
+// ============================================================================
+function isWithinPreviousCycle(dateValue, cycleWindow) {
+    if (!dateValue) return false;
+
+    const eventAt = new Date(dateValue);
+
+    if (Number.isNaN(eventAt.getTime())) {
+        return false;
+    }
+
+    return eventAt >= cycleWindow.previousCycleStart && eventAt <= cycleWindow.currentCycleStart;
+}
+
 module.exports = {
     DEFAULT_APP_TIME_ZONE,
     normalizeResetHour,
     computeRepeatDeadline,
     computeRepeatCycleKey,
-    getCycleWindow
+    getCycleWindow,
+    getTaskCycleEventAt,
+    isWithinPreviousCycle
 };

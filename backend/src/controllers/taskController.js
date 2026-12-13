@@ -372,7 +372,7 @@ exports.repeatTasks = async (req, res) => {
 
         res.status(result.statusCode).json(result.body);
     } catch (err) {
-        console.log("[repeatTasks] Error:", err);
+        console.error("[taskController] repeatTasks failed:", err);
         res.status(500).json({ message: "Error Repeating Tasks", error: err.message })
     }
 };

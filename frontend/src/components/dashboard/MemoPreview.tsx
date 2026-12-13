@@ -23,11 +23,13 @@ const MemoPreview: React.FC = () => {
     const hasMemos = memos.length > 0;
 
     const visibleMemos = useMemo(() => {
+        // the dashboard card shows memos and lists only (no pictures or stickers)
+        const notes = memos.filter((memo) => !memo.kind || memo.kind === "memo" || memo.kind === "list");
         if (alphabetSort === "none") {
-            return memos;
+            return notes;
         }
 
-        const sorted = [...memos].sort((a, b) =>
+        const sorted = [...notes].sort((a, b) =>
             a.title.localeCompare(b.title, undefined, {
                 sensitivity: "base",
             })
@@ -199,11 +201,23 @@ const MemoPreview: React.FC = () => {
                                 const CategoryIcon = Icons[getMemoCategoryIconKey(memo.category)];
                                 const isSelected = selectedMemoIds.has(memo._id);
                                 const formattedCreatedAt = formatMemoDate(memo.createdAt);
+                                // a list: the two-row card in the grid has room for 7 rows; 3 in list view
+                                const bulletCount = layoutMode === "grid" ? 7 : 3;
                                 return (
                                     <div
                                         key={memo._id}
-                                        className={`memo-preview-item ${layoutMode === "list" ? "list-layout" : "grid-layout"} ${isMultiDeleteMode ? "delete-mode" : ""} ${isSelected ? "selected" : ""}`}
-                                        style={{ backgroundColor: memo.containerColor }}
+                                        className={`memo-preview-item ${memo.kind === "list" ? "is-list" : ""} ${layoutMode === "list" ? "list-layout" : "grid-layout"} ${isMultiDeleteMode ? "delete-mode" : ""} ${isSelected ? "selected" : ""}`}
+                                        style={{ backgroundColor: memo.containerColor, "--memo-paper": memo.containerColor } as React.CSSProperties}
+                                        role={isMultiDeleteMode ? "checkbox" : undefined}
+                                        aria-checked={isMultiDeleteMode ? isSelected : undefined}
+                                        aria-label={isMultiDeleteMode ? `Pick ${memo.title} to delete` : undefined}
+                                        tabIndex={isMultiDeleteMode ? 0 : undefined}
+                                        onKeyDown={(event) => {
+                                            if (isMultiDeleteMode && (event.key === " " || event.key === "Enter")) {
+                                                event.preventDefault();
+                                                toggleMemoSelection(memo._id);
+                                            }
+                                        }}
                                         onClick={() => {
                                             if (isMultiDeleteMode) {
                                                 toggleMemoSelection(memo._id);
@@ -217,23 +231,11 @@ const MemoPreview: React.FC = () => {
                                             });
                                         }}
                                     >
-                                        {isMultiDeleteMode && layoutMode === "list" && (
-                                            <label
-                                                className="memo-preview-checkbox-hitbox"
-                                                onClick={(event) => event.stopPropagation()}
-                                            >
-                                                <input
-                                                    type="checkbox"
-                                                    checked={isSelected}
-                                                    onChange={() => toggleMemoSelection(memo._id)}
-                                                />
-                                            </label>
-                                        )}
-
-                                        {isMultiDeleteMode && isSelected && (
-                                            <div className="memo-preview-delete-overlay" aria-hidden="true">
-                                                <Icons.Close className="memo-preview-delete-overlay-icon" />
-                                            </div>
+                                        {/* delete mode: a round tick in the corner (empty ring = not picked) */}
+                                        {isMultiDeleteMode && (
+                                            <span className={`memo-pick ${isSelected ? "is-on" : ""}`} aria-hidden="true">
+                                                {isSelected && <Icons.Confirm />}
+                                            </span>
                                         )}
 
                                         {/* washi tape in the memo's pin colour (was a pin dot) */}
@@ -251,6 +253,20 @@ const MemoPreview: React.FC = () => {
                                             <div className="memo-preview-category">
                                                 <CategoryIcon /> {memo.category}
                                             </div>
+
+                                            {/* a list: its first rows as bullets */}
+                                            {memo.kind === "list" && (memo.listItems?.length ?? 0) > 0 && (
+                                                <ul className="memo-preview-bullets">
+                                                    {memo.listItems!.slice(0, bulletCount).map((row, i) => (
+                                                        <li key={i} className={row.done ? "is-done" : ""}>
+                                                            {row.text}
+                                                        </li>
+                                                    ))}
+                                                    {memo.listItems!.length > bulletCount && (
+                                                        <li className="memo-preview-bullets-more">+{memo.listItems!.length - bulletCount} more</li>
+                                                    )}
+                                                </ul>
+                                            )}
                                         </div>
 
                                         <span className="memo-preview-created-at">
@@ -267,12 +283,18 @@ const MemoPreview: React.FC = () => {
                     <div className="memo-preview-mode-actions">
                         <button
                             type="button"
-                            className="btn-danger-rect primary-btn memo-preview-mode-action-btn"
+                            className="btn btn--danger btn--block memo-preview-delete-btn"
                             disabled={selectedCount === 0 || busyDelete}
                             onClick={handleDeleteSelected}
                         >
                             <Icons.Delete />
-                            <span className="memo-main-action-text">{busyDelete ? "Deleting..." : `Delete Selected (${selectedCount})`}</span>
+                            <span className="memo-main-action-text">
+                                {busyDelete
+                                    ? "Deleting..."
+                                    : selectedCount === 0
+                                        ? "Pick memos to delete"
+                                        : `Delete ${selectedCount} ${selectedCount === 1 ? "memo" : "memos"}`}
+                            </span>
                         </button>
                     </div>
                 )}
