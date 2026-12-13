@@ -9,6 +9,9 @@ router.patch("/preference", authMiddleware, userController.updatePreference);
 // account details: not for guest notebooks
 router.patch("/profile", authMiddleware, guestGuard, userController.updateProfile);
 router.patch("/change-password", authMiddleware, guestGuard, userController.changePassword);
-router.patch("/upload-profile", authMiddleware, guestGuard, upload.single("profilePicture"), userController.uploadProfilePicture);
+// TEMPORARY (testing): guests may change their profile photo too. To block
+// them again, put guestGuard back after authMiddleware. A guest's photos are
+// deleted with the rest of their data when the guest expires.
+router.patch("/upload-profile", authMiddleware, upload.single("profilePicture"), userController.uploadProfilePicture);
 
 module.exports = router;

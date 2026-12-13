@@ -10,7 +10,7 @@ const Task = require("../models/taskModel");
 const TaskArchive = require("../models/taskArchiveModel");
 const User = require("../models/userModel");
 const { buildArchiveRecord } = require("./taskArchive");
-const { computeRepeatCycleKey, getCycleWindow } = require("./resetCycle");
+const { computeRepeatCycleKey, getCycleWindow, getTaskCycleEventAt, isWithinPreviousCycle } = require("./resetCycle");
 const userSyncLocks = new Map();
 
 async function upsertArchiveRecords(archiveRecords = []) {
@@ -39,34 +39,7 @@ async function upsertArchiveRecords(archiveRecords = []) {
     };
 }
 
-function getTaskCycleEventAt(task) {
-    if (!task) return null;
 
-    if (task.status === "completed") {
-        return task.completedAt ?? task.createdAt ?? null;
-    }
-
-    if (task.status === "failed") {
-        return task.deadline
-            ?? task.failedAt
-            ?? task.createdAt
-            ?? null;
-    }
-
-    return null;
-}
-
-function isWithinPreviousCycle(dateValue, cycleWindow) {
-    if (!dateValue) return false;
-
-    const eventAt = new Date(dateValue);
-
-    if (Number.isNaN(eventAt.getTime())) {
-        return false;
-    }
-
-    return eventAt >= cycleWindow.previousCycleStart && eventAt <= cycleWindow.currentCycleStart;
-}
 
 function isTaskOlderThanReviewWindow(task, cycleWindow) {
     const eventAtValue = getTaskCycleEventAt(task);

@@ -41,6 +41,7 @@ exports.getStats = async (req, res) => {
             stats: user.stats
         });
     } catch (err) {
+        console.error("[statsController] getStats failed:", err);
         return res.status(500).json({
             message: "Error Fetching Stats",
             error: err.message
@@ -150,6 +151,7 @@ exports.getStatsHistory = async (req, res) => {
             })),
         });
     } catch (err) {
+        console.error("[statsController] getStatsHistory failed:", err);
         return res.status(500).json({
             message: "Error Fetching Stats History",
             error: err.message,

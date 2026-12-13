@@ -45,6 +45,8 @@ const userSchema = new mongoose.Schema({
         bookmarkStyle: { type: String, default: "bookmark-1" },
         wallpaperStyle: { type: String, default: "default" },
         frameStyle: { type: String, default: "frame-oak" },
+        // how the Memo Board's name is lettered (frontend utils/namePlateStyles.ts)
+        namePlateStyle: { type: String, default: "plate-brass" },
         // Leather book cover colour (#rrggbb). Presets live in the frontend's
         // utils/coverStyles.ts; any valid hex is accepted for custom colours.
         coverColor: {

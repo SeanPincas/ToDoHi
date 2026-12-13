@@ -14,9 +14,11 @@ const bcrypt = require("bcryptjs");
 const User = require("../models/userModel.js");
 const Task = require("../models/taskModel.js");
 const Memo = require("../models/memoModel.js");
+const { deleteMemoImageFile } = require("./memoImages");
 const DailyPlan = require("../models/dailyPlanModel.js");
 const PlanHistory = require("../models/planHistoryModel.js");
 const DayRoutine = require("../models/dayRoutineModel.js");
+const StoredFile = require("../models/storedFileModel.js");
 const TaskArchive = require("../models/taskArchiveModel.js");
 const TaskCollection = require("../models/taskCollectionModel.js");
 
@@ -24,7 +26,7 @@ const GUEST_TTL_HOURS = 24;
 const GUEST_EMAIL_DOMAIN = "guest.todohi.app";
 
 // Every collection that stores per-user data (keyed by userId).
-const USER_DATA_MODELS = [Task, Memo, DailyPlan, PlanHistory, TaskArchive, TaskCollection, DayRoutine];
+const USER_DATA_MODELS = [Task, Memo, DailyPlan, PlanHistory, TaskArchive, TaskCollection, DayRoutine, StoredFile];
 
 const hoursFromNow = (h, now = new Date()) => new Date(now.getTime() + h * 60 * 60 * 1000);
 
@@ -265,7 +267,7 @@ async function seedGuestData(userId, { todayKey, now = new Date() } = {}) {
         { title: "Study notes", pinColor: "#2f9e45", content: "Spaced repetition beats cramming. Review yesterday's notes before starting new ones.", category: "study", containerColor: "#e6f5e1", position: { xPct: 78, yPct: 24, z: 8 } },
         { title: "Grocery list", pinColor: "#cc6b14", content: "Rice, eggs, coffee, bananas, spinach, oat milk, dish soap.", category: "shopping", containerColor: "#ffe1c4", position: { xPct: 28, yPct: 50, z: 7 } },
         { title: "Workout plan", pinColor: "#1a938c", content: "Mon: run 3 km. Wed: push-ups and squats. Fri: yoga. Rest on Sunday.", category: "fitness", containerColor: "#d3f8df", position: { xPct: 58, yPct: 46, z: 6 } },
-        { title: "Books to read", pinColor: "#6e3acb", content: "Atomic Habits, Deep Work, The Little Prince, Ikigai.", category: "learning", containerColor: "#e4d6ff", position: { xPct: 84, yPct: 52, z: 5 } },
+        { kind: "list", title: "Books to read", pinColor: "#6e3acb", content: "", listItems: [{ text: "Atomic Habits", done: true }, { text: "Deep Work" }, { text: "The Little Prince" }, { text: "Ikigai" }], category: "learning", containerColor: "#e4d6ff", position: { xPct: 84, yPct: 52, z: 5 } },
         { title: "Budget this month", pinColor: "#c9a41c", content: "Rent first, then bills. Put 20% into savings on payday. Track every coffee.", category: "finance", containerColor: "#fff2b3", position: { xPct: 14, yPct: 76, z: 4 } },
         { title: "Recipe: garlic rice", pinColor: "#d14a87", content: "Day-old rice, lots of garlic fried golden, a pinch of salt. Top with a fried egg.", category: "cooking", containerColor: "#ffdad6", position: { xPct: 40, yPct: 78, z: 3 } },
         { title: "Gift ideas", pinColor: "#9c6bff", content: "Mom: a plant. Dad: a good pen. Best friend: concert tickets.", category: "social", containerColor: "#ffd6ec", position: { xPct: 66, yPct: 74, z: 2 } },
@@ -375,6 +377,9 @@ async function cleanupExpiredGuests(now = new Date()) {
 
     const ids = expired.map((u) => u._id);
     const idStrings = ids.map(String); // DailyPlan stores userId as a string
+    // guests' pinned pictures: delete their files before their memos go
+    const pictures = await Memo.find({ userId: { $in: ids }, imageUrl: { $nin: ["", null] } }).select("imageUrl").lean();
+    await Promise.all(pictures.map((memo) => deleteMemoImageFile(memo.imageUrl)));
     await Promise.all(USER_DATA_MODELS.map((Model) => Model.deleteMany({ userId: { $in: Model === DailyPlan ? idStrings : ids } })));
     await User.deleteMany({ _id: { $in: ids } });
 
