@@ -60,6 +60,15 @@ const Sidebar = () => {
         maxOffset: 0,
     });
 
+    // tell the phone tab bar when the bookmark closes, so it can come back
+    const wasOpenRef = useRef(false);
+    useEffect(() => {
+        if (wasOpenRef.current && !open) {
+            window.dispatchEvent(new CustomEvent("todohi:sidebar-bookmark-closed"));
+        }
+        wasOpenRef.current = open;
+    }, [open]);
+
     const toggleSidebar = () => setOpen((prev) => !prev);
     const closeSidebar = () => setOpen(false);
 

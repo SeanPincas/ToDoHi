@@ -10,6 +10,7 @@ import { updateUserPreferences } from "../api/userApi";
 import { useMemoContext } from "../context/MemoContext";
 import { useAuthContext } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import MobileBottomNav from "../components/layout/MobileBottomNav";
 import { Icons } from "../styles/iconLibrary";
 import {
     DEFAULT_FRAME_STYLE,
@@ -63,6 +64,27 @@ const MemoBoardPage: React.FC = () => {
 
     const navigate = useNavigate();
     const location = useLocation();
+
+    // phones: the same bottom tab bar as the dashboard, with Memo marked
+    const PHONE_QUERY = "(max-width: 767px)";
+    const [isPhone, setIsPhone] = useState(() => typeof window !== "undefined" && window.matchMedia(PHONE_QUERY).matches);
+    const [isBottomNavExpanded, setIsBottomNavExpanded] = useState(true);
+    const memoPageRef = useRef<HTMLDivElement | null>(null);
+
+    useEffect(() => {
+        const query = window.matchMedia(PHONE_QUERY);
+        const onChange = () => setIsPhone(query.matches);
+        query.addEventListener("change", onChange);
+        return () => query.removeEventListener("change", onChange);
+    }, []);
+
+    // like the dashboard: the rail hides and the bookmark opens from the bar
+    useEffect(() => {
+        const wrapper = memoPageRef.current?.closest(".layout-wrapper");
+        if (!(wrapper instanceof HTMLElement)) return;
+        wrapper.classList.toggle("mobile-dashboard-nav-mode", isPhone);
+        return () => wrapper.classList.remove("mobile-dashboard-nav-mode");
+    }, [isPhone]);
 
     // Memo id passed from MemoPreview via navigate("/memoboard", { state })
     // sent by the dashboard: open this memo, or the Add Memo page, on arrival
@@ -357,6 +379,7 @@ const MemoBoardPage: React.FC = () => {
 
     return (
         <div
+            ref={memoPageRef}
             className="memo-board-page"
             style={{
                 ["--memo-page-bg-base" as string]: memoWallpaperTheme.pageBase,
@@ -586,6 +609,17 @@ const MemoBoardPage: React.FC = () => {
                     </div>
                 </DndContext>
             </div>
+
+            {isPhone ? (
+                <MobileBottomNav
+                    active="memo"
+                    expanded={isBottomNavExpanded}
+                    onExpandedChange={setIsBottomNavExpanded}
+                    onMemo={() => window.scrollTo({ top: 0 })}
+                    onTodo={() => navigate("/")}
+                    onPlanner={() => navigate("/", { state: { mobilePage: 1 } })}
+                />
+            ) : null}
         </div>
     );
 };

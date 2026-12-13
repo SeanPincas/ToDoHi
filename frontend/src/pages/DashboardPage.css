@@ -273,226 +273,6 @@
     border-radius: 999px;
 }
 
-.mobile-book-bottom-nav {
-    --mobile-bottom-nav-top-bg: #D9A84E;
-    --mobile-bottom-nav-top-border: #9A6A24;
-    --mobile-bottom-nav-top-hover: #E8BF68;
-    --mobile-bottom-nav-top-text: #5A3A12;
-    --mobile-bottom-nav-bottom-bg: #E6C982;
-    --mobile-bottom-nav-bottom-border: #A77A2E;
-    --mobile-bottom-nav-bottom-hover: #F0D894;
-    --mobile-bottom-nav-bottom-text: #5A3A12;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: 100%;
-    z-index: 18;
-    pointer-events: none;
-    display: none;
-    transform: translateY(0);
-    transition: transform 220ms ease;
-}
-
-.mobile-book-bottom-nav.is-minimized {
-    transform: translateY(calc(100% + env(safe-area-inset-bottom, 0px)));
-}
-
-.mobile-book-bottom-nav-inner {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: clamp(6px, 1.2vw, 10px);
-    padding: clamp(8px, 1.8vw, 12px) clamp(10px, 2vw, 16px) calc(clamp(8px, 1.8vw, 12px) + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid var(--mobile-bottom-nav-bottom-border);
-    border-left: 0;
-    border-right: 0;
-    border-bottom: 0;
-    border-radius: 0;
-    background: linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--mobile-bottom-nav-bottom-bg) 88%, #fff 12%) 0%,
-        var(--mobile-bottom-nav-bottom-bg) 56%,
-        color-mix(in srgb, var(--mobile-bottom-nav-bottom-bg) 86%, #8d6221 14%) 100%
-    );
-    box-shadow:
-        0 -8px 20px rgba(67, 50, 24, 0.18),
-        inset 0 1px 0 rgba(255, 255, 255, 0.34);
-    pointer-events: auto;
-}
-
-.mobile-book-bottom-nav-item {
-    position: relative;
-}
-
-.mobile-book-bottom-nav-btn {
-    min-height: 52px;
-    width: 100%;
-    border: 1px solid color-mix(in srgb, var(--mobile-bottom-nav-top-border) 72%, #fff 28%);
-    border-radius: 12px;
-    background: linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--mobile-bottom-nav-top-bg) 34%, #fff 66%),
-        color-mix(in srgb, var(--mobile-bottom-nav-top-bg) 56%, #fff 44%)
-    );
-    color: var(--mobile-bottom-nav-top-text);
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    padding: 6px 4px 7px;
-    box-shadow:
-        0 3px 8px rgba(111, 78, 22, 0.18),
-        inset 0 1px 0 rgba(255, 255, 255, 0.52);
-    transition:
-        transform 180ms ease,
-        border-color 180ms ease,
-        background 180ms ease,
-        color 180ms ease;
-}
-
-.mobile-book-bottom-nav-btn:hover,
-.mobile-book-bottom-nav-btn:focus-visible,
-.mobile-book-bottom-nav-btn.is-active {
-    background: linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--mobile-bottom-nav-top-hover) 42%, #fff 58%),
-        color-mix(in srgb, var(--mobile-bottom-nav-top-hover) 68%, #fff 32%)
-    );
-    border-color: var(--mobile-bottom-nav-top-border);
-    transform: translateY(-1px);
-}
-
-.mobile-book-bottom-nav-btn:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--blue-light) 52%, #fff 48%);
-    outline-offset: 2px;
-}
-
-.mobile-book-bottom-nav-btn-home {
-    background:
-        linear-gradient(180deg, rgba(141, 193, 128, 0.94), rgba(125, 176, 114, 0.98)),
-        rgba(127, 175, 122, 0.96);
-    border-color: #4f7f4c;
-    color: #ffffff;
-}
-
-.mobile-book-bottom-nav-btn-home:hover,
-.mobile-book-bottom-nav-btn-home:focus-visible {
-    background:
-        linear-gradient(180deg, rgba(150, 203, 137, 0.96), rgba(113, 158, 104, 0.98)),
-        rgba(107, 158, 104, 0.98);
-}
-
-.mobile-book-bottom-nav-icon {
-    font-size: 17px;
-    flex-shrink: 0;
-}
-
-.mobile-book-bottom-nav-label {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-family: var(--font-body, 'Kalam', sans-serif);
-    font-size: 11px;
-    line-height: 1;
-    text-align: center;
-    transform: translateY(0.5px);
-}
-
-.mobile-book-bottom-nav-menu {
-    position: absolute;
-    left: 50%;
-    bottom: calc(100% + 10px);
-    transform: translateX(-50%) translateY(8px);
-    min-width: 156px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 8px;
-    border: 1px solid var(--mobile-bottom-nav-bottom-border);
-    border-radius: 14px;
-    background: linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--mobile-bottom-nav-bottom-bg) 82%, #fff 18%),
-        color-mix(in srgb, var(--mobile-bottom-nav-bottom-bg) 92%, #8d6221 8%)
-    );
-    box-shadow:
-        0 12px 24px rgba(111, 78, 22, 0.18),
-        inset 0 1px 0 rgba(255, 255, 255, 0.42);
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition:
-        opacity 180ms ease,
-        transform 180ms ease,
-        visibility 180ms ease;
-}
-
-.mobile-book-bottom-nav-menu-item.is-open .mobile-book-bottom-nav-menu {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transform: translateX(-50%) translateY(0);
-}
-
-.mobile-book-bottom-nav-menu-settings {
-    left: auto;
-    right: 0;
-    transform: translateY(8px);
-}
-
-.mobile-book-bottom-nav-menu-item.is-open .mobile-book-bottom-nav-menu-settings {
-    transform: translateY(0);
-}
-
-.mobile-book-bottom-nav-menu-btn {
-    width: 100%;
-    min-height: 40px;
-    border: 1px solid color-mix(in srgb, var(--mobile-bottom-nav-top-border) 64%, #fff 36%);
-    border-radius: 14px;
-    background: linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--mobile-bottom-nav-top-bg) 34%, #fff 66%),
-        color-mix(in srgb, var(--mobile-bottom-nav-top-bg) 56%, #fff 44%)
-    );
-    color: var(--mobile-bottom-nav-top-text);
-    display: inline-flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
-    padding: 8px 11px;
-    font-family: var(--font-body, 'Kalam', sans-serif);
-    font-size: 12px;
-    line-height: 1;
-    text-align: left;
-    box-shadow:
-        0 4px 8px rgba(66, 52, 31, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.58);
-}
-
-.mobile-book-bottom-nav-menu-btn:hover,
-.mobile-book-bottom-nav-menu-btn:focus-visible {
-    background: linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--mobile-bottom-nav-top-hover) 42%, #fff 58%),
-        color-mix(in srgb, var(--mobile-bottom-nav-top-hover) 68%, #fff 32%)
-    );
-}
-
-.mobile-book-bottom-nav-menu-btn:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--blue-light) 52%, #fff 48%);
-    outline-offset: 2px;
-}
-
-.mobile-book-bottom-nav-menu-icon {
-    font-size: 15px;
-    flex-shrink: 0;
-}
-
-.mobile-book-bottom-nav-menu-btn-danger {
-    color: var(--danger-red, #d86d60);
-    border-color: color-mix(in srgb, var(--danger-red, #d86d60) 34%, var(--paper-attach-border) 66%);
-}
 
 .book-page {
     min-width: 0;
@@ -1087,9 +867,7 @@
         flex: 1;
     }
 
-    .mobile-book-bottom-nav {
-        display: block;
-    }
+    
 }
 
 @media (min-width: 768px) and (max-width: 1023px) {
@@ -1128,9 +906,7 @@
         gap: 10px;
     }
 
-    .mobile-book-bottom-nav {
-        display: none;
-    }
+    
 }
 
 @media (max-width: 600px) {
@@ -1232,32 +1008,15 @@
         width: auto;
     }
 
-    .mobile-book-bottom-nav {
-        left: 0;
-        right: 0;
-        bottom: 0;
-        width: 100%;
-    }
+    
 
-    .mobile-book-bottom-nav-inner {
-        gap: 5px;
-        padding: 7px 8px calc(7px + env(safe-area-inset-bottom, 0px));
-    }
+    
 
-    .mobile-book-bottom-nav-btn {
-        min-height: 48px;
-        border-radius: 10px;
-        padding: 5px 3px 6px;
-    }
+    
 
-    .mobile-book-bottom-nav-label {
-        font-size: 10px;
-    }
+    
 
-    .mobile-book-bottom-nav-menu {
-        min-width: 146px;
-        bottom: calc(100% + 8px);
-    }
+    
 }
 
 @media (max-width: 600px) {
@@ -1631,7 +1390,6 @@
     font-size: 11px;
     font-weight: 700;
 }
-
 
 
 /* To-Do: the task rows draw their own dividers, so the card's blue lines
@@ -2213,141 +1971,16 @@ body[data-theme="dark"] .memo-preview-card.index-card .memo-washi {
    Buttons are stitched tan leather patches (like the landing page buttons);
    the To-Do button is the green one. Follows the cover colour + dark theme.
    ========================================================================== */
-.mobile-book-bottom-nav-inner {
-    position: relative;
-    border-top: 0;
-    background-color: var(--leather-cover-base);
-    background-image: var(--leather-texture);
-    background-size: var(--leather-texture-size);
-    background-repeat: repeat;
-    background-blend-mode: var(--leather-texture-blend);
-    box-shadow:
-        0 -6px 18px rgba(0, 0, 0, 0.35),
-        inset 0 2px 0 rgba(255, 255, 255, 0.08);
-}
+
 
 /* gold stitching along the top edge */
-.mobile-book-bottom-nav-inner::before {
-    content: "";
-    position: absolute;
-    top: 4px;
-    left: 10px;
-    right: 10px;
-    border-top: 2px dashed rgba(246, 211, 138, 0.7);
-    pointer-events: none;
-}
 
-.mobile-book-bottom-nav-btn {
-    border: 0;
-    border-radius: 10px;
-    background-color: #8c5c2e;
-    background-image: url("../assets/textures/leather-grain.webp");
-    background-size: 240px;
-    background-blend-mode: soft-light;
-    outline: 1.5px dashed rgba(255, 248, 234, 0.65);
-    outline-offset: -5px;
-    color: #fff8ea;
-    box-shadow:
-        0 3px 0 rgba(0, 0, 0, 0.3),
-        0 5px 8px rgba(0, 0, 0, 0.3);
-    cursor: pointer;
-    transition: transform 160ms ease, filter 160ms ease, box-shadow 160ms ease;
-}
-
-.mobile-book-bottom-nav-btn:hover,
-.mobile-book-bottom-nav-btn:focus-visible,
-.mobile-book-bottom-nav-btn.is-active {
-    background-color: #9a6634;
-    background-image: url("../assets/textures/leather-grain.webp");
-    filter: brightness(1.08);
-    transform: translateY(-1px);
-}
-
-.mobile-book-bottom-nav-btn:active {
-    transform: translateY(1px);
-    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3), 0 2px 4px rgba(0, 0, 0, 0.3);
-}
-
-.mobile-book-bottom-nav-btn:focus-visible {
-    outline: 2.5px solid #fff8ea;
-    outline-offset: 2px;
-}
 
 /* To-Do: the green stitched patch */
-.mobile-book-bottom-nav-btn-home,
-.mobile-book-bottom-nav-btn-home:hover,
-.mobile-book-bottom-nav-btn-home:focus-visible {
-    background-color: #3d6b38;
-    background-image: url("../assets/textures/leather-grain.webp");
-    color: #fff8ea;
-}
 
-.mobile-book-bottom-nav-icon {
-    font-size: 19px;
-    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
-}
-
-.mobile-book-bottom-nav-label {
-    font-weight: 700;
-    font-size: 12px;
-    letter-spacing: 0.2px;
-    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
-}
 
 /* the More menu: a small sheet of ruled notebook paper */
-.mobile-book-bottom-nav-menu {
-    border: 0;
-    border-radius: 4px;
-    padding: 10px;
-    background: #fbf6ea repeating-linear-gradient(to bottom, transparent 0 27px, rgba(70, 110, 170, 0.16) 27px 28px);
-    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.4);
-}
 
-.mobile-book-bottom-nav-menu-btn {
-    border: 0;
-    border-radius: 8px;
-    background-color: #8c5c2e;
-    background-image: url("../assets/textures/leather-grain.webp");
-    background-size: 240px;
-    background-blend-mode: soft-light;
-    outline: 1.5px dashed rgba(255, 248, 234, 0.6);
-    outline-offset: -4px;
-    color: #fff8ea;
-    font-weight: 700;
-    font-size: 13px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-}
-
-.mobile-book-bottom-nav-menu-btn:hover,
-.mobile-book-bottom-nav-menu-btn:focus-visible {
-    background-color: #9a6634;
-    background-image: url("../assets/textures/leather-grain.webp");
-    filter: brightness(1.08);
-}
-
-.mobile-book-bottom-nav-menu-btn-danger,
-.mobile-book-bottom-nav-menu-btn-danger:hover,
-.mobile-book-bottom-nav-menu-btn-danger:focus-visible {
-    background-color: #8e2f24;
-    background-image: url("../assets/textures/leather-grain.webp");
-    color: #fff8ea;
-}
-
-@media (max-width: 600px) {
-    .mobile-book-bottom-nav-inner {
-        padding-top: 12px;
-    }
-
-    .mobile-book-bottom-nav-label {
-        font-size: 11px;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .mobile-book-bottom-nav-btn {
-        transition: none;
-    }
-}
 
 /* ==========================================================================
    Phone book mode polish
@@ -2444,9 +2077,15 @@ body[data-theme="dark"] .memo-preview-card.index-card .memo-washi {
     margin: 0;
 }
 
+/* the list fills exactly the space under the dial and scrolls inside it
+   (the half-row height measured for the side-by-side layout ran past the
+   card's bottom here, and its scrollbar spilled over the page dots) */
 .dashboard-page.mobile-book-mode .dailyplan-list {
     width: 100%;
-    align-self: start !important; /* beats the inline centring for the side-by-side layout */
+    align-self: stretch !important;
+    height: auto !important;
+    max-height: 100% !important;
+    min-height: 0;
 }
 
 .dashboard-page.mobile-book-mode .dailyplan-empty {

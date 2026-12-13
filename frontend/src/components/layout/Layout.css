@@ -351,3 +351,33 @@
 .notebook-sheet {
     background-position: 0 0, 0 0, 0 calc(var(--topbar-cut, 0px) + var(--topbar-line-gap, 6px) - var(--page-line-gap));
 }
+
+/* ---- tablets: the book sits centred on the desk (it used to run off the
+        right edge, which pushed the cover off-centre) ---- */
+@media (min-width: 768px) and (max-width: 1023px) {
+    .layout-wrapper {
+        padding-left: var(--layout-tablet-padding);
+        padding-right: var(--layout-tablet-padding);
+        justify-content: center;
+    }
+
+    .book-shell {
+        width: 100%;
+        transform: none;
+    }
+}
+
+/* ---- the phone tab bar keeps its own strip at the bottom, so it never
+        covers the page dots (MobileBottomNav toggles the body class) ---- */
+@media (max-width: 767px) {
+    body.has-mobile-bottom-nav .layout-wrapper {
+        --bottom-nav-room: calc(70px + env(safe-area-inset-bottom, 0px));
+        padding-bottom: calc(var(--shell-outer-pad) + var(--bottom-nav-room));
+    }
+
+    /* the book is sized to the screen, so it gives up the bar's height */
+    body.has-mobile-bottom-nav .layout-wrapper .book-shell {
+        height: calc(100vh - (2 * var(--shell-outer-pad)) - var(--bottom-nav-room));
+        max-height: calc(100vh - (2 * var(--shell-outer-pad)) - var(--bottom-nav-room));
+    }
+}

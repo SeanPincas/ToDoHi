@@ -1,10 +1,9 @@
 import { announce, PLANS_CHANGED, TASKS_CHANGED, type TaskChangeDetail } from "../utils/linkEvents";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import "./DashboardPage.css";
 
 import DashboardStats from "../components/dashboard/DashboardStats";
-import LogoutConfirmModal from "../components/common/modals/LogoutConfirmModal";
 import TodoPreview from "../components/dashboard/TodoPreview";
 import MemoPreview from "../components/dashboard/MemoPreview";
 import DailyPlanPreview from "../components/dashboard/DailyPlanPreview";
@@ -14,7 +13,7 @@ import { localDateKey } from "../utils/dateKeys";
 import DailyPlanModal from "../components/dailyPlan/DailyPlanModal";
 import PlanEditor from "../components/dailyPlan/PlanEditor";
 import strawhatIcon from "../assets/strawhat.webp";
-import UserSettingsModal from "../components/common/modals/UserSettingsModal";
+import MobileBottomNav, { type MobileNavTab } from "../components/layout/MobileBottomNav";
 import { Icons } from "../styles/iconLibrary";
 
 import { useTodo } from '../context/TodoContext';
@@ -82,18 +81,19 @@ const Dashboard: React.FC = () => {
         return () => window.removeEventListener(TASKS_CHANGED, reload);
     }, []);
     const [repeatChecked, setRepeatChecked] = useState(false);
-    const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState(false);
-    const [showUserSettingsModal, setShowUserSettingsModal] = useState(false);
     const [isMobileBottomNavExpanded, setIsMobileBottomNavExpanded] = useState(true);
     const [isMobileBookMode, setIsMobileBookMode] = useState(() => (
         typeof window !== "undefined"
             ? window.matchMedia(MOBILE_BOOK_MODE_QUERY).matches
             : false
     ));
-    const [activeMobilePageIndex, setActiveMobilePageIndex] = useState<number>(0);
+    const location = useLocation();
+    // another page can open a given book page (the memo board's Planner button)
+    const [activeMobilePageIndex, setActiveMobilePageIndex] = useState<number>(
+        () => (location.state as { mobilePage?: number } | null)?.mobilePage ?? 0
+    );
     const dashboardPageRef = useRef<HTMLDivElement | null>(null);
     const mobileBookStageRef = useRef<HTMLDivElement | null>(null);
-    const settingsMenuRef = useRef<HTMLDivElement | null>(null);
     const swipeStateRef = useRef<{
         active: boolean;
         startX: number;
@@ -156,46 +156,22 @@ const Dashboard: React.FC = () => {
         ));
     };
 
-    const closeMobileBottomMenus = () => {
-        setIsSettingsMenuOpen(false);
-    };
-
     const resetBottomNavSwipeState = () => {
         bottomNavSwipeStateRef.current = null;
     };
 
     const handleMobileMemoBoardOpen = () => {
-        closeMobileBottomMenus();
         navigate("/memoboard");
     };
 
     const handleMobileTodoOpen = () => {
-        closeMobileBottomMenus();
         goToMobilePage(0);
     };
 
     const handleMobilePlannerOpen = () => {
-        closeMobileBottomMenus();
         goToMobilePage(1);
     };
 
-    const handleMobileSidebarOpen = () => {
-        closeMobileBottomMenus();
-        setIsMobileBottomNavExpanded(false);
-        window.dispatchEvent(new CustomEvent("todohi:open-sidebar-bookmark"));
-    };
-
-    const handleMobileUserSettingsOpen = () => {
-        closeMobileBottomMenus();
-        setShowUserSettingsModal(true);
-    };
-
-    // the phone menu's Log out asks first, like the bookmark's
-    const [confirmLogout, setConfirmLogout] = useState(false);
-    const handleMobileLogout = () => {
-        closeMobileBottomMenus();
-        setConfirmLogout(true);
-    };
 
     const isMobileEmptySpaceInteractiveTarget = (target: HTMLElement | null) => {
         if (!target) return true;
@@ -256,13 +232,7 @@ const Dashboard: React.FC = () => {
 
         if (deltaX > 10 || deltaY > 10) return;
 
-        setIsMobileBottomNavExpanded((current) => {
-            const next = !current;
-            if (!next) {
-                closeMobileBottomMenus();
-            }
-            return next;
-        });
+        setIsMobileBottomNavExpanded((current) => !current);
     };
 
     const handleMobileEmptySpacePointerCancel = () => {
@@ -436,7 +406,6 @@ const Dashboard: React.FC = () => {
         if (absDeltaY >= MOBILE_BOTTOM_NAV_SWIPE_DISTANCE_PX && absDeltaY > absDeltaX) {
             if (deltaY < 0) {
                 setIsMobileBottomNavExpanded(false);
-                closeMobileBottomMenus();
             } else if (deltaY > 0) {
                 setIsMobileBottomNavExpanded(true);
             }
@@ -548,40 +517,9 @@ const Dashboard: React.FC = () => {
 
     useEffect(() => {
         if (!isMobileBookMode) {
-            closeMobileBottomMenus();
-        }
-    }, [isMobileBookMode]);
-
-    useEffect(() => {
-        if (!isMobileBookMode) {
             setIsMobileBottomNavExpanded(true);
         }
     }, [isMobileBookMode]);
-
-    useEffect(() => {
-        closeMobileBottomMenus();
-    }, [activeMobilePageIndex]);
-
-    useEffect(() => {
-        const handlePointerDown = (event: MouseEvent | TouchEvent) => {
-            const target = event.target as Node | null;
-            if (!target) return;
-
-            const clickedSettingsMenu = settingsMenuRef.current?.contains(target);
-
-            if (!clickedSettingsMenu) {
-                setIsSettingsMenuOpen(false);
-            }
-        };
-
-        document.addEventListener("mousedown", handlePointerDown);
-        document.addEventListener("touchstart", handlePointerDown);
-
-        return () => {
-            document.removeEventListener("mousedown", handlePointerDown);
-            document.removeEventListener("touchstart", handlePointerDown);
-        };
-    }, []);
 
     useEffect(() => {
         const layoutWrapper = dashboardPageRef.current?.closest(".layout-wrapper");
@@ -669,94 +607,12 @@ const Dashboard: React.FC = () => {
     );
 
 
-    const renderMobileBottomNav = () => (
-        <nav
-            className={`mobile-book-bottom-nav ${isMobileBottomNavExpanded ? "is-expanded" : "is-minimized"}`}
-            aria-label="Mobile dashboard navigation"
-        >
-            <div className="mobile-book-bottom-nav-inner">
-                <button
-                    type="button"
-                    className="mobile-book-bottom-nav-btn"
-                    aria-label="Open sidebar bookmark"
-                    onClick={handleMobileSidebarOpen}
-                >
-                    <Icons.Sidebar className="mobile-book-bottom-nav-icon" />
-                    <span className="mobile-book-bottom-nav-label">Sidebar</span>
-                </button>
-
-                <button
-                    type="button"
-                    className="mobile-book-bottom-nav-btn"
-                    aria-label="Open memo board"
-                    onClick={handleMobileMemoBoardOpen}
-                >
-                    <Icons.Memo className="mobile-book-bottom-nav-icon" />
-                    <span className="mobile-book-bottom-nav-label">Memo</span>
-                </button>
-
-                <button
-                    type="button"
-                    className="mobile-book-bottom-nav-btn mobile-book-bottom-nav-btn-home"
-                    aria-label="Go to To-Do page"
-                    onClick={handleMobileTodoOpen}
-                >
-                    <Icons.Todo className="mobile-book-bottom-nav-icon" />
-                    <span className="mobile-book-bottom-nav-label">Todo</span>
-                </button>
-
-                <button
-                    type="button"
-                    className="mobile-book-bottom-nav-btn"
-                    aria-label="Open planner page"
-                    onClick={handleMobilePlannerOpen}
-                >
-                    <Icons.Planner className="mobile-book-bottom-nav-icon" />
-                    <span className="mobile-book-bottom-nav-label">Planner</span>
-                </button>
-
-                <div
-                    ref={settingsMenuRef}
-                    className={`mobile-book-bottom-nav-item mobile-book-bottom-nav-menu-item ${isSettingsMenuOpen ? "is-open" : ""}`}
-                >
-                    <button
-                        type="button"
-                        className={`mobile-book-bottom-nav-btn ${isSettingsMenuOpen ? "is-active" : ""}`}
-                        aria-haspopup="menu"
-                        aria-expanded={isSettingsMenuOpen}
-                        aria-label="Open more menu"
-                        onClick={() => {
-                            setIsSettingsMenuOpen((current) => !current);
-                        }}
-                    >
-                        <Icons.Menu className="mobile-book-bottom-nav-icon" />
-                        <span className="mobile-book-bottom-nav-label">More</span>
-                    </button>
-
-                    <div className="mobile-book-bottom-nav-menu mobile-book-bottom-nav-menu-settings" role="menu" aria-label="More actions">
-                        <button
-                            type="button"
-                            className="mobile-book-bottom-nav-menu-btn"
-                            role="menuitem"
-                            onClick={handleMobileUserSettingsOpen}
-                        >
-                            <Icons.User className="mobile-book-bottom-nav-menu-icon" />
-                            <span>User Settings</span>
-                        </button>
-                        <button
-                            type="button"
-                            className="mobile-book-bottom-nav-menu-btn mobile-book-bottom-nav-menu-btn-danger"
-                            role="menuitem"
-                            onClick={handleMobileLogout}
-                        >
-                            <Icons.Off className="mobile-book-bottom-nav-menu-icon" />
-                            <span>Logout</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </nav>
-    );
+    // the green patch follows the page being read
+    const activeMobileTab: MobileNavTab | null =
+        activeMobilePage.id === "overview" ? "todo"
+            : activeMobilePage.id === "planner" ? "planner"
+                : activeMobilePage.id === "memos" ? "memo"
+                    : null;
 
     return (
         <div
@@ -1054,12 +910,16 @@ const Dashboard: React.FC = () => {
                 )}
             </div>
 
-            {isMobileBookMode ? renderMobileBottomNav() : null}
-
-            {showUserSettingsModal ? (
-                <UserSettingsModal onClose={() => setShowUserSettingsModal(false)} />
+            {isMobileBookMode ? (
+                <MobileBottomNav
+                    active={activeMobileTab}
+                    expanded={isMobileBottomNavExpanded}
+                    onExpandedChange={setIsMobileBottomNavExpanded}
+                    onMemo={handleMobileMemoBoardOpen}
+                    onTodo={handleMobileTodoOpen}
+                    onPlanner={handleMobilePlannerOpen}
+                />
             ) : null}
-            <LogoutConfirmModal open={confirmLogout} onClose={() => setConfirmLogout(false)} />
         </div>
     );
 };
