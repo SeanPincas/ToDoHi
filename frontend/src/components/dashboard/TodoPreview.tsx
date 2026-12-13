@@ -50,7 +50,7 @@ import {
     type TaskCategory,
 } from "../../utils/taskUtils";
 
-import "../../styles/buttonStyles.css"
+import "../../styles/ButtonStyles.css"
 
 const TODO_PREVIEW_TABS = ["all", "pending", "completed", "missed"] as const;
 type TodoPreviewTab = (typeof TODO_PREVIEW_TABS)[number];
