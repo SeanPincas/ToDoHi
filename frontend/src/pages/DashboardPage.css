@@ -2479,3 +2479,62 @@ body[data-theme="dark"] .memo-preview-card.index-card .memo-washi {
 .dashboard-page.mobile-book-mode .memo-preview-card .memo-preview-header-flower {
     display: none;
 }
+
+/* ==========================================================================
+   Phone + tablet book mode: the Stats page (tickets card + weekly charts)
+   ========================================================================== */
+.dashboard-page.mobile-book-mode .mobile-book-page-insights .mobile-book-page-stack {
+    gap: 12px;
+    padding-top: 4px;
+}
+
+.dashboard-page.mobile-book-mode .mobile-book-glance {
+    flex: 0 0 auto;
+}
+
+.dashboard-page.mobile-book-mode .mobile-book-glance .dashboard-stats-wrapper {
+    flex: 0 0 auto;
+}
+
+/* the charts card takes the rest of the page */
+.dashboard-page.mobile-book-mode .mobile-book-charts {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* the tickets' pop-up list: bigger and easier to read on a phone */
+.dashboard-page.mobile-book-mode .stats-ledger .stats-item {
+    min-height: 42px;
+    padding: 5px 14px;
+    gap: 12px;
+}
+
+.dashboard-page.mobile-book-mode .stats-ledger .stats-label {
+    font-size: 15.5px;
+}
+
+.dashboard-page.mobile-book-mode .stats-ledger .stats-item-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.dashboard-page.mobile-book-mode .stats-ledger .stats-value {
+    font-size: 22px;
+    min-width: 40px;
+}
+
+.dashboard-page.mobile-book-mode .stats-ledger .stats-meter {
+    height: 10px;
+    border-radius: 5px;
+}
+
+/* the tickets themselves: a touch larger */
+.dashboard-page.mobile-book-mode .stats-ticket .stats-stamp-value {
+    font-size: 26px;
+}
+
+.dashboard-page.mobile-book-mode .stats-ticket .stats-stamp-label {
+    font-size: 14px;
+}

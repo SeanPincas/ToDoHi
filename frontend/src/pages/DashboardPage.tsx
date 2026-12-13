@@ -668,15 +668,6 @@ const Dashboard: React.FC = () => {
         </div>
     );
 
-    const renderChartStack = () => (
-        <div className="right-page-chart-stack">
-            <div className="dashboard-charts right-page-charts">
-                <div className="chart-card">Chart #1</div>
-                <div className="chart-card">Chart #2</div>
-                <div className="chart-card">Chart #3</div>
-            </div>
-        </div>
-    );
 
     const renderMobileBottomNav = () => (
         <nav
@@ -984,11 +975,17 @@ const Dashboard: React.FC = () => {
                                             aria-label="Insights"
                                         >
                                             <div className="mobile-book-page-stack mobile-book-page-stack-tertiary">
-                                                <div className="dashboard-stats-wrapper mobile-book-stats-wrapper">
-                                                    <DashboardStats />
-                                                </div>
+                                                {/* the same two index cards as the desktop right page:
+                                                    the four tickets, then the weekly charts slideshow */}
+                                                <section className="index-card journal-section journal-section--glance mobile-book-glance" aria-label="At a glance">
+                                                    <div className="dashboard-stats-wrapper mobile-book-stats-wrapper">
+                                                        <DashboardStats />
+                                                    </div>
+                                                </section>
 
-                                                {renderChartStack()}
+                                                <section className="index-card journal-section journal-section--charts mobile-book-charts" aria-labelledby="journal-charts">
+                                                    <WeeklyCharts />
+                                                </section>
                                             </div>
                                         </section>
                                     </div>
