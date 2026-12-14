@@ -1704,3 +1704,12 @@ body[data-theme="dark"] .weekly-charts-dot.is-on {
         --sticker-h: 150px;
     }
 }
+
+/* the week-vs-week table: its ribbon scrollbar runs just outside the
+   table, in the card's right margin, so it never covers the change column;
+   the pinned headings start at the very top, so no row shows above them */
+.chart-slide.chart-compare {
+    padding-top: 0;
+    --floating-scrollbar-placement: outside;
+    --floating-scrollbar-gap: 1px;
+}

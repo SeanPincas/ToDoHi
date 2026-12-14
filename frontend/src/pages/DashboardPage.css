@@ -2636,3 +2636,40 @@ body[data-theme="dark"] .memo-preview-card.index-card .memo-washi {
         height: 28px;
     }
 }
+
+/* Phones + tablets: on the "This week vs last" slide the Chocolate Hills
+   sticker sits in the card's header (right side, free on that slide)
+   instead of over the table rows */
+.dashboard-page.mobile-book-mode .mobile-book-charts .chart-compare .chart-compare-sticker.sticker--placed {
+    display: none;
+}
+
+.dashboard-page.mobile-book-mode .mobile-book-charts .weekly-charts-head {
+    position: relative;
+}
+
+.dashboard-page.mobile-book-mode .mobile-book-charts:has(.chart-compare) .weekly-charts-head::after {
+    content: "";
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    width: 92px;
+    height: 52px; /* the picture's own 600 x 340 shape */
+    background: url("../assets/choco-hills.webp") center / contain no-repeat;
+    pointer-events: none;
+    transform: translateY(-50%) rotate(-4deg);
+    /* the sticker's die-cut white edge (design-system/stickers.css) */
+    filter:
+        drop-shadow(1.5px 0 0 #fffdf8)
+        drop-shadow(-1.5px 0 0 #fffdf8)
+        drop-shadow(0 1.5px 0 #fffdf8)
+        drop-shadow(0 -1.5px 0 #fffdf8)
+        drop-shadow(0 1.5px 0 rgba(60, 40, 20, 0.38));
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+    .dashboard-page.mobile-book-mode .mobile-book-charts:has(.chart-compare) .weekly-charts-head::after {
+        width: 120px;
+        height: 68px;
+    }
+}
