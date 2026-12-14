@@ -150,15 +150,7 @@
     background: color-mix(in srgb, var(--paper-bg) 62%, var(--blue-soft) 38%);
 }
 
-.memo-preview-add-btn {
-    background: var(--button-success-bg);
-    border-color: color-mix(in srgb, var(--success-accent) 74%, #3d6f3a 26%);
-    color: var(--text-main);
-}
-
-.memo-preview-add-btn:hover {
-    background: var(--button-success-hover);
-}
+/* the Add button takes its look from the shared .btn--success (buttons.css) */
 
 .memo-preview-sort-stack {
     display: inline-flex;

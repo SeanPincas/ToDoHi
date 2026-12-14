@@ -2289,3 +2289,129 @@ body[data-theme="dark"] .memo-preview-card.index-card .memo-washi {
         display: none;
     }
 }
+
+/* Narrow desktop (1024–1279px), continued: smaller rows and text inside the
+   To-Do and Daily Planner cards, Memos 3 to a row, slimmer stat tickets */
+@media (min-width: 1024px) and (max-width: 1279px) {
+    .dashboard-page.desktop-book-mode .todo-preview-container .task-item-container {
+        height: 32px;
+        min-height: 32px;
+    }
+
+    .dashboard-page.desktop-book-mode .todo-preview-container .task-title {
+        font-size: 13.5px;
+    }
+
+    .dashboard-page.desktop-book-mode .todo-preview-container .task-meta-label {
+        font-size: 10.5px;
+    }
+
+    .dashboard-page.desktop-book-mode .todo-preview-container .task-meta-icon {
+        width: 13px;
+        height: 13px;
+    }
+
+    .dashboard-page.desktop-book-mode .todo-preview-container .task-checkbox,
+    .dashboard-page.desktop-book-mode .todo-preview-container .delete-select-circle {
+        font-size: 18px;
+    }
+
+    .dashboard-page.desktop-book-mode .todo-divider-tab {
+        font-size: 12px;
+    }
+
+    .dashboard-page.desktop-book-mode .journal-section--schedule .dailyplan-title {
+        font-size: 13px;
+    }
+
+    .dashboard-page.desktop-book-mode .journal-section--schedule .dailyplan-time {
+        font-size: 10.5px;
+    }
+
+    /* Memos: 3 notes to a row */
+    .dashboard-page.desktop-book-mode .memo-preview-card.index-card .memo-preview-list.grid-layout {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .dashboard-page.desktop-book-mode .memo-preview-card.index-card .memo-preview-item.grid-layout {
+        width: 100%;
+        max-width: none;
+    }
+
+    /* stat tickets: same 2 x 2, slimmer */
+    .dashboard-page.desktop-book-mode .stats-stamps {
+        gap: 8px;
+        padding: 4px 0;
+    }
+
+    .dashboard-page.desktop-book-mode .stats-stamp.stats-ticket {
+        padding: 6px 34px 6px 9px;
+        column-gap: 6px;
+        row-gap: 1px;
+    }
+
+    .dashboard-page.desktop-book-mode .stats-ticket .stats-stamp-value {
+        font-size: 19px;
+    }
+
+    .dashboard-page.desktop-book-mode .stats-ticket .stats-stamp-label {
+        font-size: 11px;
+    }
+
+    .dashboard-page.desktop-book-mode .stats-ticket .stats-stamp-visual,
+    .dashboard-page.desktop-book-mode .stats-ticket .stats-stamp-ring {
+        width: 22px;
+        height: 22px;
+    }
+
+    .dashboard-page.desktop-book-mode .stats-ticket .stats-stamp-icon {
+        width: 17px;
+        height: 17px;
+    }
+
+    .dashboard-page.desktop-book-mode .stats-ticket-stub {
+        width: 24px;
+    }
+}
+
+/* Narrow desktop (1024–1279px): less desk around the book, a thinner cover
+   edge, and tighter gaps between the pages and the index cards */
+@media (min-width: 1024px) and (max-width: 1279px) {
+    .layout-wrapper:has(.dashboard-page.desktop-book-mode) {
+        --shell-outer-pad: 5px;
+    }
+
+    .layout-wrapper:has(.dashboard-page.desktop-book-mode) .book-shell {
+        padding: 5px 14px;
+    }
+
+    .dashboard-page.desktop-book-mode .dashboard-container {
+        padding: 4px;
+    }
+
+    .dashboard-page.desktop-book-mode .opened-book-spread {
+        gap: 4px;
+    }
+
+    .dashboard-page.desktop-book-mode .left-page-stack {
+        gap: 3px;
+    }
+
+    .dashboard-page.desktop-book-mode .left-page-todo .todo-pane-scroll,
+    .dashboard-page.desktop-book-mode .left-page-memo .memo-pane-scroll {
+        padding-left: 3px;
+        padding-right: 3px;
+        padding-bottom: 3px;
+    }
+
+    .dashboard-page.desktop-book-mode .right-book-page {
+        padding: 4px 3px 3px;
+        gap: 7px;
+    }
+
+    .dashboard-page.desktop-book-mode .index-card {
+        padding-left: 9px;
+        padding-right: 9px;
+        padding-bottom: 8px;
+    }
+}

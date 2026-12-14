@@ -1544,3 +1544,37 @@ body[data-theme="dark"] .weekly-charts-dot.is-on {
         right: 0;
     }
 }
+
+/* ==========================================================================
+   Narrow chart card: sized by the card itself (container queries), so it
+   works on any screen. The streak heatmap + circles need ~620px; below that
+   they scale down together, and stickers that would cover data step aside.
+   ========================================================================== */
+.index-card-body.weekly-charts-body {
+    container: weekly-charts / inline-size;
+}
+
+@container weekly-charts (min-width: 400px) and (max-width: 600px) {
+    .chart-streak-map,
+    .chart-streak-cluster {
+        zoom: 0.8;
+    }
+}
+
+@container weekly-charts (min-width: 400px) and (max-width: 480px) {
+    .chart-streak-map,
+    .chart-streak-cluster {
+        zoom: 0.64;
+    }
+
+    /* the table fills the card: no free spot for the Chocolate Hills */
+    .chart-compare .chart-compare-sticker.sticker--placed {
+        display: none;
+    }
+
+    /* slimmer rice, so it stands between the first two bars */
+    .chart-memos .chart-memos-sticker.sticker--placed {
+        --sticker-w: 56px;
+        --sticker-h: 150px;
+    }
+}
