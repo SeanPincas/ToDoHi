@@ -14,6 +14,7 @@ import {
     PiTrash,
     PiPencilSimple,
     PiX,
+    PiPaperPlaneTilt,
     PiFunnelSimple,
     PiSunHorizon,
     PiMoonStars,
@@ -103,6 +104,7 @@ export const Icons = {
     Delete: PiTrash,
     Edit: PiPencilSimple,
     Close: PiX,
+    Send: PiPaperPlaneTilt, // send a message (notebook helper)
     Filter: PiFunnelSimple,
     // parts of the day (Daily Planner dial)
     Sunset: PiSunHorizon,
@@ -170,6 +172,7 @@ export const Icons = {
     Star: PiStar,
     Candle: PiFireDuotone,
     CloudDialogue: PiChatCircleDotsDuotone,
+    Assistant: PiChatCircleDotsDuotone, // the notebook helper's round button
     BatteryFull: PiBatteryFullDuotone,
     PlusSign: PiPlus,
     List: PiList,

@@ -17,6 +17,7 @@ import AddMemoModal from "../../memo/AddMemoModal";
 import AddImageModal from "../../memo/AddImageModal";
 import ViewMemoModal from "../../memo/ViewMemoModal";
 import DeleteConfirmMemoModal from "../../memo/DeleteConfirmMemoModal";
+import AssistantWidget from "../../assistant/AssistantWidget";
 
 const SignedInModals: React.FC = () => (
     <>
@@ -34,6 +35,9 @@ const SignedInModals: React.FC = () => (
         <AddImageModal />
         <ViewMemoModal />
         <DeleteConfirmMemoModal />
+
+        {/* the notebook helper: round button + chat (shows only when the backend has it on) */}
+        <AssistantWidget />
     </>
 );
 

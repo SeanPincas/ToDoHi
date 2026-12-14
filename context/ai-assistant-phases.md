@@ -381,6 +381,21 @@ Steps:
    typed "pm" works too.
 5. Lazy-load it from `SignedInModals.tsx`; open via the modal context.
 
+Status: **built 2026-12-15** (`tsc` clean), live check by the owner in
+their browser (the Claude browser pane can't reach :3500 from :5175).
+- `components/assistant/AssistantWidget.tsx` + `.css`, mounted in
+  `SignedInModals.tsx` (stays mounted across pages, gone on logout, so the
+  chat survives page changes and clears on reload / logout).
+- `AssistantUsageRing.tsx`: ring + "0/300" stacked, in the typing box;
+  hover (fine pointer) or click opens the usage card (AI % used, AI answers
+  and quick questions left with their own small %); Esc / outside closes.
+- Greeting with 3 suggestion chips; clarify chips on the latest note only;
+  "Thinking…" dots, after 8 s "Waking the helper up…"; error / limit notes
+  are red slips and are never sent back as history; typed text is kept on
+  error; Enter sends, Shift+Enter new line; Esc closes.
+- `guides.tsx`: new `assistant` guide (the "?" in the title).
+- Icons: `Send` (PiPaperPlaneTilt), `Assistant` (chat bubble).
+
 ### Phase 3.3 - Entry points
 Steps:
 1. A round floating button, bottom-right, on every signed-in page
