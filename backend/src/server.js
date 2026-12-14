@@ -18,6 +18,7 @@ const quoteRoutes = require("./routes/quoteRoute.js");
 const statsRoutes = require("./routes/statsRoute.js");
 const taskPresetRoutes = require("./routes/taskPresetRoute.js");
 const fileRoutes = require("./routes/fileRoute");
+const assistantRoutes = require("./routes/assistantRoute.js");
 
 // Environment Setup
 dotenv.config();
@@ -55,6 +56,7 @@ app.use("/api/quotes", quoteRoutes);
 app.use("/api/stats", statsRoutes);
 app.use("/api/task-presets", taskPresetRoutes);
 app.use("/api/files", fileRoutes); // stored pictures (memo pictures, profile photos)
+app.use("/api/assistant", assistantRoutes); // notebook helper (context/ai-assistant-plan.md)
 
 app.use("/uploads", express.static("uploads")); // older pictures saved on disk, before /api/files
 

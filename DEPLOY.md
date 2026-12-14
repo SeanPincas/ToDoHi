@@ -23,6 +23,7 @@ Vercel builds the frontend itself, so the Dockerfiles are only for running local
    | `ANTHROPIC_API_KEY` | the Anthropic key (prepaid credits, auto-reload off) |
    | `ASSISTANT_GLOBAL_DAILY_LIMIT` | `100` |
    | `ASSISTANT_MONTHLY_TOKEN_CAP` | `300000` |
+   | `ASSISTANT_OWNER_EMAILS` | optional: your email, to read `/api/assistant/budget` |
 
    Render sets `PORT` itself.
 4. **Deploy**, then copy its address (like `https://todohi-api.onrender.com`).

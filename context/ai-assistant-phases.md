@@ -233,6 +233,19 @@ Done when (local, `ASSISTANT_ENABLED=true`, `ASSISTANT_ENGINE=rules`):
 - a guest's 4th message → 429, also after logging out and opening a new
   guest notebook on the same network; `ASSISTANT_ENABLED=false` → 503
 
+Status: **done 2026-12-14**, tested on localhost (Docker, real Atlas data,
+`ASSISTANT_ENGINE=rules`): plan for today, the AM/PM question and its "pm"
+answer, guest 4th message → 429, new guest on the same network → 429,
+301 characters → 400, empty → 400, no token → 401, `/budget` for a guest →
+404, `/status` shows `{ enabled, limit, remaining, maxLength, isGuest }`.
+- Added with the user: a clarifying question ("9:00 AM or 9:00 PM?") is
+  **free**; its slot is handed back, only the answered message counts.
+- `GET /api/assistant/budget` is for emails in `ASSISTANT_OWNER_EMAILS`
+  (there is no admin role); everyone else gets 404.
+- Testing tip: guest counts are shared per network and reset at midnight
+  (Asia/Manila). To test again the same day, delete today's rows in the
+  `assistantusages` collection in Atlas.
+
 ### Phase 2.6 - Claude engine (hybrid)
 Steps:
 1. `engines/claude/client.js`: SDK client from `ANTHROPIC_API_KEY`;
