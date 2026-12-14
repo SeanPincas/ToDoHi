@@ -116,6 +116,9 @@ Steps:
 Done when:
 - a mock handler's status and json come back exactly.
 
+Status: **done 2026-12-14** (5 checks: json, status+json, thrown error,
+late response, double response).
+
 ### Phase 2.2 - Shared read tools
 Steps:
 1. `backend/src/assistant/tools.js`: one handler per tool, each calling the
@@ -132,6 +135,10 @@ Steps:
 
 Done when:
 - each handler, called directly with a test user, returns a small JSON.
+
+Status: **done 2026-12-14** with stand-in controllers (trimming, caps,
+filters, bad input, controller errors, the reset-hour "today" rule). The
+real-database check happens through the route in 2.5, inside Docker.
 
 ### Phase 2.3 - Engine interface + rules engine (read intents)
 Steps:
@@ -157,6 +164,24 @@ Done when:
 - with `ASSISTANT_ENGINE=rules`, the read phrases above answer correctly
   and cost nothing; unknown phrasing gets the examples reply.
 
+Status: **done 2026-12-14.** `when.js` passes 36 phrase checks; the engine
+passes its scenario checks with stand-in controllers. Intents: help/hello,
+plan at a time, what's left today, plan for a day, last active day, tasks
+(open / done / missed), streak, stats, memos (with "about …" search).
+
+**Unclear times (added with the user):** a time with no am/pm and nothing
+else saying which ("at 9", "9:30", "from 5 to 6") is never guessed. The
+engine replies "Did you mean 9:00 AM or 9:00 PM?" with
+`clarify: { raw, original, options: [{ label, message }] }`.
+- Clear without asking: am/pm ("9pm", "9 p.m."), 24-hour ("21:00", "0:30",
+  "13-14"), a leading zero ("09:00"), or a part-of-day word ("tonight",
+  "this morning", "evening", "dinner"); "noon" and "midnight".
+- Ranges borrow am/pm from the other end ("5-6pm", "11-1pm" = 11am-1pm).
+- The answer can be a chip (sends that option's full `message`), or typed:
+  "am"/"morning", "pm"/"evening"/"night", or a full time ("9:30 pm").
+- Unclear times in messages the rules don't handle (e.g. "add rice at 9")
+  are asked about too, **before** any AI call.
+
 ### Phase 2.4 - Limits and budget guard
 Steps:
 1. `models/assistantUsageModel.js`: `{ key, dayKey, count, expiresAt }`,
@@ -181,7 +206,7 @@ Steps:
    - `ASSISTANT_ENABLED` false → 503 (and `GET /status` says off)
    - 400 when the message is empty or > 300 chars
    - `checkUser`, then `getEngine().reply(...)`
-   - respond `{ reply, actions: [] }`; count the message on success
+   - respond `{ reply, actions: [], clarify? }`; count the message on success
    - log `[Assistant] ok engine=<rules|claude> in=… out=…` (no text)
 2. `routes/assistantRoute.js`: `POST /` and `GET /status`, auth + limiter.
 3. Mount in `server.js`: `app.use("/api/assistant", assistantRoutes)`.
@@ -236,6 +261,10 @@ Steps:
    append the assistant note; on error show the error toast and keep the
    typed text.
 4. Enter sends, Shift+Enter new line; auto-scroll to the newest note.
+5. A reply with `clarify` shows its options as dashed chips under the
+   note ("9:00 AM" / "9:00 PM"); a chip sends `option.message`. Keep the
+   `clarify` object on that assistant turn in the `history` sent back, so a
+   typed "pm" works too.
 5. Lazy-load it from `SignedInModals.tsx`; open via the modal context.
 
 ### Phase 3.3 - Entry points
