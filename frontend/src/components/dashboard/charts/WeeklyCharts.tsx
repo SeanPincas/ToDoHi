@@ -5,6 +5,7 @@ import "./WeeklyCharts.css";
 import { Icons } from "../../../styles/iconLibrary";
 import { useAuthContext } from "../../../context/AuthContext";
 import {
+    doneByHour,
     doneVsMissedByDay,
     memosByDay,
     minutesByCategory,
@@ -14,6 +15,7 @@ import {
 import { CALENDAR_WEEKS, useChartHistory } from "./useChartHistory";
 import { ChartAsideSlot } from "./ChartAside";
 import {
+    BestTimeSlide,
     DoneVsMissedSlide,
     MemoActivitySlide,
     StreakCalendarSlide,
@@ -31,6 +33,7 @@ const SLIDES = [
     { id: "time", title: "Where my time goes" },
     { id: "streak", title: "Streak calendar" },
     { id: "compare", title: "This week vs last" },
+    { id: "hours", title: "Best time of day" },
     { id: "memos", title: "Memo activity" },
 ] as const;
 
@@ -59,6 +62,7 @@ const WeeklyCharts: React.FC = () => {
             calendar: streakCalendar(history.plans, todayKey, CALENDAR_WEEKS, liveToday),
             compare: weekComparison(history, thisWeek, lastWeek),
             memos: memosByDay(history.memos, thisWeek),
+            hours: doneByHour(history.tasks, [...lastWeek, ...thisWeek]),
         }),
         [history, thisWeek, lastWeek, todayKey, liveToday]
     );
@@ -85,6 +89,8 @@ const WeeklyCharts: React.FC = () => {
                 return <WeekVsWeekSlide metrics={data.compare} />;
             case "memos":
                 return <MemoActivitySlide rows={data.memos} />;
+            case "hours":
+                return <BestTimeSlide hours={data.hours} />;
             default:
                 return null;
         }

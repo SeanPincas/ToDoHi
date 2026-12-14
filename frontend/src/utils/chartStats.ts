@@ -6,7 +6,7 @@
 // the rest of the app decides what "today" is (utils/resetCycle.ts).
 // ============================================================================
 
-import type { HistoryMemo, HistoryPlan, HistoryTask, StatsHistory } from "../api/statsApi";
+import type { HistoryMemo, HistoryPlan, HistoryRepeat, HistoryTask, StatsHistory } from "../api/statsApi";
 import { keyToDate, localDateKey, shiftKey } from "./dateKeys";
 
 // ------------------------------ DAYS ------------------------------
@@ -167,9 +167,13 @@ export const streakCalendar = (
 export interface WeekMetric {
     id: string;
     label: string;
-    thisWeek: number;
-    lastWeek: number;
+    /** null: nothing to measure that week (shown as "—") */
+    thisWeek: number | null;
+    lastWeek: number | null;
     unit?: string;
+    /** a word instead of a number (top category, busiest day): no ▲/▼ */
+    thisText?: string;
+    lastText?: string;
     /** true when a smaller number is the better result (e.g. missed tasks) */
     lowerIsBetter?: boolean;
 }
@@ -198,8 +202,97 @@ export const weekComparison = (history: StatsHistory, thisWeek: DayBucket[], las
         { id: "days", label: "Days completed", thisWeek: daysCompleted(history.plans, thisWeek), lastWeek: daysCompleted(history.plans, lastWeek) },
         { id: "hours", label: "Planned hours", thisWeek: plannedHours(history.plans, thisWeek), lastWeek: plannedHours(history.plans, lastWeek), unit: "h" },
         { id: "memos", label: "Memos written", thisWeek: memosByDay(history.memos, thisWeek).reduce((s, d) => s + d.count, 0), lastWeek: memosByDay(history.memos, lastWeek).reduce((s, d) => s + d.count, 0) },
+        { id: "rate", label: "Completion rate", thisWeek: completionRate(nowRows), lastWeek: completionRate(prevRows), unit: "%" },
+        { id: "ticked", label: "Plans ticked off", thisWeek: plansTicked(history.plans, thisWeek), lastWeek: plansTicked(history.plans, lastWeek), unit: "%" },
+        { id: "ontime", label: "On-time rate", thisWeek: onTimeRate(history.tasks, thisWeek), lastWeek: onTimeRate(history.tasks, lastWeek), unit: "%" },
+        { id: "perday", label: "Done per day", thisWeek: perDay(nowRows), lastWeek: perDay(prevRows) },
+        { id: "repeats", label: "Repeats finished", thisWeek: repeatsFinished(history.repeats ?? [], thisWeek), lastWeek: repeatsFinished(history.repeats ?? [], lastWeek) },
+        { id: "topcat", label: "Top category", thisWeek: null, lastWeek: null, thisText: topCategory(history.tasks, thisWeek), lastText: topCategory(history.tasks, lastWeek) },
+        { id: "busiest", label: "Busiest day", thisWeek: null, lastWeek: null, thisText: busiestDay(nowRows), lastText: busiestDay(prevRows) },
     ];
 };
+
+// ---- the extra week-vs-week measures ----
+
+const inWeek = (iso: string | null | undefined, days: DayBucket[]) => days.some((day) => inDay(iso, day));
+
+/** done / (done + missed), as a whole percent */
+const completionRate = (rows: DoneMissedDay[]): number | null => {
+    const done = rows.reduce((s, r) => s + r.done, 0);
+    const all = done + rows.reduce((s, r) => s + r.missed, 0);
+    return all ? Math.round((done / all) * 100) : null;
+};
+
+/** ticked plan blocks / all plan blocks in the week's plans */
+const plansTicked = (plans: HistoryPlan[], days: DayBucket[]): number | null => {
+    const keys = new Set(days.map((day) => day.key));
+    let all = 0;
+    let ticked = 0;
+    plans.filter((plan) => keys.has(plan.date)).forEach((plan) =>
+        plan.entries.forEach((entry) => {
+            all += 1;
+            if (entry.isDone) ticked += 1;
+        })
+    );
+    return all ? Math.round((ticked / all) * 100) : null;
+};
+
+/** of the week's tasks that had a deadline, the share finished by it */
+const onTimeRate = (tasks: HistoryTask[], days: DayBucket[]): number | null => {
+    const due = tasks.filter((task) => task.deadline && inWeek(task.at, days));
+    if (!due.length) return null;
+    const onTime = due.filter(
+        (task) => task.status === "completed" && task.at && new Date(task.at).getTime() <= new Date(task.deadline!).getTime()
+    ).length;
+    return Math.round((onTime / due.length) * 100);
+};
+
+/** average tasks done per day, one decimal */
+const perDay = (rows: DoneMissedDay[]): number => {
+    const done = rows.reduce((s, r) => s + r.done, 0);
+    return Math.round((done / Math.max(1, rows.length)) * 10) / 10;
+};
+
+const repeatsFinished = (repeats: HistoryRepeat[], days: DayBucket[]): number =>
+    repeats.filter((repeat) => repeat.done && inWeek(repeat.at, days)).length;
+
+const categoryWord = (category: string) => category.charAt(0).toUpperCase() + category.slice(1).replace(/-/g, " ");
+
+/** the category with the most tasks done that week */
+const topCategory = (tasks: HistoryTask[], days: DayBucket[]): string => {
+    const counts = new Map<string, number>();
+    tasks
+        .filter((task) => task.status === "completed" && inWeek(task.at, days))
+        .forEach((task) => counts.set(task.category, (counts.get(task.category) ?? 0) + 1));
+    const best = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+    return best ? categoryWord(best[0]) : "—";
+};
+
+/** the weekday with the most tasks done */
+const busiestDay = (rows: DoneMissedDay[]): string => {
+    const best = [...rows].sort((a, b) => b.done - a.done)[0];
+    return best && best.done > 0 ? best.day.weekday : "—";
+};
+
+// ------------------------------ 6. BEST TIME OF DAY ------------------------------
+
+export interface HourCount {
+    hour: number; // 0..23
+    count: number;
+}
+
+/** tasks finished in each hour of the day, over the given days */
+export const doneByHour = (tasks: HistoryTask[], days: DayBucket[]): HourCount[] => {
+    const counts = Array.from({ length: 24 }, (_, hour) => ({ hour, count: 0 }));
+    tasks.forEach((task) => {
+        if (task.status !== "completed" || !task.at || !inWeek(task.at, days)) return;
+        counts[new Date(task.at).getHours()].count += 1;
+    });
+    return counts;
+};
+
+/** 9 → "9 AM", 13 → "1 PM", 0 → "12 AM" */
+export const hourLabel = (hour: number): string => `${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"}`;
 
 // ------------------------------ 5. MEMO ACTIVITY ------------------------------
 

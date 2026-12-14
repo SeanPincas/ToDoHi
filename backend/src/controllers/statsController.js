@@ -83,7 +83,10 @@ exports.markDayCompleteStats = async (userId) => {
 //             archive, de-duplicated), as { id, category, status, at }
 //   - memos:  memo creation times since `since`
 //   - plans:  daily plans whose date key is between from..to, with the day's
-//             status and each entry's category, minutes, start/end and title
+//             status and each entry's category, minutes, start/end, title
+//             and whether it was ticked off
+//   - repeats: missed tasks brought back with "Repeat" since `since`, and
+//             whether the repeated copy was then finished
 // The client turns this into days using the user's own time zone and reset
 // hour (frontend/src/utils/chartStats.ts), so no date maths happens here.
 // ============================================================================
@@ -110,11 +113,11 @@ exports.getStatsHistory = async (req, res) => {
         };
 
         const [liveTasks, archived, memos, plans] = await Promise.all([
-            Task.find({ userId, ...finishedSince }).select("category status completedAt failedAt").lean(),
-            TaskArchive.find({ userId, ...finishedSince }).select("originalTaskId category status completedAt failedAt").lean(),
+            Task.find({ userId, ...finishedSince }).select("category status completedAt failedAt deadline").lean(),
+            TaskArchive.find({ userId, ...finishedSince }).select("originalTaskId category status completedAt failedAt deadline").lean(),
             Memo.find({ userId, createdAt: { $gte: since } }).select("createdAt containerColor title").lean(),
             from && to
-                ? DailyPlan.find({ userId: String(userId), date: { $gte: from, $lte: to } }).select("date status dailyPlan.category dailyPlan.duration dailyPlan.startTime dailyPlan.endTime dailyPlan.title").lean()
+                ? DailyPlan.find({ userId: String(userId), date: { $gte: from, $lte: to } }).select("date status dailyPlan.category dailyPlan.duration dailyPlan.startTime dailyPlan.endTime dailyPlan.title dailyPlan.isDone").lean()
                 : Promise.resolve([]),
         ]);
 
@@ -129,13 +132,38 @@ exports.getStatsHistory = async (req, res) => {
                 category: task.category,
                 status: task.status,
                 at: task.status === "completed" ? task.completedAt : task.failedAt,
+                deadline: task.deadline || null,
             });
         };
         liveTasks.forEach((task) => push(task._id, task));
         archived.forEach((entry) => push(entry.originalTaskId || entry._id, entry));
 
+        // missed tasks repeated since `since`: was the repeated copy finished?
+        const repeatedEntries = await TaskArchive.find({
+            userId,
+            status: "failed",
+            repeatedAt: { $gte: since },
+            repeatedIntoTaskId: { $ne: null },
+        }).select("repeatedAt repeatedIntoTaskId").lean();
+        const copyIds = repeatedEntries.map((entry) => entry.repeatedIntoTaskId);
+        const [liveCopies, archivedCopies] = copyIds.length
+            ? await Promise.all([
+                Task.find({ userId, _id: { $in: copyIds } }).select("status").lean(),
+                TaskArchive.find({ userId, originalTaskId: { $in: copyIds } }).select("originalTaskId status").lean(),
+            ])
+            : [[], []];
+        const finishedCopies = new Set([
+            ...liveCopies.filter((t) => t.status === "completed").map((t) => String(t._id)),
+            ...archivedCopies.filter((t) => t.status === "completed").map((t) => String(t.originalTaskId)),
+        ]);
+        const repeats = repeatedEntries.map((entry) => ({
+            at: entry.repeatedAt,
+            done: finishedCopies.has(String(entry.repeatedIntoTaskId)),
+        }));
+
         return res.status(200).json({
             tasks,
+            repeats,
             memos: memos.map((memo) => ({ createdAt: memo.createdAt, color: memo.containerColor, title: memo.title })),
             plans: plans.map((plan) => ({
                 date: plan.date,

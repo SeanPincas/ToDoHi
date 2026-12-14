@@ -1546,6 +1546,77 @@ body[data-theme="dark"] .weekly-charts-dot.is-on {
 }
 
 /* ==========================================================================
+   This week vs last: 12 rows now, so the table scrolls inside the card
+   (its headings stay at the top). Word rows (top category, busiest day)
+   have no change column.
+   ========================================================================== */
+.chart-slide.chart-compare {
+    justify-content: flex-start;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.chart-compare-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    background: var(--index-card-bg, #fefdfb);
+}
+
+.chart-compare-table tr.is-word td b {
+    font-weight: 700;
+}
+
+/* ==========================================================================
+   Best time of day: tasks finished per hour, 24 thin bars, the peak in green
+   ========================================================================== */
+.chart-hours-plot {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 4px 0;
+}
+
+.chart-hours-bars {
+    flex: 1;
+    min-height: 80px;
+    display: grid;
+    grid-template-columns: repeat(24, minmax(0, 1fr));
+    align-items: end;
+    gap: 3px;
+    border-bottom: 1px solid var(--chart-guide);
+    background-image: linear-gradient(to top, var(--chart-guide) 1px, transparent 1px);
+    background-size: 100% 25%;
+}
+
+.chart-hours-bar {
+    min-height: 2px;
+    border-radius: 3px 3px 0 0;
+    background: color-mix(in srgb, var(--chart-done) 45%, transparent);
+    transition: background-color 0.15s ease;
+}
+
+.chart-hours-bar.is-peak,
+.chart-hours-bar:hover {
+    background: var(--chart-done);
+}
+
+.chart-hours-axis {
+    position: relative;
+    height: 16px;
+    font-size: 11px;
+    color: var(--text-muted, #6f6a60);
+}
+
+.chart-hours-axis span {
+    position: absolute;
+    top: 0;
+    white-space: nowrap;
+}
+
+/* ==========================================================================
    Narrow chart card (sized by the card itself, container queries, so it
    works on any screen): the streak calendar keeps full-size squares and the
    circles beside it, and the heatmap scrolls sideways (it opens on the

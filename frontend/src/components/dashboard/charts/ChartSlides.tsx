@@ -11,8 +11,10 @@ import { inkFor } from "../../../utils/categoryInk";
 import { CATEGORY_LABELS, type TaskCategory } from "../../../utils/taskUtils";
 import {
     formatMinutes,
+    hourLabel,
     type CategoryMinutes,
     type DoneMissedDay,
+    type HourCount,
     type MemoDay,
     type StreakCell,
     type WeekMetric,
@@ -235,15 +237,29 @@ export const WeekVsWeekSlide: React.FC<{ metrics: WeekMetric[] }> = ({ metrics }
             </thead>
             <tbody>
                 {metrics.map((m) => {
-                    const diff = m.thisWeek - m.lastWeek;
-                    const better = diff === 0 ? "same" : (diff > 0) !== Boolean(m.lowerIsBetter) ? "better" : "worse";
+                    const show = (value: number | null) => (value === null ? "—" : `${value}${m.unit ?? ""}`);
+                    // a word (top category, busiest day): no change column
+                    if (m.thisText !== undefined) {
+                        return (
+                            <tr key={m.id} className="is-word">
+                                <th scope="row">{m.label}</th>
+                                <td><b>{m.thisText}</b></td>
+                                <td>{m.lastText ?? "—"}</td>
+                                <td className="chart-compare-change is-same" />
+                            </tr>
+                        );
+                    }
+                    const measured = m.thisWeek !== null && m.lastWeek !== null;
+                    // one decimal at most (done per day), no float noise
+                    const diff = measured ? Math.round((m.thisWeek! - m.lastWeek!) * 10) / 10 : 0;
+                    const better = !measured || diff === 0 ? "same" : (diff > 0) !== Boolean(m.lowerIsBetter) ? "better" : "worse";
                     return (
                         <tr key={m.id}>
                             <th scope="row">{m.label}</th>
-                            <td><b>{m.thisWeek}{m.unit ?? ""}</b></td>
-                            <td>{m.lastWeek}{m.unit ?? ""}</td>
+                            <td><b>{show(m.thisWeek)}</b></td>
+                            <td>{show(m.lastWeek)}</td>
                             <td className={`chart-compare-change is-${better}`}>
-                                {diff === 0 ? "=" : `${diff > 0 ? "▲" : "▼"} ${Math.abs(diff)}${m.unit ?? ""}`}
+                                {!measured ? "" : diff === 0 ? "=" : `${diff > 0 ? "▲" : "▼"} ${Math.abs(diff)}${m.unit ?? ""}`}
                             </td>
                         </tr>
                     );
@@ -252,6 +268,50 @@ export const WeekVsWeekSlide: React.FC<{ metrics: WeekMetric[] }> = ({ metrics }
         </table>
     </div>
 );
+
+// ------------------------------ 6. BEST TIME OF DAY ------------------------------
+/** tasks finished per hour of the day (last 14 days): 24 thin bars */
+export const BestTimeSlide: React.FC<{ hours: HourCount[] }> = ({ hours }) => {
+    const total = hours.reduce((s, h) => s + h.count, 0);
+    const max = Math.max(1, ...hours.map((h) => h.count));
+    const peak = hours.reduce((best, h) => (h.count > best.count ? h : best), hours[0]);
+
+    return (
+        <div className="chart-slide chart-hours">
+            <ChartAside>
+                {total > 0 ? (
+                    <span className="chart-aside-row">
+                        best <b>{hourLabel(peak.hour)}</b>
+                    </span>
+                ) : null}
+                <span className="chart-aside-row is-note">last 14 days</span>
+            </ChartAside>
+            {total === 0 ? (
+                <Empty>Finish a few tasks to see the time of day you get the most done.</Empty>
+            ) : (
+                <div className="chart-hours-plot" role="img" aria-label={`Most tasks finished around ${hourLabel(peak.hour)}`}>
+                    <div className="chart-hours-bars">
+                        {hours.map((h) => (
+                            <span
+                                key={h.hour}
+                                className={`chart-hours-bar ${h.hour === peak.hour ? "is-peak" : ""}`}
+                                style={{ height: `${(h.count / max) * 100}%` }}
+                                data-tooltip={`${hourLabel(h.hour)}\n${h.count} ${h.count === 1 ? "task" : "tasks"} done`}
+                            />
+                        ))}
+                    </div>
+                    <div className="chart-hours-axis" aria-hidden="true">
+                        {[0, 6, 12, 18].map((hour) => (
+                            <span key={hour} style={{ left: `${(hour / 24) * 100}%` }}>
+                                {hourLabel(hour)}
+                            </span>
+                        ))}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
 
 // ------------------------------ 5. MEMO ACTIVITY ------------------------------
 export const MemoActivitySlide: React.FC<{ rows: MemoDay[] }> = ({ rows }) => {

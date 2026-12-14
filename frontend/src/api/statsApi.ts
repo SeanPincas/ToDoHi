@@ -12,6 +12,14 @@ export interface HistoryTask {
     status: "completed" | "failed" | string;
     /** when it was completed or missed (ISO) */
     at: string | null;
+    /** its deadline, if it had one (ISO) */
+    deadline?: string | null;
+}
+
+/** a missed task brought back with "Repeat"; done: the copy was then finished */
+export interface HistoryRepeat {
+    at: string;
+    done: boolean;
 }
 
 export interface HistoryMemo {
@@ -39,6 +47,7 @@ export interface HistoryPlan {
 
 export interface StatsHistory {
     tasks: HistoryTask[];
+    repeats: HistoryRepeat[];
     memos: HistoryMemo[];
     plans: HistoryPlan[];
 }
@@ -49,6 +58,7 @@ export const getStatsHistory = async (params: { since: string; from: string; to:
     const res = await axios.get(`${API_URL}/history`, { ...authHeaders(), params });
     return {
         tasks: res.data?.tasks ?? [],
+        repeats: res.data?.repeats ?? [],
         memos: res.data?.memos ?? [],
         plans: res.data?.plans ?? [],
     };

@@ -20,7 +20,7 @@ export interface ChartHistory {
     lastWeek: DayBucket[];
 }
 
-const EMPTY: StatsHistory = { tasks: [], memos: [], plans: [] };
+const EMPTY: StatsHistory = { tasks: [], repeats: [], memos: [], plans: [] };
 
 /**
  * Fetches the raw history once, and again whenever tasks or memos change
