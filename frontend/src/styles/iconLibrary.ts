@@ -78,7 +78,8 @@ import {
     PiShapes,
     PiArchiveDuotone,
     PiTShirt,
-    PiSidebarSimple
+    PiSidebarSimple,
+    PiChartBar
 } from "react-icons/pi";
 
 // ============================================================================
@@ -144,6 +145,7 @@ export const Icons = {
     // ---------------- ALERTS / FEEDBACK ----------------
     Warning: PiWarningCircle,
     Info: PiInfo,
+    Stats: PiChartBar, // the Stats page (phone tab bar, More menu)
     Undo: PiArrowUUpLeft,
     Question: PiQuestionMark,
     Alert: PiWarningOctagon,

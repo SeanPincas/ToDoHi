@@ -22,11 +22,12 @@ type Props = {
     onMemo: () => void;
     onTodo: () => void;
     onPlanner: () => void;
+    onStats: () => void;
 };
 
 export const SIDEBAR_BOOKMARK_CLOSED = "todohi:sidebar-bookmark-closed";
 
-const MobileBottomNav: React.FC<Props> = ({ active, expanded, onExpandedChange, onMemo, onTodo, onPlanner }) => {
+const MobileBottomNav: React.FC<Props> = ({ active, expanded, onExpandedChange, onMemo, onTodo, onPlanner, onStats }) => {
     const [isMoreOpen, setIsMoreOpen] = useState(false);
     const [showUserSettings, setShowUserSettings] = useState(false);
     const [confirmLogout, setConfirmLogout] = useState(false);
@@ -135,6 +136,15 @@ const MobileBottomNav: React.FC<Props> = ({ active, expanded, onExpandedChange, 
                         </button>
 
                         <div className="mobile-book-bottom-nav-menu mobile-book-bottom-nav-menu-settings" role="menu" aria-label="More actions">
+                            <button
+                                type="button"
+                                className="mobile-book-bottom-nav-menu-btn"
+                                role="menuitem"
+                                onClick={run(onStats)}
+                            >
+                                <Icons.Stats className="mobile-book-bottom-nav-menu-icon" />
+                                <span>Stats</span>
+                            </button>
                             <button
                                 type="button"
                                 className="mobile-book-bottom-nav-menu-btn"

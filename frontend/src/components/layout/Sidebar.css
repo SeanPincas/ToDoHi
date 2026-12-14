@@ -1399,10 +1399,10 @@
 }
 
 /* ==========================================================================
-   Phones: the bookmark sits flush on the left edge of the screen, full
+   Phones + tablets: the bookmark sits flush on the left edge of the screen, full
    height, and can't be dragged side to side.
    ========================================================================== */
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
     .sidebar {
         /* beats the inline drag offset */
         --sidebar-drag-offset: 0px !important;

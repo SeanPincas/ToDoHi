@@ -1,6 +1,6 @@
 import { announce, PLANS_CHANGED, TASKS_CHANGED, type TaskChangeDetail } from "../utils/linkEvents";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import "./DashboardPage.css";
 
 import DashboardStats from "../components/dashboard/DashboardStats";
@@ -45,7 +45,6 @@ const Dashboard: React.FC = () => {
     const { openModal } = useTodo();
     const { user, refreshUser } = useAuthContext();
     const { currentQuote } = useQuote();
-    const navigate = useNavigate();
 
     const [time12, setTime12] = useState("");
     const [time24, setTime24] = useState("");
@@ -160,8 +159,9 @@ const Dashboard: React.FC = () => {
         bottomNavSwipeStateRef.current = null;
     };
 
+    // Memo: the dashboard's Memos page (its card links on to the memo board)
     const handleMobileMemoBoardOpen = () => {
-        navigate("/memoboard");
+        goToMobilePage(2);
     };
 
     const handleMobileTodoOpen = () => {
@@ -918,6 +918,7 @@ const Dashboard: React.FC = () => {
                     onMemo={handleMobileMemoBoardOpen}
                     onTodo={handleMobileTodoOpen}
                     onPlanner={handleMobilePlannerOpen}
+                    onStats={() => goToMobilePage(3)}
                 />
             ) : null}
         </div>

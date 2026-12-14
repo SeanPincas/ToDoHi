@@ -370,9 +370,9 @@
     }
 }
 
-/* ---- the phone tab bar keeps its own strip at the bottom, so it never
-        covers the page dots (MobileBottomNav toggles the body class) ---- */
-@media (max-width: 767px) {
+/* ---- the phone/tablet tab bar keeps its own strip at the bottom, so it
+        never covers the page (MobileBottomNav toggles the body class) ---- */
+@media (max-width: 1023px) {
     body.has-mobile-bottom-nav .layout-wrapper {
         --bottom-nav-room: calc(70px + env(safe-area-inset-bottom, 0px));
         padding-bottom: calc(var(--shell-outer-pad) + var(--bottom-nav-room));

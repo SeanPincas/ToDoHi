@@ -66,7 +66,7 @@ const MemoBoardPage: React.FC = () => {
     const location = useLocation();
 
     // phones: the same bottom tab bar as the dashboard, with Memo marked
-    const PHONE_QUERY = "(max-width: 767px)";
+    const PHONE_QUERY = "(max-width: 1023px)"; // phones + tablets
     const [isPhone, setIsPhone] = useState(() => typeof window !== "undefined" && window.matchMedia(PHONE_QUERY).matches);
     const [isBottomNavExpanded, setIsBottomNavExpanded] = useState(true);
     const memoPageRef = useRef<HTMLDivElement | null>(null);
@@ -618,6 +618,7 @@ const MemoBoardPage: React.FC = () => {
                     onMemo={() => window.scrollTo({ top: 0 })}
                     onTodo={() => navigate("/")}
                     onPlanner={() => navigate("/", { state: { mobilePage: 1 } })}
+                    onStats={() => navigate("/", { state: { mobilePage: 3 } })}
                 />
             ) : null}
         </div>

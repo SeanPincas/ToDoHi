@@ -2186,3 +2186,106 @@ body[data-theme="dark"] .memo-preview-card.index-card .memo-washi {
     top: 4px;
     transform: translate(-50%, -22%);
 }
+
+/* Phone + tablet book mode: the To-Do divider tabs (All · Ongoing · Done ·
+   Missed) hang above the card. Leave room for them above it, as the desktop
+   page does; without it the card's wrapper clipped them away. */
+.dashboard-page.mobile-book-mode .left-page-todo .todo-pane-scroll {
+    padding-top: 30px;
+    box-sizing: border-box;
+}
+
+/* Phone + tablet book mode: the bottom tab bar does the page turning, so the
+   ‹ dots › row under the book is left off (swiping from an edge still works) */
+.dashboard-page.mobile-book-mode .mobile-book-pagination-row {
+    display: none;
+}
+
+/* ==========================================================================
+   Narrow desktop (1024–1279px): the two-page spread has little room, so the
+   cards' controls, titles and header stickers scale down to fit.
+   ========================================================================== */
+
+/* the header stickers size themselves to the gap between title and buttons
+   (100cqw = the header's width) */
+.todo-preview-container.index-card .todo-preview-header,
+.memo-preview-card.index-card .memo-preview-header {
+    container-type: inline-size;
+}
+
+/* the Memos tools stay on the right (an older rule lined them up on the
+   left below 1200px, right under the sticker) */
+.memo-preview-card.index-card .memo-preview-actions {
+    width: auto;
+    justify-content: flex-end;
+    margin-left: auto;
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+    .dashboard-page.desktop-book-mode {
+        --index-card-control-h: 30px;
+        --index-card-head: 42px;
+    }
+
+    .dashboard-page.desktop-book-mode .todo-preview-title,
+    .dashboard-page.desktop-book-mode .memo-preview-title,
+    .dashboard-page.desktop-book-mode .journal-schedule-title,
+    .dashboard-page.desktop-book-mode .weekly-charts-title {
+        font-size: 17px;
+    }
+
+    .dashboard-page.desktop-book-mode .index-card .btn {
+        font-size: 14px;
+        gap: 5px;
+    }
+
+    .dashboard-page.desktop-book-mode .index-card .btn svg {
+        width: 15px;
+        height: 15px;
+    }
+
+    .dashboard-page.desktop-book-mode .date-selector-label {
+        font-size: 14px;
+    }
+
+    /* stickers: shrink into the space between the title and the buttons */
+    .todo-preview-container.index-card .todo-preview-header .sticker.sticker--placed {
+        --sticker-x: 132px;
+        --sticker-w: clamp(0px, calc(100cqw - 132px - 160px), 170px);
+        --sticker-h: calc(var(--sticker-w) / 2.93);
+    }
+
+    .memo-preview-card.index-card .memo-preview-header .sticker.sticker--placed {
+        --sticker-x: 118px;
+        --sticker-w: clamp(0px, calc(100cqw - 118px - 150px), 170px);
+        --sticker-h: calc(var(--sticker-w) / 2.93);
+    }
+
+    /* Daily Planner: the dial gives the schedule list room for its names */
+    .dashboard-page.desktop-book-mode .journal-section--schedule .dailyplan-preview {
+        grid-template-columns: minmax(0, 46%) minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .dashboard-page.desktop-book-mode .journal-section--schedule .dailyplan-dial-wrap {
+        height: auto;
+        width: 100%;
+        max-width: 100%;
+        max-height: 100%;
+        align-self: center;
+    }
+
+    /* header: the date picker sits where the progress badge was */
+    .dashboard-page.desktop-book-mode .journal-schedule-head .date-selector-label {
+        min-width: 0;
+        padding-inline: 8px;
+    }
+
+    .dashboard-page.desktop-book-mode .journal-schedule-title {
+        gap: 6px;
+    }
+
+    .dashboard-page.desktop-book-mode .journal-schedule-progress {
+        display: none;
+    }
+}
