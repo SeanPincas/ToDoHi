@@ -18,6 +18,11 @@ Vercel builds the frontend itself, so the Dockerfiles are only for running local
    | `MONGO_URI` | your Atlas connection string |
    | `JWT_SECRET` | a long random string (not the one from GitHub's history) |
    | `FRONTEND_ORIGIN` | leave for now; filled in at step 4 |
+   | `ASSISTANT_ENABLED` | `false` until the assistant is built and tested |
+   | `ASSISTANT_ENGINE` | `hybrid` (or `rules` for no AI cost at all) |
+   | `ANTHROPIC_API_KEY` | the Anthropic key (prepaid credits, auto-reload off) |
+   | `ASSISTANT_GLOBAL_DAILY_LIMIT` | `100` |
+   | `ASSISTANT_MONTHLY_TOKEN_CAP` | `300000` |
 
    Render sets `PORT` itself.
 4. **Deploy**, then copy its address (like `https://todohi-api.onrender.com`).
