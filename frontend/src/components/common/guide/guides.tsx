@@ -105,13 +105,14 @@ export const GUIDES = {
         note: "Each task shows how many days it has left before it deletes itself.",
     },
     assistant: {
-        title: "How the notebook helper works",
-        intro: <>Ask about your day in plain words, or how ToDoHi works.</>,
+        title: "How Todo-kun works",
+        intro: <><b>Todo-kun</b> is ToDoHi's AI helper. Ask about your day in plain words, or how ToDoHi works.</>,
         points: [
             <>Try <b>“What's left today?”</b>, <b>“What's on my plan tomorrow?”</b> or <b>“How does the streak work?”</b></>,
             <><b>Quick questions</b> like these are answered right away. Harder ones get an <b>AI answer</b>.</>,
             <>The <b>ring</b> by the send button shows today's AI use. Tap it to see what's left.</>,
-            <>It can read your tasks, plans, memos and stats, but it <b>can't change anything yet</b>.</>,
+            <>Ask him to <b>add</b> things: <b>“add buy rice tomorrow at 9pm”</b>, <b>“plan gym 5-6pm today”</b>, <b>“memo: call mom”</b>. Each one gets a receipt with <b>Undo</b>.</>,
+            <>He won't overwrite a plan: if a time clashes, he tells you. He <b>can't tick, edit or delete</b> things yet.</>,
         ],
         note: "Everything resets at midnight. The chat clears when you reload or log out.",
     },

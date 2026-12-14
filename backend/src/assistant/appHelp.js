@@ -5,7 +5,7 @@
 
 const APP_HELP = {
     "to-do": [
-        "The To-Do card on the dashboard holds today's tasks. Press Add Task to add one (title, category, optional deadline).",
+        "The To-Do card on the dashboard holds today's tasks. Add Task opens Task Presets: tap a saved preset to add it right away, or press Add Task there to make a new one (title, description, category, colour). Tick \"Save as a Preset Task?\" to keep it for next time.",
         "Tick a task to mark it done. Category tabs filter the list.",
         "Tasks still pending when the day resets count as missed and wait in Review Last Active Day.",
     ],

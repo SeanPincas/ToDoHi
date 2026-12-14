@@ -12,7 +12,7 @@ import type { AssistantClarifyOption, AssistantProposalItem } from "../../api/as
 import { Icons } from "../../styles/iconLibrary";
 
 export type AssistantChoice =
-    | { kind: "choose"; question: string; options: AssistantClarifyOption[] }
+    | { kind: "choose"; question: string; options: AssistantClarifyOption[]; typeHint?: string }
     | { kind: "confirm"; question: string; items: AssistantProposalItem[] };
 
 interface Props {
@@ -54,7 +54,7 @@ const AssistantChoiceCard: React.FC<Props> = ({ choice, busy, onPick, onConfirm,
             <input
                 id={otherId}
                 className="assistant-choice-other-input"
-                placeholder={choice.kind === "confirm" ? "Or type a change…" : "Type something else…"}
+                placeholder={choice.kind === "confirm" ? "Or type a change…" : choice.typeHint || "Type something else…"}
                 value={other}
                 maxLength={maxLength}
                 disabled={busy}

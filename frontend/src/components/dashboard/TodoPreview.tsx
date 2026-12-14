@@ -516,7 +516,8 @@ const TodoPreview: React.FC = () => {
                     <button
                         type="button"
                         className="btn btn--success btn--block todo-list-add-btn"
-                        onClick={() => openModal("add")}
+                        // the Task Presets list first; its own Add Task opens the form
+                        onClick={() => openModal("presets")}
                     >
                         <Icons.Add />
                         <span className="todo-main-action-text">Add Task</span>

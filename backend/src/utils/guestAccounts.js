@@ -351,6 +351,18 @@ async function seedGuestData(userId, { todayKey, now = new Date() } = {}) {
         ...EXTRA_ROUTINES.map((routine) => ({ userId, name: routine.name, plans: routine.plans })),
     ]);
 
+    // Preset Tasks: everyday to-dos to add again in one tap (Add Task opens them)
+    const taskPresets = [
+        { title: "Take out the trash", description: "Before the collection truck comes", category: "cleaning", containerColor: "#a6a6a6" },
+        { title: "Drink 8 glasses of water", description: "", category: "health", containerColor: "#4cd964" },
+        { title: "Check and reply to emails", description: "Inbox to zero", category: "work", containerColor: "#4a90e2" },
+        { title: "Review flashcards", description: "15 minutes of spaced repetition", category: "learning", containerColor: "#9c6bff" },
+        { title: "Call mom", description: "", category: "social", containerColor: "#ff6fb5" },
+        { title: "Log today's expenses", description: "Every peso and every coffee", category: "finance", containerColor: "#ffd93b" },
+        { title: "Stretch for 10 minutes", description: "", category: "self-care", containerColor: "#32d1c6" },
+    ].map((preset, i) => ({ ...preset, defaultOrderIndex: i }));
+    await TaskCollection.create({ userId, name: "Preset Tasks", tasks: taskPresets, lastUsedAt: now });
+
     const history = await seedGuestHistory(userId, { today, now, schedule });
 
     await User.updateOne(

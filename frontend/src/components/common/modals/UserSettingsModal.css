@@ -446,20 +446,21 @@
     }
 }
 
-/* compact buttons (the global .btn is sized for a two-row slot) */
+/* buttons: the same standard size as every other modal (Add Task, View
+   Task, Review, Archive): --index-card-control-h (38px), 16px text */
 .settings-page .btn {
-    height: 34px;
-    padding: 0 14px;
-    font-size: 15px;
+    height: var(--index-card-control-h, 38px);
+    padding: 0 16px;
+    font-size: 16px;
 }
 
 .settings-page .btn svg {
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
 }
 
 .settings-page .btn--icon {
-    width: 34px;
+    width: var(--index-card-control-h, 38px);
     padding: 0;
 }
 

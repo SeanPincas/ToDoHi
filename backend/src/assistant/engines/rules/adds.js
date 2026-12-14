@@ -16,6 +16,9 @@ const ADD_PLAN = new RegExp(`${LEAD}(?:plan|schedule|block(?: out)?)\\s+(.+)$`, 
 const ADD_BOTH = new RegExp(`${LEAD}add and plan\\s+(.+)$`, "i");
 const ADD_MEMO = new RegExp(`${LEAD}(?:(?:make|write|create|add|save)\\s+(?:a\\s+)?(?:new\\s+)?(?:memo|note)(?:\\s+(?:that says|saying|about|:))?|memo|note)\\s*[:\\-–]?\\s+(.+)$`, "i");
 
+/** a memo request that describes its parts: leave it to Claude */
+const MEMO_DETAILS = /\b(title|titled|heading|description|describe|called|named|content|body|text|items?|list|checklist|bullets?|please|entry|with)\b|\.\.\.|…|:.*:/i;
+
 /** leave these to Claude: colours, categories, several things, quoted titles */
 const COMPLEX = /\b(colou?r|category|categories|and also|as well)\b|["“”]|,|\band\b/i;
 
@@ -28,6 +31,84 @@ function cut(text, part) {
 }
 
 /** "a task to buy rice tomorrow at 9pm to my list" -> "Buy rice" */
+const CHATTER = /(?:\s+(?:please|pls|plz|thanks?|thank\s+you|thanx|thx+|ty|tysm|lol+|haha+|hehe+|ok(?:ay)?|po|:\)|:d))+[\s!.]*$/i;
+
+/**
+ * "groceries: eggs, milk, and rice" -> { title: "groceries", items: ["eggs", "milk", "rice"] }
+ * Commas split the items, and "and" before the last one is dropped. "or" never
+ * splits: "eggs or milk" stays one item. Needs a comma (one item, or "mac and
+ * cheese" alone, is not a list). Anything trickier goes to Claude.
+ */
+function checklistFrom(body) {
+    const m = body.match(/^([^:]{1,40}?)\s*:\s*(.+)$/);
+    if (!m || !m[2].includes(",")) return null;
+    const title = m[1].trim();
+    if (!title || /["“”]/.test(body) || /\b(title|titled|description|called|named)\b/i.test(body)) return null;
+    const items = m[2]
+        .replace(/[.!]+$/, "")
+        .split(/\s*,\s*/)
+        .map((t, i, all) => (i === all.length - 1 ? t.replace(/^(?:and|&)\s+/i, "") : t).trim())
+        .filter(Boolean);
+    // "eggs, milk and rice": the last part without a serial comma
+    const last = items[items.length - 1];
+    const split = last && last.match(/^(.+?)\s+(?:and|&)\s+(.+)$/i);
+    if (split && items.length >= 2) items.splice(items.length - 1, 1, split[1], split[2]);
+    if (items.length < 2 || items.some((t) => t.split(/\s+/).length > 8)) return null;
+    return { title, items };
+}
+
+const KIND = String.raw`(?:a\s+|another\s+)?(?:task|to-?do|plan|memo|note)\b`;
+const MULTI_LEAD = new RegExp(`${LEAD}add\\s+(.+)$`, "i");
+
+/**
+ * Several things in one message, each as its own simple message:
+ * "add task A and task B"            -> ["add task A", "add task B"]
+ * "add task A, plan B at 3pm and memo: C" -> ["add task A", "plan B at 3pm", "memo: C"]
+ * "add tasks A, B and C"             -> ["add task A", "add task B", "add task C"]
+ * A part only splits off where the next one names its kind (or the kind was
+ * plural), so "add task buy mac and cheese" stays one task.
+ * -> null | string[] (2 or more)
+ */
+function splitAdds(original) {
+    const m = original.trim().match(MULTI_LEAD);
+    if (!m) return null;
+    const body = m[1].trim();
+
+    // "add tasks A, B and C": every comma / "and" splits
+    const plural = body.match(/^(tasks|to-?dos|plans|memos|notes)\s*:?\s+(.+)$/i);
+    if (plural) {
+        const kind = plural[1].toLowerCase().replace(/s$/, "").replace(/^to-?do$/, "task");
+        const parts = plural[2].split(/\s*,\s*(?:and\s+|&\s+)?|\s+(?:and|&)\s+/i).map((p) => p.trim()).filter(Boolean);
+        return parts.length >= 2 ? parts.map((p) => asMessage(kind, p)) : null;
+    }
+
+    // "add task A and task B": split only before a part that names its kind
+    const parts = body.split(new RegExp(String.raw`\s*(?:,\s*(?:and\s+|&\s+)?|\s+(?:and|&)\s+)(?=${KIND})`, "i"));
+    if (parts.length < 2) return null;
+    const out = [];
+    for (const p of parts) {
+        const k = p.trim().match(/^(?:a\s+|another\s+)?(task|to-?do|plan|memo|note)\b\s*:?\s*(.+)$/i);
+        if (!k) return null; // the first part must name its kind too
+        out.push(asMessage(k[1].toLowerCase(), k[2]));
+    }
+    return out;
+}
+
+const asMessage = (kind, rest) =>
+    kind === "plan" ? `plan ${rest}` : kind === "memo" || kind === "note" ? `memo: ${rest}` : `add task ${rest}`;
+
+/**
+ * The day for a time with no date ("buy rice at 9pm"): today, or tomorrow if
+ * that time has already passed. Between midnight and the reset hour, "today"
+ * is still yesterday's page, so the clock's date is the day after it.
+ */
+function dayFor(when, day) {
+    if (when.dateKey) return when.dateKey;
+    if (!when.start) return day.todayKey;
+    const clockDay = Number(day.nowTime.slice(0, 2)) < (day.resetHour || 0) ? shiftKey(day.todayKey, 1) : day.todayKey;
+    return toMinutes(when.start) > toMinutes(day.nowTime) ? clockDay : shiftKey(clockDay, 1);
+}
+
 function titleFrom(rest, when) {
     let t = cut(cut(` ${rest} `, when.dateText), when.timeText);
     t = t
@@ -40,7 +121,11 @@ function titleFrom(rest, when) {
     for (let i = 0; i < 3; i += 1) {
         t = t.replace(/\s+(?:at|on|by|for|from|this|next|till|until|in)$/i, "").replace(/^(?:at|on|by|for|from)\s+/i, "");
     }
-    return capital(t.replace(/[.!?]+$/, "").trim());
+    // the title ends at "...", "…" or a sentence break; chit-chat after it is not part of it
+    t = t.split(/\s*(?:\.{2,}|…)\s*|[.!?]+\s+/)[0];
+    // friendly extras around the title ("please", "thanks", "lol")
+    t = t.replace(/^(?:please|pls|plz|kindly)\s+/i, "").replace(CHATTER, "");
+    return capital(t.replace(/[.!?,]+$/, "").trim());
 }
 
 const whenLabel = (dateKey, start, day) => {
@@ -60,6 +145,8 @@ function askAddType(text, original, when, day) {
     const src = original.trim();
     const words = src.split(/\s+/).length;
     if (words < 2 || words > 14 || QUESTION.test(src) || COMPLEX.test(src)) return null;
+    // words that point back at the conversation: not a new thing to add
+    if (/\b(option|it|that|this|instead|same|again|but|change|make it|end-?time|start-?time)\b/i.test(src)) return null;
     if (!when.dateText && !when.timeText) return null;
     const bare = !ADD_TASK.test(src) && !ADD_PLAN.test(src) && !ADD_MEMO.test(src) && !ADD_BOTH.test(src);
     const explicitTask = /^\s*(?:please\s+)?(?:remind me|add\s+(?:a\s+)?task\b|(?:create|new)\s+(?:a\s+)?task\b)/i.test(src);
@@ -68,7 +155,7 @@ function askAddType(text, original, when, day) {
     const body = addWithRange ? src.replace(/^.*?\badd\s+/i, "") : src;
     if (!titleFrom(body, when)) return null;
     const hasTime = Boolean(when.start);
-    const date = when.dateKey ?? day.todayKey;
+    const date = dayFor(when, day);
     const due = when.dateText || hasTime ? `, due ${whenLabel(date, when.start, day)}` : "";
     const end = when.end ?? (hasTime ? fromMinutes(Math.min(toMinutes(when.start) + 60, 23 * 60 + 59)) : null);
     // the best guess: a time range is a plan, anything else a task
@@ -79,7 +166,9 @@ function askAddType(text, original, when, day) {
     if (hasTime) {
         options.push({
             label: "Daily Plan",
-            description: `A block in your Daily Planner, ${dayName(date, day.todayKey)} ${timeLabel(when.start)}–${timeLabel(end)}`,
+            description: when.end
+                ? `A block in your Daily Planner, ${dayName(date, day.todayKey)} ${timeLabel(when.start)}–${timeLabel(end)}`
+                : `A block in your Daily Planner, ${dayName(date, day.todayKey)} from ${timeLabel(when.start)}`,
             message: `plan ${body}`,
             recommended: best === "plan",
         });
@@ -90,7 +179,69 @@ function askAddType(text, original, when, day) {
     return { question: `Add "${titleFrom(body, when)}" to:`, options };
 }
 
-function matchAdd(text, original, when, day) {
+/**
+ * A plan with only a start time: check it isn't in the past, then ask when it
+ * ends, in words (no card). The answer comes back through clarify "end-time".
+ */
+async function askEnd(prepare, draft, day) {
+    const probeEnd = fromMinutes(Math.min(toMinutes(draft.start) + 1, 23 * 60 + 59));
+    const probe = await prepare("add_plan", { title: draft.title, date: draft.date, start: draft.start, end: probeEnd });
+    if (probe.past) return { reply: probe.error };
+    return {
+        reply: `Plan "${draft.title}" for ${whenLabel(draft.date, draft.start, day)}. What time will it end?`,
+        askEnd: draft,
+    };
+}
+
+/**
+ * A plan past midnight ("11pm to 1am"): the planner works one day at a time,
+ * so it becomes two plans, the same times on two dates:
+ * today 11:00 PM–11:59 PM and tomorrow 12:00 AM–1:00 AM.
+ * A clash in either half shows the clash card; each choice keeps the other half.
+ */
+async function planOvernight(prepare, { title, date, start, end }, day) {
+    const next = shiftKey(date, 1);
+    const first = await prepare("add_plan", { title, date, start, end: "23:59" });
+    const second = await prepare("add_plan", { title, date: next, start: "00:00", end });
+    if (first.past) return { reply: first.error };
+    const split = `"${title}" goes past midnight, so it's split in two: ${whenLabel(date, start, day)}–11:59 PM and ${whenLabel(next, "00:00", day)}–${timeLabel(end)}. Same times, only the date changes.`;
+    for (const [clash, other] of [[first, second], [second, first]]) {
+        if (!clash.ok && clash.error === "conflict") {
+            const options = clash.data.options.map((o) =>
+                o.proposal && other.ok ? { ...o, proposal: { items: [...o.proposal.items, other.item] } } : o);
+            return { reply: `${split} ${clash.data.question}`, question: clash.data.question, options };
+        }
+    }
+    if (!first.ok || !second.ok) return { reply: `I couldn't plan that: ${first.error || second.error}` };
+    return { reply: `${split} Add both?`, proposal: { items: [first.item, second.item] } };
+}
+
+const DAYS = "monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun";
+const REPEAT = new RegExp(String.raw`\b(?:(?:every|each)\s+(?:other\s+)?(?:day|morning|afternoon|evening|night|week|weekday|weekend|month|year|${DAYS}|\d+\s+(?:days|weeks|hours))|daily|weekly|monthly|everyday|on\s+(?:${DAYS})s|(?:mon|tues|wednes|thurs|fri|satur|sun)days)\b`, "i");
+
+/**
+ * "add task gym every monday": the app has no repeating tasks or plans, so
+ * say so (nothing is added) and point to what is reusable: Plan Presets and
+ * Day Routines in the Daily Planner. Memos can say "every" freely.
+ * -> null | reply text
+ */
+function repeatReply(original, when) {
+    const src = original.trim();
+    if (!REPEAT.test(src) || ADD_MEMO.test(src)) return null;
+    const isPlan = ADD_PLAN.test(src) || ADD_BOTH.test(src) || Boolean(when.end);
+    if (!isPlan && !ADD_TASK.test(src) && !when.start) return null;
+    if (!isPlan) {
+        return "Todo-kun can't make repeating tasks yet, so I didn't add it. " +
+            "Tip: add it once with Add Task and keep \"Save as a Preset Task?\" ticked. " +
+            "Next time, press Add Task and tap it in Task Presets to add it again in one tap.";
+    }
+    return "Todo-kun can't make repeating plans yet, so I didn't add it. " +
+        "Tip: add it once to your Daily Planner. Every plan is kept under Plan Presets, so you can tap it to plan it again on any day. " +
+        "For a whole day you repeat, save it as a Day Routine and press Use on another day.";
+}
+
+/** opts.defaultEnd: several adds in one message, where a plan with no end gets 1 hour */
+function matchAdd(text, original, when, day, opts = {}) {
     const src = original.trim();
     let m;
 
@@ -98,15 +249,23 @@ function matchAdd(text, original, when, day) {
     if ((m = src.match(ADD_BOTH)) && when.start) {
         const title = titleFrom(m[1], when);
         if (!title) return null;
-        const date = when.dateKey ?? day.todayKey;
+        const date = dayFor(when, day);
         const start = when.start;
+        if (!when.end && !opts.defaultEnd) return { run: (prepare) => askEnd(prepare, { title, date, start, both: true }, day) };
         const end = when.end ?? fromMinutes(Math.min(toMinutes(start) + 60, 23 * 60 + 59));
         return {
             async run(prepare) {
                 const task = await prepare("create_task", { title, deadline_date: date, deadline_time: start });
                 const plan = await prepare("add_plan", { title, date, start, end });
                 const items = [task.ok && task.item, plan.ok && plan.item].filter(Boolean);
-                if (!items.length) return { reply: `I couldn't add that: ${task.error || plan.error}` };
+                if (!items.length) return { reply: task.past || plan.past ? task.error || plan.error : `I couldn't add that: ${task.error || plan.error}` };
+                // the task is already on the list: just plan it
+                if (task.error === "duplicate" && plan.ok) {
+                    return {
+                        reply: `You already have the task "${title}", so I'll only plan it for ${whenLabel(date, start, day)}–${timeLabel(end)}. OK?`,
+                        proposal: { items },
+                    };
+                }
                 if (!plan.ok) {
                     const why = plan.error === "conflict" ? plan.data.message : plan.error;
                     return { reply: `Add the task "${title}"? I can't plan it: ${why}`, proposal: { items } };
@@ -120,13 +279,29 @@ function matchAdd(text, original, when, day) {
     }
 
     if ((m = src.match(ADD_MEMO))) {
-        if (COMPLEX.test(src.replace(m[1], ""))) return null;
+        // a checklist: "memo groceries: eggs, milk, and rice"
+        const list = checklistFrom(m[1]);
+        if (list) {
+            return {
+                async run(prepare) {
+                    const res = await prepare("create_memo", { title: capital(list.title), items: list.items });
+                    if (!res.ok) return { reply: `I couldn't add that memo: ${res.error}` };
+                    const n = res.item.input.items?.length ?? list.items.length;
+                    return { reply: `Add a checklist "${res.item.label}" with ${n} item${n === 1 ? "" : "s"}?`, proposal: { items: [res.item] } };
+                },
+            };
+        }
+
+        // instructions about the memo itself ("title will be…", "description…",
+        // a list, quotes) need understanding: Claude, not the phrase rules
+        if (COMPLEX.test(m[1]) || MEMO_DETAILS.test(m[1])) return null;
         const words = m[1].trim().replace(/[.!]+$/, "");
         if (!words) return null;
         const title = words.length <= 60 ? words : `${words.slice(0, 57).replace(/\s+\S*$/, "")}…`;
         return {
             async run(prepare) {
-                const res = await prepare("create_memo", { title: capital(title), text: words.length <= 60 ? "" : words });
+                // "memo: call mom": the words ARE the note, so no description question
+                const res = await prepare("create_memo", { title: capital(title), text: words.length <= 60 ? "" : words, skip_description: true });
                 if (!res.ok) return { reply: `I couldn't add that memo: ${res.error}` };
                 return { reply: `Add a memo "${res.item.label}" to your Memo Board?`, proposal: { items: [res.item] } };
             },
@@ -137,15 +312,20 @@ function matchAdd(text, original, when, day) {
         if (COMPLEX.test(m[1])) return null;
         const title = titleFrom(m[1], when);
         if (!title) return null;
-        const date = when.dateKey ?? day.todayKey;
+        const date = dayFor(when, day);
         const start = when.start;
+        if (start && !when.end && !opts.defaultEnd) return { run: (prepare) => askEnd(prepare, { title, date, start }, day) };
+        if (start && when.end && toMinutes(when.end) <= toMinutes(start)) {
+            return { run: (prepare) => planOvernight(prepare, { title, date, start, end: when.end }, day) };
+        }
         const end = when.end ?? fromMinutes(Math.min(toMinutes(start) + 60, 23 * 60 + 59));
         return {
             async run(prepare) {
                 const res = await prepare("add_plan", { title, date, start, end });
                 if (!res.ok) {
-                    if (res.error === "conflict") return { reply: `${res.data.message} Pick another time?` };
-                    return { reply: `I couldn't plan that: ${res.error}` };
+                    // a clash: let the person choose on the card (keep / use the new one)
+                    if (res.error === "conflict") return { reply: res.data.question, question: res.data.question, options: res.data.options };
+                    return { reply: res.past ? res.error : `I couldn't plan that: ${res.error}` };
                 }
                 const length = when.end ? "" : " (1 hour; you can change it in the planner)";
                 return {
@@ -160,10 +340,9 @@ function matchAdd(text, original, when, day) {
         if (COMPLEX.test(m[1])) return null;
         const title = titleFrom(m[1], when);
         if (!title) return null;
-        let date = when.dateKey ?? null;
         const time = when.start ?? null;
-        // a time with no day that has already passed today: tomorrow
-        if (time && !date) date = toMinutes(time) > toMinutes(day.nowTime) ? day.todayKey : shiftKey(day.todayKey, 1);
+        // a time with no day: today, or tomorrow if it has passed
+        const date = when.dateKey ?? (time ? dayFor(when, day) : null);
         return {
             async run(prepare) {
                 const res = await prepare("create_task", {
@@ -171,7 +350,9 @@ function matchAdd(text, original, when, day) {
                     deadline_date: date ?? undefined,
                     deadline_time: time ?? undefined,
                 });
-                if (!res.ok) return { reply: `I couldn't add that task: ${res.error}` };
+                // same title already on the list: "Add anyway?" card
+                if (!res.ok && res.error === "duplicate") return { reply: res.data.question, question: res.data.question, options: res.data.options };
+                if (!res.ok) return { reply: res.past ? res.error : `I couldn't add that task: ${res.error}` };
                 return { reply: `Add the task "${title}"${date ? ` for ${whenLabel(date, time, day)}` : ""}?`, proposal: { items: [res.item] } };
             },
         };
@@ -179,4 +360,4 @@ function matchAdd(text, original, when, day) {
     return null;
 }
 
-module.exports = { matchAdd, askAddType, titleFrom };
+module.exports = { matchAdd, askAddType, titleFrom, checklistFrom, splitAdds, planOvernight, repeatReply };

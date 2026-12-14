@@ -11,6 +11,8 @@
 const { getEngine } = require("../assistant/engines/index.js");
 const { runTool, dayContext, prepareWrite, WRITE_TOOLS } = require("../assistant/tools.js");
 const budget = require("../assistant/budget.js");
+const { callController } = require("../assistant/callController.js");
+const dailyPlanController = require("./dailyPlanController.js");
 
 const MAX_MESSAGE = 300;
 const HISTORY_TURNS = 4;
@@ -23,10 +25,21 @@ const str = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
 function cleanClarify(c) {
     if (!c || typeof c !== "object" || !Array.isArray(c.options)) return undefined;
     const options = c.options.slice(0, 4)
-        .map((o) => ({ label: str(o?.label, 40), message: str(o?.message, MAX_MESSAGE + 20) }))
+        .map((o) => {
+            const clean = { label: str(o?.label, 60), message: str(o?.message, MAX_MESSAGE + 20) };
+            const description = str(o?.description, 120);
+            if (description) clean.description = description;
+            return clean;
+        })
         .filter((o) => o.label && o.message);
     const raw = str(c.raw, 60);
     const original = str(c.original, MAX_MESSAGE);
+    // "What time will it end?": no options, just the plan waiting for its end
+    if (raw === "end-time") {
+        const p = c.plan || {};
+        const ok = /^\d{4}-\d{2}-\d{2}$/.test(p.date) && /^\d{2}:\d{2}$/.test(p.start) && str(p.title, 60);
+        return ok && original ? { raw, original, options: [], plan: { title: str(p.title, 60), date: p.date, start: p.start, ...(p.both ? { both: true } : {}) } } : undefined;
+    }
     if (!raw || !original || options.length < 2) return undefined;
     return { raw, original, options };
 }
@@ -159,6 +172,61 @@ exports.confirmActions = async (req, res) => {
     } catch (err) {
         console.error("[Assistant] confirm failed:", err?.message);
         return res.status(500).json({ message: "Todo-kun tripped over something. Please try again." });
+    }
+};
+
+// --------------------------- UNDO A PLAN ---------------------------
+// POST /api/assistant/undo-plan { date, planId, restore: [{ id, title, … }] }
+// Undo for a plan that trimmed or removed others ("Use the new plan"): the new
+// plan goes, then each old plan gets its own times back (trimmed ones keep
+// their id; removed ones are planned again). Only the person's own day.
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+exports.undoPlan = async (req, res) => {
+    const { date, planId } = req.body || {};
+    const restore = Array.isArray(req.body?.restore) ? req.body.restore.slice(0, 6) : [];
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date)) || !/^[a-f\d]{24}$/i.test(String(planId))) {
+        return res.status(400).json({ message: "Nothing to undo." });
+    }
+    const valid = restore.every((p) => p && HHMM.test(p.startTime) && HHMM.test(p.endTime) && str(p.title, 100));
+    if (!valid) return res.status(400).json({ message: "Nothing to undo." });
+    const user = req.user;
+    try {
+        // 1. the plan Todo-kun added (already deleted in the app is fine)
+        const gone = await callController(dailyPlanController.deletePlan, { user, params: { date, planId } });
+        if (gone.status >= 400 && gone.status !== 404) return res.status(gone.status).json(gone.data);
+
+        // 2. the old plans, back to their own times
+        const day = await callController(dailyPlanController.getDailyPlan, { user, params: { date } });
+        const now = new Map((day.data?.dailyPlan || []).map((p) => [String(p._id), p]));
+        for (const p of restore) {
+            const still = p.id && now.get(String(p.id));
+            if (still) {
+                if (still.startTime !== p.startTime || still.endTime !== p.endTime) {
+                    await callController(dailyPlanController.updatePlanTime, {
+                        user,
+                        params: { date, planId: String(p.id) },
+                        body: { startTime: p.startTime, endTime: p.endTime },
+                    });
+                }
+            } else {
+                await callController(dailyPlanController.createDailyPlanEntry, {
+                    user,
+                    body: {
+                        date,
+                        title: str(p.title, 100),
+                        description: str(p.description, 500),
+                        startTime: p.startTime,
+                        endTime: p.endTime,
+                        category: p.category,
+                        containerColor: /^#[0-9a-f]{6}$/i.test(String(p.containerColor)) ? p.containerColor : "#ffffff",
+                    },
+                });
+            }
+        }
+        return res.json({ message: "Undone" });
+    } catch (err) {
+        console.error("[Assistant] undo plan failed:", err?.message);
+        return res.status(500).json({ message: "Couldn't undo that. Please try again." });
     }
 };
 

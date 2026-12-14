@@ -19,6 +19,7 @@ import {
     undoAssistantAction,
     type AssistantAction,
     type AssistantClarify,
+    type AssistantClarifyOption,
     type AssistantRemaining,
     type AssistantTurn,
 } from "../../api/assistantApi";
@@ -96,6 +97,8 @@ const AssistantWidget: React.FC = () => {
     const [slow, setSlow] = useState(false);
     // the pop-up card above the typing box: a question with choices, or "Add this?"
     const [choice, setChoice] = useState<AssistantChoice | null>(null);
+    // a memo waiting for its description ("Any description for "Dancing"?")
+    const memoDraft = useRef<{ title: string; category?: string; color?: string } | null>(null);
     const [choiceBusy, setChoiceBusy] = useState(false);
     // receipt Undo state, by action id
     const [undoState, setUndoState] = useState<Record<string, "undoing" | "undone">>({});
@@ -262,10 +265,39 @@ const AssistantWidget: React.FC = () => {
 
     const cancelChoice = () => {
         if (!choice || choiceBusy) return;
+        memoDraft.current = null;
         const wasConfirm = choice.kind === "confirm";
         setChoice(null);
         addNote({ role: "assistant", text: wasConfirm ? "Okay, I won't add it." : "Okay, never mind." });
         requestAnimationFrame(() => inputRef.current?.focus());
+    };
+
+    /** typed words while "Any description?" is up: they become the memo's text */
+    const describeMemo = (text: string) => {
+        const memo = memoDraft.current;
+        if (!memo) return false;
+        memoDraft.current = null;
+        addNote({ role: "user", text });
+        const snippet = text.length > 50 ? `${text.slice(0, 48).trimEnd()}…` : text;
+        setChoice({
+            kind: "confirm",
+            question: "Add this?",
+            items: [{ tool: "create_memo", input: { ...memo, text }, type: "memo", label: memo.title, when: `"${snippet}"` }],
+        });
+        return true;
+    };
+
+    /** an option on the choice card: straight to "Add this?" if it carries
+        the additions (a plan clash), otherwise sent as a message */
+    const pickOption = (option: AssistantClarifyOption) => {
+        setChoice(null);
+        memoDraft.current = null;
+        if (option.proposal?.items.length) {
+            addNote({ role: "user", text: option.label });
+            setChoice({ kind: "confirm", question: "Add this?", items: option.proposal.items });
+            return;
+        }
+        void send(option.message, false);
     };
 
     const send = async (raw: string, fromDraft: boolean) => {
@@ -278,6 +310,21 @@ const AssistantWidget: React.FC = () => {
             if (fromDraft) setDraft("");
             if (YES.test(text)) void confirmChoice();
             else cancelChoice();
+            return;
+        }
+        // the description for a memo that only had a title
+        if (choice?.kind === "choose" && memoDraft.current && !/^(?:option\s*|#)?\d$/i.test(text)) {
+            if (fromDraft) setDraft("");
+            setChoice(null);
+            describeMemo(text);
+            return;
+        }
+
+        // "1", "2", "option 2" typed while a choice card is up picks it
+        const numbered = choice?.kind === "choose" ? text.toLowerCase().match(/^(?:option\s*|#)?(\d)$/) : null;
+        if (choice?.kind === "choose" && numbered && choice.options[Number(numbered[1]) - 1]) {
+            if (fromDraft) setDraft("");
+            pickOption(choice.options[Number(numbered[1]) - 1]);
             return;
         }
         setChoice(null); // a new message replaces any open card
@@ -300,7 +347,13 @@ const AssistantWidget: React.FC = () => {
             addNote({ role: "assistant", text: answer, clarify: reply.clarify, actions: reply.actions });
             if (reply.remaining) setRemaining(reply.remaining);
             if (reply.clarify?.options?.length) {
-                setChoice({ kind: "choose", question: answer, options: reply.clarify.options });
+                setChoice({
+                    kind: "choose",
+                    question: reply.clarify.question || answer,
+                    options: reply.clarify.options,
+                    typeHint: reply.clarify.memo ? "Type a description…" : undefined,
+                });
+                memoDraft.current = reply.clarify.memo ?? null;
             } else if (reply.proposal?.items.length) {
                 setChoice({ kind: "confirm", question: answer, items: reply.proposal.items });
             }
@@ -414,14 +467,12 @@ const AssistantWidget: React.FC = () => {
                 <AssistantChoiceCard
                     choice={choice}
                     busy={choiceBusy}
-                    onPick={(option) => {
-                        setChoice(null);
-                        void send(option.message, false);
-                    }}
+                    onPick={pickOption}
                     onConfirm={() => void confirmChoice()}
                     onCancel={cancelChoice}
                     onType={(text) => {
                         setChoice(null);
+                        if (describeMemo(text)) return;
                         void send(text, false);
                     }}
                     maxLength={ASSISTANT_MAX_LENGTH}
@@ -436,6 +487,10 @@ const AssistantWidget: React.FC = () => {
                 }}
             >
                 <div className="assistant-box">
+                    {/* characters typed, in the box's bottom-left corner */}
+                    <span className={`assistant-count${draft.length > ASSISTANT_MAX_LENGTH * 0.9 ? " is-near" : ""}`} aria-hidden="true">
+                        {draft.length}/{ASSISTANT_MAX_LENGTH}
+                    </span>
                     <label htmlFor={inputId} className="assistant-sr">Message</label>
                     <textarea
                         id={inputId}
@@ -443,7 +498,7 @@ const AssistantWidget: React.FC = () => {
                         className="assistant-input"
                         rows={compact ? 1 : 2}
                         maxLength={ASSISTANT_MAX_LENGTH}
-                        placeholder={compact ? "Ask about your day…" : "Ask about your day, or how ToDoHi works…"}
+                        placeholder="Reply"
                         value={draft}
                         onChange={(event) => setDraft(event.target.value)}
                         onKeyDown={(event) => {
@@ -454,12 +509,7 @@ const AssistantWidget: React.FC = () => {
                             }
                         }}
                     />
-                    <AssistantUsageRing
-                        remaining={remaining}
-                        isGuest={isGuest}
-                        length={draft.length}
-                        maxLength={ASSISTANT_MAX_LENGTH}
-                    />
+                    <AssistantUsageRing remaining={remaining} isGuest={isGuest} />
                     <button
                         type="submit"
                         className="btn btn--primary btn--icon assistant-send"

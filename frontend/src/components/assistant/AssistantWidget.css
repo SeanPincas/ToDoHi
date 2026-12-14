@@ -547,10 +547,11 @@ html body[data-theme="dark"] .assistant-choice-items li {
 }
 
 .assistant-box {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 4px;
-    padding: 4px 4px 4px 12px;
+    padding: 4px 4px 14px 12px; /* room at the bottom for the corner counter */
     border: 1.5px solid color-mix(in srgb, var(--ink-pen, #1b2a4a) 38%, transparent);
     border-radius: 12px;
     background: #fffefb;
@@ -608,7 +609,7 @@ html body[data-theme="dark"] .assistant-choice-items li {
     display: grid;
     place-items: center;
     width: 40px;
-    height: 32px;
+    height: 40px;
     padding: 0;
     border: 0;
     border-radius: 999px;
@@ -644,9 +645,14 @@ html body[data-theme="dark"] .assistant-choice-items li {
 }
 
 .assistant-count {
+    /* the box's bottom-left corner, outside its padding */
+    position: absolute;
+    left: 7px;
+    bottom: 3px;
     font-size: 11px;
     line-height: 1;
     color: var(--text-muted, #6f6a60);
+    pointer-events: none;
 }
 
 .assistant-count.is-near {

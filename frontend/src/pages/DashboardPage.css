@@ -354,6 +354,14 @@
     z-index: 1;
 }
 
+/* dark mode: a soft chalk-light glow behind the navy logo, so it reads on the slate */
+html body[data-theme="dark"] .dashboard-header-logo {
+    opacity: 1;
+    filter:
+        drop-shadow(0 0 1px rgba(236, 235, 228, 0.85))
+        drop-shadow(0 0 6px rgba(236, 235, 228, 0.35));
+}
+
 .greeting-left,
 .greeting-right {
     position: relative;

@@ -43,12 +43,20 @@ export interface AssistantClarifyOption {
     recommended?: boolean;
     /** the full message to send when the option is picked */
     message: string;
+    /** picking it goes straight to the "Add this?" card (e.g. a plan clash) */
+    proposal?: { items: AssistantProposalItem[] };
 }
 
 /** "Did you mean 9:00 AM or 9:00 PM?": send it back on that turn in `history`. */
 export interface AssistantClarify {
     raw: string;
     original: string;
+    /** a short title for the card (e.g. a plan clash); else the reply is used */
+    question?: string;
+    /** a memo with only a title: the card's text row becomes its description */
+    memo?: { title: string; category?: string; color?: string };
+    /** "What time will it end?": the plan waiting for its end (sent back in history) */
+    plan?: { title: string; date: string; start: string; both?: boolean };
     options: AssistantClarifyOption[];
 }
 
@@ -58,7 +66,8 @@ export interface AssistantAction {
     id: string;
     label: string;
     when?: string;
-    undo?: { method: "DELETE" | "POST" | "PUT" | "PATCH"; path: string };
+    /** body: only for "Use the new plan" (the old plans to put back) */
+    undo?: { method: "DELETE" | "POST" | "PUT" | "PATCH"; path: string; body?: unknown };
 }
 
 /** One addition Todo-kun prepared; nothing is saved until the person clicks Add. */
@@ -147,11 +156,14 @@ const UNDO_PATH = /^\/(?:tasks|memoboard)\/[a-f0-9]{24}$|^\/daily-plans\/\d{4}-\
 /** Undo one thing Todo-kun added (its receipt's Undo). Throws AssistantError. */
 export const undoAssistantAction = async (action: AssistantAction): Promise<void> => {
     const undo = action.undo;
-    if (!undo || undo.method !== "DELETE" || !UNDO_PATH.test(undo.path)) {
+    // a plan that trimmed others: one call removes it and puts them back
+    const restorePlans = undo?.method === "POST" && undo.path === "/assistant/undo-plan";
+    if (!undo || (!restorePlans && (undo.method !== "DELETE" || !UNDO_PATH.test(undo.path)))) {
         throw new AssistantError("This one can't be undone here. Remove it in the app.", 400);
     }
     try {
-        await axios.delete(`${API_BASE}${undo.path}`, { ...authHeaders(), timeout: STATUS_TIMEOUT_MS });
+        if (restorePlans) await axios.post(`${API_BASE}${undo.path}`, undo.body, { ...authHeaders(), timeout: STATUS_TIMEOUT_MS });
+        else await axios.delete(`${API_BASE}${undo.path}`, { ...authHeaders(), timeout: STATUS_TIMEOUT_MS });
     } catch (err) {
         const status = isAxiosError(err) ? err.response?.status ?? 0 : 0;
         // already gone (deleted in the app): nothing left to undo

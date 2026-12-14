@@ -14,7 +14,7 @@ const memoController = require("../controllers/memoController.js");
 const statsController = require("../controllers/statsController.js");
 const { DEFAULT_APP_TIME_ZONE, normalizeResetHour } = require("../utils/resetCycle.js");
 const { appHelp, TOPICS } = require("./appHelp.js");
-const { validCategories } = require("../utils/helpers.js");
+const { validCategories, overwriteExistingPlans } = require("../utils/helpers.js");
 const { MEMO_TITLE_MAX_LENGTH, MEMO_CONTENT_MAX_LENGTH, LIST_MAX_ITEMS, LIST_ITEM_MAX_LENGTH } = require("../utils/memoLimits.js");
 
 const LIMITS = { tasks: 20, memos: 15, reviewTasks: 20, memoText: 120, listItems: 8 };
@@ -292,9 +292,26 @@ const clock = (t) => {
     const h = Number(t.slice(0, 2));
     return `${h % 12 === 0 ? 12 : h % 12}:${t.slice(3, 5)} ${h < 12 ? "AM" : "PM"}`;
 };
+/**
+ * Is this day (and time) already over? Between midnight and the reset hour,
+ * "today" is still yesterday's page, so the clock's date is the day after it.
+ * -> null, or a friendly sentence saying it can't be added.
+ */
+function pastProblem(date, time, ctx, what) {
+    const { todayKey, nowTime, resetHour } = dayContext(ctx.user, ctx.timeZone, ctx.now);
+    const label = `${dayLabel(date, todayKey)}${time ? ` ${clock(time)}` : ""}`;
+    const sorry = `${label.charAt(0).toUpperCase()}${label.slice(1)} has already passed, so I can't add ${what} there. Pick a time from now on.`;
+    if (date < todayKey) return sorry;
+    if (!time) return null;
+    const clockDay = Number(nowTime.slice(0, 2)) < (resetHour || 0) ? shiftKey(todayKey, 1) : todayKey;
+    if (date < clockDay || (date === clockDay && toMin(time) <= toMin(nowTime))) return sorry;
+    return null;
+}
+
 function dayLabel(key, todayKey) {
     if (key === todayKey) return "today";
     if (key === shiftKey(todayKey, 1)) return "tomorrow";
+    if (key === shiftKey(todayKey, -1)) return "yesterday";
     const [y, m, d] = key.split("-").map(Number);
     return `${WEEKDAY[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${MONTH[m - 1]} ${d}`;
 }
@@ -309,7 +326,59 @@ function localToIso(dateKey, hhmm, timeZone) {
     return new Date(guess - (seen - guess)).toISOString();
 }
 
-const cleanTitle = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+/** "11:30" -> "11:30am", "12:00" -> "12pm" (for option messages the rules engine reads back) */
+const spoken = (t) => {
+    const h = Number(t.slice(0, 2));
+    const m = t.slice(3, 5);
+    return `${h % 12 === 0 ? 12 : h % 12}${m === "00" ? "" : `:${m}`}${h < 12 ? "am" : "pm"}`;
+};
+
+/**
+ * The free part INSIDE the asked-for time: the gap that starts at the asked
+ * start (6:30 when Morning walk starts at 7:00), else the longest gap.
+ * At least 10 minutes, shorter than asked; else null.
+ */
+function freePartInside(plans, start, end) {
+    const s = toMin(start);
+    const e = toMin(end);
+    const busy = plans
+        .map((p) => [Math.max(s, toMin(p.startTime)), Math.min(e, toMin(p.endTime))])
+        .filter(([a, b]) => a < b)
+        .sort((x, y) => x[0] - y[0]);
+    const gaps = [];
+    let cursor = s;
+    for (const [a, b] of busy) {
+        if (a > cursor) gaps.push([cursor, a]);
+        cursor = Math.max(cursor, b);
+    }
+    if (cursor < e) gaps.push([cursor, e]);
+    const usable = gaps.filter(([a, b]) => b - a >= 10 && b - a < e - s);
+    if (!usable.length) return null;
+    const pick = usable.find(([a]) => a === s) || usable.sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]))[0];
+    const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    return { start: hhmm(pick[0]), end: hhmm(pick[1]) };
+}
+
+/** The nearest free slot of the same length on that day (before or after), or null. */
+function nearestFreeSlot(plans, start, end) {
+    const len = toMin(end) - toMin(start);
+    const busy = plans.map((p) => [toMin(p.startTime), toMin(p.endTime)]);
+    const free = (s) => s >= 0 && s + len <= 24 * 60 - 1 && busy.every(([a, b]) => s + len <= a || s >= b);
+    const want = toMin(start);
+    const candidates = [...new Set(busy.flatMap(([a, b]) => [b, a - len]))].filter(free);
+    if (!candidates.length) return null;
+    const best = candidates.sort((x, y) => Math.abs(x - want) - Math.abs(y - want))[0];
+    const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    return { start: hhmm(best), end: hhmm(best + len) };
+}
+
+// the title ends at "..." / "…"; friendly extras ("thanks", "please", "lol") are dropped
+const CHATTER = /(?:\s+(?:please|pls|plz|thanks?|thank\s+you|thanx|thx+|ty|tysm|lol+|haha+|hehe+|po))+[\s!.]*$/i;
+const cleanTitle = (v, max) => {
+    const t = String(v ?? "").replace(/\s+/g, " ").trim();
+    const cut = t.split(/\s*(?:\.{2,}|…)\s*/)[0].replace(/^(?:please|pls|plz)\s+/i, "").replace(CHATTER, "").replace(/[.!,]+$/, "").trim();
+    return (cut || t).slice(0, max);
+};
 const category = (v) => (validCategories.includes(String(v || "").toLowerCase()) ? String(v).toLowerCase() : "others");
 
 // Write tools: `prepare` checks everything (and, for plans, clashes) WITHOUT
@@ -341,10 +410,49 @@ const createTask = {
         if (date && !isValidDateKey(date)) return { ok: false, error: "deadline_date must be YYYY-MM-DD" };
         if (time && !TIME_RE.test(time)) return { ok: false, error: "deadline_time must be HH:mm" };
         if (time && !date) date = todayKey;
+        // a deadline that is already over: say so instead of adding it
+        const past = date && pastProblem(date, time, ctx, "a deadline");
+        if (past) return { ok: false, error: past, past: true };
         const clean = { title, category: category(input.category) };
         if (date) clean.deadline_date = date;
         if (time) clean.deadline_time = time;
         if (colorHex(input.color)) clean.color = String(input.color).toLowerCase();
+        const itemFor = (v) => ({
+            tool: "create_task",
+            input: v,
+            type: "task",
+            label: title,
+            when: date ? `${dayLabel(date, todayKey)}${time ? ` ${clock(time)}` : ""}` : undefined,
+        });
+
+        // the same title already waiting on the To-Do list: ask first
+        // (allow_duplicate is only ever set by the person's "Add anyway" click)
+        if (input.allow_duplicate) clean.allow_duplicate = true;
+        else {
+            const list = await call(taskController.getTasks, ctx);
+            const same = (Array.isArray(list.data) ? list.data : [])
+                .find((t) => t.status === "pending" && String(t.title || "").trim().toLowerCase() === title.toLowerCase());
+            if (same) {
+                const due = same.deadline ? ` (due ${localStamp(same.deadline, ctx.timeZone)?.slice(5).replace("-", "/")})` : "";
+                const question = `You already have "${title}" on your To-Do list${due}. Add it anyway?`;
+                return {
+                    ok: false,
+                    error: "duplicate",
+                    data: {
+                        message: question,
+                        question,
+                        options: [
+                            {
+                                label: "Add anyway",
+                                description: "A second task with the same title",
+                                message: `add task ${title} anyway`,
+                                proposal: { items: [itemFor({ ...clean, allow_duplicate: true })] },
+                            },
+                        ],
+                    },
+                };
+            }
+        }
         return {
             ok: true,
             item: {
@@ -383,11 +491,11 @@ const addPlan = {
             title: { type: "string" },
             date: { type: "string", description: "YYYY-MM-DD; omit for today" },
             start: { type: "string", description: "HH:mm 24-hour" },
-            end: { type: "string", description: "HH:mm 24-hour" },
+            end: { type: "string", description: "HH:mm 24-hour; leave out if the user gave no end (the app asks)" },
             category: { type: "string", description: CATEGORY_HINT },
             color: { type: "string", description: COLOR_HINT },
         },
-        required: ["title", "start", "end"],
+        required: ["title", "start"],
     },
     write: true,
     async prepare(input = {}, ctx) {
@@ -397,35 +505,123 @@ const addPlan = {
         const { start, end } = input;
         if (!title) return { ok: false, error: "A plan needs a title." };
         if (!isValidDateKey(date)) return { ok: false, error: "date must be YYYY-MM-DD" };
+        // only a start: ask when it ends (in words), after checking it isn't over
+        if (TIME_RE.test(start || "") && !end) {
+            const past = pastProblem(date, start, ctx, "a plan");
+            if (past) return { ok: false, error: past, past: true };
+            const question = `Plan "${title}" for ${dayLabel(date, todayKey)} ${clock(start)}. What time will it end?`;
+            return { ok: false, error: "needs_end", data: { message: question, question, plan: { title, date, start } } };
+        }
         if (!TIME_RE.test(start || "") || !TIME_RE.test(end || "")) return { ok: false, error: "start and end must be HH:mm" };
-        if (toMin(end) <= toMin(start)) return { ok: false, error: "A plan has to end after it starts, on the same day." };
+        if (toMin(end) <= toMin(start)) {
+            return { ok: false, error: `Past midnight: call add_plan twice, ${date} ${start}–23:59 and the next day 00:00–${end}, and tell the user it's split in two with the same times, only the date changes.` };
+        }
+        // a block that is already over (one still going on is fine)
+        const past = pastProblem(date, end, ctx, "a plan");
+        if (past) return { ok: false, error: pastProblem(date, start, ctx, "a plan") || past, past: true };
 
-        // never overwrite: check the day first
+        // check the day first: a clash is never overwritten unless the person
+        // picked "Use the new plan" on the card (input.replace, set by us)
         const day = await call(dailyPlanController.getDailyPlan, ctx, { params: { date } });
         if (!day.ok) return day;
-        const clashes = (day.data?.dailyPlan || []).filter((p) => toMin(p.startTime) < toMin(end) && toMin(start) < toMin(p.endTime));
-        if (clashes.length) {
+        const plans = day.data?.dailyPlan || [];
+        const clashes = plans.filter((p) => toMin(p.startTime) < toMin(end) && toMin(start) < toMin(p.endTime));
+        const clean = { title, date, start, end, category: category(input.category) };
+        if (colorHex(input.color)) clean.color = String(input.color).toLowerCase();
+        const dayName = dayLabel(date, todayKey);
+        const itemFor = (v, extra = "") => ({
+            tool: "add_plan",
+            input: v,
+            type: "plan",
+            label: title,
+            when: `${dayLabel(v.date, todayKey)} ${clock(v.start)}–${clock(v.end)}${extra}`,
+        });
+
+        // what the app's own Add Plan does to each old plan: trimmed or removed
+        const short = (t) => (t.length > 26 ? `${t.slice(0, 24).trimEnd()}…` : t);
+        const effects = clashes.map((p) => {
+            const left = overwriteExistingPlans([p], toMin(start), toMin(end));
+            return left.length
+                ? { title: short(p.title), removed: false, text: `"${short(p.title)}" will run ${clock(left[0].startTime)}–${clock(left[0].endTime)}` }
+                : { title: short(p.title), removed: true, text: `"${short(p.title)}" will be removed` };
+        });
+        const effectText = effects.map((e) => e.text).join(", ");
+
+        if (clashes.length && !input.replace) {
+            const slot = nearestFreeSlot(plans, start, end);
+            const newName = `"${short(title)}"`;
+            const others = clashes.map((p) => `"${short(p.title)}" (${clock(p.startTime)}–${clock(p.endTime)})`).join(" and ");
+            const question = `${newName} clashes with ${others}.`;
+            // 1st: the time the person asked for (old plan trimmed or removed);
+            // recommended only when nothing is removed. Last: move to a free time.
+            const one = effects.length === 1 ? effects[0] : null;
+            const options = [
+                {
+                    label: one ? `${one.removed ? "Replace" : "Shorten"} "${one.title}"` : `Make room for ${newName}`,
+                    description: `${effectText[0].toUpperCase()}${effectText.slice(1)}, and ${newName} takes ${clock(start)}–${clock(end)}.`,
+                    recommended: effects.every((e) => !e.removed),
+                    message: `use the new plan: ${title} ${clock(start)}–${clock(end)}`,
+                    proposal: { items: [itemFor({ ...clean, replace: true }, ` (${effectText})`)] },
+                },
+            ];
+            // 2nd: keep the asked time but only its free part (no other plan changes)
+            const part = freePartInside(plans, start, end);
+            if (part) {
+                const next = clashes.find((p) => toMin(p.startTime) === toMin(part.end));
+                const prev = clashes.find((p) => toMin(p.endTime) === toMin(part.start));
+                const why = next
+                    ? `Ends when "${short(next.title)}" starts.`
+                    : prev
+                        ? `Starts when "${short(prev.title)}" ends.`
+                        : "Only the free part of that time.";
+                options.push({
+                    label: `Fit ${newName} in ${clock(part.start)}–${clock(part.end)}`,
+                    description: `${why} Your other plans stay as they are.`,
+                    message: `plan ${title} ${dayName === "today" || dayName === "tomorrow" ? dayName : date} ${spoken(part.start)}-${spoken(part.end)}`,
+                    proposal: { items: [itemFor({ ...clean, start: part.start, end: part.end })] },
+                });
+            }
+            if (slot) {
+                options.push({
+                    label: `Move ${newName} to ${clock(slot.start)}–${clock(slot.end)}`,
+                    description: "The nearest free time. Your other plans stay as they are.",
+                    message: `plan ${title} ${dayName === "today" || dayName === "tomorrow" ? dayName : date} ${spoken(slot.start)}-${spoken(slot.end)}`,
+                    proposal: { items: [itemFor({ ...clean, start: slot.start, end: slot.end })] },
+                });
+            }
             return {
                 ok: false,
                 error: "conflict",
                 data: {
                     conflict: clashes.map((p) => ({ title: p.title, start: p.startTime, end: p.endTime })),
-                    message: `That overlaps ${clashes.map((p) => `${p.title} (${clock(p.startTime)}–${clock(p.endTime)})`).join(", ")}.`,
+                    message: question,
+                    question,
+                    options,
                 },
             };
         }
-        const clean = { title, date, start, end, category: category(input.category) };
-        if (colorHex(input.color)) clean.color = String(input.color).toLowerCase();
-        return {
-            ok: true,
-            item: { tool: "add_plan", input: clean, type: "plan", label: title, when: `${dayLabel(date, todayKey)} ${clock(start)}–${clock(end)}` },
-        };
+        if (clashes.length) clean.replace = true;
+        return { ok: true, item: itemFor(clean, clashes.length ? ` (${effectText})` : "") };
     },
     async run(input = {}, ctx) {
         // prepare again at save time: the day may have changed since the question
         const prep = await this.prepare(input, ctx);
         if (!prep.ok) return prep;
         const { input: v, label, when } = prep.item;
+        // the plans this one will trim or remove, as they are now: Undo puts them back
+        const beforeDay = await call(dailyPlanController.getDailyPlan, ctx, { params: { date: v.date } });
+        const restore = (beforeDay.data?.dailyPlan || [])
+            .filter((p) => toMin(p.startTime) < toMin(v.end) && toMin(v.start) < toMin(p.endTime))
+            .slice(0, 6)
+            .map((p) => ({
+                id: idOf(p),
+                title: p.title,
+                description: p.description || "",
+                startTime: p.startTime,
+                endTime: p.endTime,
+                category: p.category,
+                containerColor: p.containerColor || "#ffffff",
+            }));
         const res = await call(dailyPlanController.createDailyPlanEntry, ctx, {
             body: { date: v.date, title: v.title, startTime: v.start, endTime: v.end, category: v.category, containerColor: colorHex(v.color) || undefined },
         });
@@ -437,7 +633,18 @@ const addPlan = {
         return {
             ok: true,
             data: { added: "plan", title: v.title, date: v.date, start: v.start, end: v.end },
-            action: { type: "plan", id, label, when, undo: id ? { method: "DELETE", path: `/daily-plans/${v.date}/${id}` } : undefined },
+            action: {
+                type: "plan",
+                id,
+                label,
+                when,
+                undo: !id
+                    ? undefined
+                    : restore.length
+                        // remove the new plan AND put the trimmed / removed ones back
+                        ? { method: "POST", path: "/assistant/undo-plan", body: { date: v.date, planId: id, restore } }
+                        : { method: "DELETE", path: `/daily-plans/${v.date}/${id}` },
+            },
         };
     },
 };
@@ -467,9 +674,45 @@ const createMemo = {
         if (items.length) clean.items = items;
         else if (String(input.text ?? "").trim()) clean.text = String(input.text).trim().slice(0, MEMO_CONTENT_MAX_LENGTH);
         if (colorHex(input.color)) clean.color = String(input.color).toLowerCase();
+
+        // just a title: ask for a description first (unless the person chose
+        // "No description", or the words were the note itself: skip_description)
+        if (!clean.items && !clean.text && !input.skip_description) {
+            const question = `Any description for "${title}"?`;
+            return {
+                ok: false,
+                error: "needs_description",
+                data: {
+                    message: question,
+                    question,
+                    // the card's text row turns the typed words into the memo's text
+                    memo: clean,
+                    options: [
+                        {
+                            label: "No description",
+                            description: `Add "${title}" with just its title`,
+                            message: `memo: ${title}`,
+                            proposal: { items: [{ tool: "create_memo", input: { ...clean, skip_description: true }, type: "memo", label: title, when: "Memo Board" }] },
+                        },
+                    ],
+                },
+            };
+        }
+        if (input.skip_description) clean.skip_description = true;
         return {
             ok: true,
-            item: { tool: "create_memo", input: clean, type: "memo", label: title, when: items.length ? `${items.length} items` : "Memo Board" },
+            item: {
+                tool: "create_memo",
+                input: clean,
+                type: "memo",
+                label: title,
+                // what goes on the note, so the confirm card shows it
+                when: items.length
+                    ? `${items.length} items: ${items.slice(0, 3).join(", ")}${items.length > 3 ? "…" : ""}`
+                    : clean.text
+                        ? `"${clean.text.length > 50 ? `${clean.text.slice(0, 48).trimEnd()}…` : clean.text}"`
+                        : "Memo Board",
+            },
         };
     },
     async run(input = {}, ctx) {

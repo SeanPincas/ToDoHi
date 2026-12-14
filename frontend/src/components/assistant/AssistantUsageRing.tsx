@@ -11,9 +11,6 @@ import type { AssistantRemaining } from "../../api/assistantApi";
 interface Props {
     remaining: AssistantRemaining | null;
     isGuest: boolean;
-    /** characters typed / allowed, shown under the ring */
-    length: number;
-    maxLength: number;
 }
 
 const usedPct = (r: AssistantRemaining | null): number =>
@@ -43,7 +40,7 @@ const Ring: React.FC<{ pct: number; size: number; stroke: number }> = ({ pct, si
     );
 };
 
-const AssistantUsageRing: React.FC<Props> = ({ remaining, isGuest, length, maxLength }) => {
+const AssistantUsageRing: React.FC<Props> = ({ remaining, isGuest }) => {
     const [open, setOpen] = useState(false);
     const [pinned, setPinned] = useState(false); // opened by a click: stays until closed
     const wrapRef = useRef<HTMLDivElement>(null);
@@ -103,9 +100,6 @@ const AssistantUsageRing: React.FC<Props> = ({ remaining, isGuest, length, maxLe
             >
                 <Ring pct={pct} size={26} stroke={3.4} />
             </button>
-            <span className={`assistant-count ${length > maxLength * 0.9 ? "is-near" : ""}`} aria-live="off">
-                {length}/{maxLength}
-            </span>
 
             {open && (
                 <div id={cardId} className="assistant-usage-card" role="dialog" aria-label="AI usage today">

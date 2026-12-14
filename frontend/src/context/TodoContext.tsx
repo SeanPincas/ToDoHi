@@ -25,7 +25,7 @@ import {
 import { isTaskFromPreviousCycle } from "../utils/repeatReview";
 
 // ------------------------------ MODAL TYPES --------------------------------------
-export type ModalType = "add" | "edit" | "view" | "deleteConfirm" | "repeat" | "repeatConfirm" | "taskArchive" | "privacyPolicy" | "termsConditions";
+export type ModalType = "add" | "presets" | "edit" | "view" | "deleteConfirm" | "repeat" | "repeatConfirm" | "taskArchive" | "privacyPolicy" | "termsConditions";
 
 // What the modal state looks like
 interface ModalState {

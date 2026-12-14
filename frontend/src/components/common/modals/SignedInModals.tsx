@@ -7,6 +7,7 @@
 import React from "react";
 
 import AddTaskModal from "../../todo/AddTaskModal";
+import TaskPresetModal from "../../todo/TaskPresetModal";
 import ViewTaskModal from "../../todo/ViewTaskModal";
 import EditTaskModal from "../../todo/EditTaskModal";
 import DeleteConfirmModal from "./DeleteConfirmModal";
@@ -22,6 +23,7 @@ import AssistantWidget from "../../assistant/AssistantWidget";
 const SignedInModals: React.FC = () => (
     <>
         {/* tasks */}
+        <TaskPresetModal />
         <AddTaskModal />
         <ViewTaskModal />
         <EditTaskModal />

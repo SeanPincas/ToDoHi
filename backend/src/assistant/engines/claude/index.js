@@ -35,15 +35,25 @@ function friendlyError(err) {
     return { status: 503, message: RESTING };
 }
 
+/** An earlier question card, as words: the options it showed, numbered. */
+const withOptions = (t) => {
+    const options = t.role === "assistant" && Array.isArray(t.clarify?.options) ? t.clarify.options : [];
+    if (!options.length) return t.text;
+    // exactly what the person saw on the card: number, name, description
+    const list = options.map((o, i) => `${i + 1}. ${o.label}${o.description ? ` (${o.description})` : ""}`).join("\n");
+    return `${t.text}\n${list}`;
+};
+
 /** History -> Messages API turns: text only, starts with the user, roles alternate. */
 function toMessages(history, message) {
     const turns = [];
     for (const t of history || []) {
         if (!t?.text || (t.role !== "user" && t.role !== "assistant")) continue;
         if (!turns.length && t.role !== "user") continue;
+        const text = withOptions(t);
         const last = turns[turns.length - 1];
-        if (last && last.role === t.role) last.content += `\n${t.text}`;
-        else turns.push({ role: t.role, content: t.text });
+        if (last && last.role === t.role) last.content += `\n${text}`;
+        else turns.push({ role: t.role, content: text });
     }
     if (turns.length && turns[turns.length - 1].role === "user") turns.pop(); // keep roles alternating
     turns.push({ role: "user", content: message });
@@ -83,7 +93,26 @@ async function reply({ message, history, ctx }) {
     const usage = { input: 0, output: 0 };
     let toolCalls = 0;
     const proposals = []; // additions prepared this message, for the confirm card
-    const withProposal = (out) => (proposals.length ? { ...out, proposal: { items: proposals } } : out);
+    let conflict = null; // an add_plan clash: shown as a choice card
+    const withProposal = (out) => {
+        if (proposals.length) return { ...out, proposal: { items: proposals } };
+        // a clash: the card says it all, so the reply is the same short line
+        if (conflict) {
+            return {
+                ...out,
+                reply: conflict.question,
+                clarify: {
+                    raw: conflict.plan ? "end-time" : conflict.memo ? "memo-desc" : "conflict",
+                    original: message,
+                    question: conflict.question,
+                    options: conflict.options || [],
+                    memo: conflict.memo,
+                    plan: conflict.plan,
+                },
+            };
+        }
+        return out;
+    };
     const trace = []; // per round: stop reason + block types (never text)
     const record = (u) => Promise.all([
         budget.recordAi(u),
@@ -146,7 +175,13 @@ async function reply({ message, history, ctx }) {
                     out = { ok: false, error: `At most ${MAX_WRITES} additions per message; tell the user to send the rest separately.` };
                 } else if (isWrite) {
                     // never saved here: prepared for the person's confirm button
-                    const prep = await prepareWrite(call.name, call.input, ctx);
+                    // "replace" / "skip_description" are only ever set by the person's own click
+                    const { replace: _r, skip_description: _s, allow_duplicate: _d, ...input } = call.input || {};
+                    const prep = await prepareWrite(call.name, input, ctx);
+                    // a clash, or a memo with only a title: shown as a choice card
+                    if (!prep.ok && (prep.error === "conflict" || prep.error === "needs_description" || prep.error === "duplicate") && prep.data?.options) conflict = prep.data;
+                    // a plan with only a start: "What time will it end?" (no card)
+                    if (!prep.ok && prep.error === "needs_end" && prep.data?.plan) conflict = prep.data;
                     if (prep.ok) {
                         proposals.push(prep.item);
                         out = { ok: true, data: { prepared: prep.item.label, when: prep.item.when, note: "Not added yet: the user confirms with a button. Ask them to confirm in one short line." } };

@@ -1,0 +1,39 @@
+/* ============================================================================
+   TaskPresetModal.css: the Task Presets list (Add Task's first step).
+   The rows are the Daily Planner's memo strips (DailyPlanModal.css); this
+   only lays out the page: the Add Task button, a hint line, the list.
+   ========================================================================== */
+.task-preset-page {
+    display: flex;
+    flex-direction: column;
+}
+
+.task-preset-new {
+    flex: 0 0 auto;
+    margin-top: calc(var(--rule) * 0.5);
+}
+
+.task-preset-hint {
+    flex: 0 0 auto;
+    min-height: var(--rule);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+    color: var(--text-muted, #6f6a60);
+}
+
+.task-preset-list {
+    max-height: calc(var(--rule) * 12);
+}
+
+.task-preset-list .planner-preset.is-busy {
+    opacity: 0.6;
+}
+
+.task-preset-error {
+    margin: 0;
+    min-height: var(--rule);
+    font-size: 14px;
+    color: var(--danger, #b3261e);
+}
