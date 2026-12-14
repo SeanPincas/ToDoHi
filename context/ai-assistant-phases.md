@@ -327,6 +327,19 @@ Found while reviewing for cases like the thinking one:
 - Smaller tool results for Claude: no ids, no empty fields.
 - Prompt: plain text (no **bold**), "can't change things" only when asked.
 
+**Prompt and settings from the Haiku 5.5 prompting guide (2026-12-15):**
+1. Thinking **off** (`thinking: { type: "disabled" }`, effort low): fewer
+   output tokens, faster, no blank answers.
+2. "These rules hold for the whole conversation…" line.
+3. A short reason behind each rule.
+4. Prompt in labelled sections: `<role>`, `<context>`, `<rules>`, `<examples>`.
+5. Three short examples (tone and length only; made-up task names).
+6. Rules say what to do; no markdown in the prompt.
+7. Already in place: refusals handled in code; user text never inside
+   tool results.
+Prompt ~2,400 chars (~+270 tokens a call). Live before/after test: pending
+(Docker was off).
+
 Later phases, noted now:
 - Phase 3: the first request after Render's free instance sleeps can take
   ~30-50 s; the chat needs a client timeout and a "waking up…" note.

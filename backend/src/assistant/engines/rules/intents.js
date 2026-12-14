@@ -214,7 +214,7 @@ const intents = [
 ];
 
 const HELP_TEXT = [
-    "Hi! I'm your notebook helper. Try asking:",
+    "Hi! I'm Todo-kun, your AI helper. Try asking:",
     bullets([
         "What's left today?",
         "What's on my plan tomorrow?",

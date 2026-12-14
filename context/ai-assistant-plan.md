@@ -32,6 +32,7 @@ Examples it must handle in v1:
 | Limits | **Two daily allowances** (2026-12-15): **quick questions** answered free by the rules engine (guests **5**, signed-in **15**) and **AI answers** from Claude (guests **3**, signed-in **10**). Asking "AM or PM?" uses neither. Guests are counted **per account AND per network** (hashed IP) for both. Messages ≤ **300 characters** (counter `0 / 300`). |
 | Look | **A1 spiral notebook page** (design canvas "ToDoHi assistant chat", 2026-12-14). Desktop: a panel above a round button in the bottom-right corner. Phones and tablets (≤1023px): a centred modal over a dimmed screen. |
 | Button | On **every signed-in page** (not login or landing). |
+| Name & mascot | **Todo-kun** (owner, 2026-12-15): the AI helper's name and mascot, a simple line-drawn face of a boy with round glasses (`components/assistant/TodoKun.tsx`, inline SVG, original drawing). On the round button, in the title (with a small "AI" tag) and in the greeting. Tooltip "Todo-kun · AI helper"; Claude is told it is Todo-kun, an AI helper. **Expressions** follow the chat (title + button): *thinking* while waiting (eyes up, thought dots), *talking* while a reply appears (mouth moves, ~1-4 s by length), *happy* otherwise, *sad* on an error or limit (until the next message) and **after a reply that apologises or brings bad news** ("sorry", "unfortunately", "I'm afraid", "I can't / couldn't", "unable to"): he stays sad until the next reply, then happy again unless that one is sad too. No circle badge. **Intro**: until the first message the header shows only ✕ and the greeting shows the big face; on the first send the greeting text fades (0.2 s), then the face glides and shrinks into the header (FLIP, 0.48 s) and "Todo-kun · AI · ?" fades in. Reduced motion: no glide. |
 | History | **Kept until page refresh**: lives in app-level state, survives moving between pages, gone on reload or logout. Nothing stored on the server. |
 | Engine | **Hybrid, swappable.** A free rule-based engine answers the common commands (no API call, no cost); Claude handles only what the rules don't catch. Chosen by `ASSISTANT_ENGINE` = `rules` / `hybrid` / `claude`. See "Engines". |
 | Budget | **Portfolio demo only, minimal spend.** Prepaid pay-as-you-go credits (no subscription, no auto-reload), hard caps in the app AND in the Anthropic console. See "Budget guard". |
@@ -196,6 +197,8 @@ out. Layers, from the outside in:
 Keeping each message cheap:
 
 - **Smallest model**: `claude-haiku-5-5`. Haiku only, never higher (absolute rule).
+- **Thinking off** (`thinking: { type: "disabled" }`, Haiku 5.5 guide): fewer output
+  tokens and faster replies.
 - **Short replies**: the prompt asks for 1–3 sentences. `max_tokens` 800,
   because Haiku 5.5 thinks adaptively and its thinking counts toward
   `max_tokens` (at 300 the thinking used it all and no answer came back).

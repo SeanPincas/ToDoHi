@@ -11,11 +11,13 @@ const Anthropic = require("@anthropic-ai/sdk");
 
 const DEFAULT_MODEL = "claude-haiku-5-5";
 const HAIKU_ONLY = /^claude-haiku-[a-z0-9.-]+$/;
-// Haiku 5.5 thinks adaptively and its thinking counts toward max_tokens, so
-// leave room for a little thinking + the short answer. effort "low" keeps
-// thinking to a minimum (there is no documented way to switch it off).
+// Thinking is OFF (Haiku 5.5 guide: thinking: { type: "disabled" }, allowed at
+// low / medium / high effort). Todo-kun's questions are short and the tools do
+// the lookups, so thinking only added output tokens, time and blank answers.
+// max_tokens stays roomy; the prompt keeps replies to 1-3 sentences.
 const MAX_TOKENS = 800;
 const EFFORT = "low";
+const THINKING = { type: "disabled" };
 const TIMEOUT_MS = 20000;
 
 function modelName() {
@@ -51,6 +53,7 @@ async function createMessage(params, { timeout = TIMEOUT_MS } = {}) {
         model,
         max_tokens: Math.min(params.max_tokens ?? MAX_TOKENS, MAX_TOKENS),
         output_config: { effort: EFFORT },
+        thinking: THINKING,
     }, { timeout: Math.max(1000, Math.min(timeout, TIMEOUT_MS)) });
 }
 

@@ -110,8 +110,8 @@ function limitMessage(kind, isGuest) {
     const n = limitOf(kind, isGuest);
     if (kind === "free") {
         return isGuest
-            ? `You've used today's ${n} quick questions. The helper is back tomorrow, or sign up for more.`
-            : `You've used today's ${n} quick questions. The helper is back tomorrow.`;
+            ? `You've used today's ${n} quick questions. Todo-kun is back tomorrow, or sign up for more.`
+            : `You've used today's ${n} quick questions. Todo-kun is back tomorrow.`;
     }
     return isGuest
         ? `You've used today's ${n} AI answers. Quick questions like "What's left today?" still work, or sign up for ${limitOf("ai", false)} a day.`
@@ -222,7 +222,7 @@ async function remainingFor(user, ip, now = new Date()) {
 
 const monthKey = (now) => `month:${appDayKey(now).slice(0, 7)}`;
 const dayKeyFor = (now) => `day:${appDayKey(now)}`;
-const RESTING = "The helper is resting for now. Please try again later.";
+const RESTING = "Todo-kun is resting for now. Please try again later.";
 
 /**
  * Before each AI call: kill switch, monthly token cap, then atomically takes
@@ -235,7 +235,7 @@ async function takeAiSlot(now = new Date()) {
 
     const month = await AssistantBudget.findOne({ key: monthKey(now) }, "tokens").lean();
     if ((month?.tokens ?? 0) >= monthlyTokenCap()) {
-        return { ok: false, status: 503, message: "The helper is resting until next month." };
+        return { ok: false, status: 503, message: "Todo-kun is resting until next month." };
     }
 
     const limit = globalDailyLimit();
@@ -250,7 +250,7 @@ async function takeAiSlot(now = new Date()) {
     } catch (err) {
         if (err?.code !== 11000) throw err;
     }
-    if (!doc) return { ok: false, status: 429, message: "The helper is very busy today. Please try again tomorrow." };
+    if (!doc) return { ok: false, status: 429, message: "Todo-kun is very busy today. Please try again tomorrow." };
 
     let released = false;
     return {

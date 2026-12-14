@@ -54,7 +54,7 @@ const APP_HELP = {
         "Try as guest opens a temporary notebook with sample data. It is deleted with all its data after 24 hours.",
     ],
     helper: [
-        "The notebook helper can answer questions about your tasks, plans, memos and stats, and explain how the app works.",
+        "Todo-kun (the AI helper) can answer questions about your tasks, plans, memos and stats, and explain how the app works.",
         "Guests get 3 messages a day, signed-in users 10. Messages can be up to 300 characters.",
         "It can't change or delete things yet.",
     ],

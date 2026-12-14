@@ -79,6 +79,6 @@ async function reply({ message, history, ctx }) {
 }
 
 /** What "rules" mode says when nothing matched (hybrid sends these to Claude). */
-const FALLBACK_TEXT = `I didn't catch that one. ${HELP_TEXT.replace(/^Hi! I'm your notebook helper\. /, "")}`;
+const FALLBACK_TEXT = `I didn't catch that one. ${HELP_TEXT.replace(/^Hi! I'm Todo-kun, your AI helper\. /, "")}`;
 
 module.exports = { reply, FALLBACK_TEXT };
