@@ -2454,3 +2454,185 @@ body[data-theme="dark"] .memo-preview-card.index-card .memo-washi {
         box-sizing: border-box;
     }
 }
+
+/* Daily Planner card: the date label has a FIXED width, so "Today",
+   "Tomorrow" or "Wed, Dec 28" never push or pull the ‹ › arrows around
+   (a long label is cut with "…"; the full date is in its tooltip) */
+.journal-schedule-head .date-selector-label {
+    flex: 0 0 auto;
+    width: 150px;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.journal-schedule-head .date-selector-label > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* narrow desktop: no calendar icon in the label, a narrower label */
+@media (min-width: 1024px) and (max-width: 1279px) {
+    .dashboard-page.desktop-book-mode .journal-schedule-head .date-selector-label {
+        width: 104px;
+        padding-inline: 6px;
+    }
+
+    .dashboard-page.desktop-book-mode .journal-schedule-head .date-selector-label > svg {
+        display: none;
+    }
+}
+
+/* ==========================================================================
+   Phones: the weekly charts card
+   - the ‹ chart name › switcher moves from the header to the card's bottom
+     (closer to the thumb; the header keeps the title and the chart's totals)
+   - the streak calendar stacks: the heatmap full width on top (full-size
+     squares, scrolls sideways, opens on the latest weeks), circles below
+   ========================================================================== */
+@media (max-width: 767px) {
+    .dashboard-page.mobile-book-mode .mobile-book-charts {
+        position: relative;
+        padding-bottom: 58px;
+    }
+
+    .dashboard-page.mobile-book-mode .mobile-book-charts .weekly-charts-head {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .dashboard-page.mobile-book-mode .mobile-book-charts .weekly-charts-nav {
+        position: absolute;
+        left: 50%;
+        bottom: 10px;
+        z-index: 3;
+        transform: translateX(-50%);
+    }
+
+    .dashboard-page.mobile-book-mode .mobile-book-charts .chart-slide.chart-streak {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+        align-content: center;
+        row-gap: 14px;
+        padding-inline: 0;
+    }
+
+    .dashboard-page.mobile-book-mode .mobile-book-charts .chart-streak-map {
+        width: 100%;
+        min-width: 0;
+        zoom: 1;
+        --heat-cell: 19px;
+        --heat-gap: 4px;
+        --heat-label: 30px;
+    }
+
+    .dashboard-page.mobile-book-mode .mobile-book-charts .chart-heatmap {
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding-bottom: 8px; /* room for the ribbon scrollbar */
+        scrollbar-width: none;
+    }
+
+    .dashboard-page.mobile-book-mode .mobile-book-charts .chart-heatmap-day {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        background: var(--index-card-bg, #fefdfb);
+    }
+
+    .dashboard-page.mobile-book-mode .mobile-book-charts .chart-streak-cluster {
+        zoom: 1;
+    }
+}
+
+/* ==========================================================================
+   Tablets (768–1023px): the Stats page has a big card, so its contents grow
+   - the streak calendar stacks: big squares on top, the circles below
+   - the week-vs-week table fills the card with large text
+   - the four tickets are larger
+   ========================================================================== */
+@media (min-width: 768px) and (max-width: 1023px) {
+    .dashboard-page.mobile-book-mode .mobile-book-charts .chart-slide.chart-streak {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+        align-content: center;
+        row-gap: 22px;
+        padding-inline: 0;
+    }
+
+    .dashboard-page.mobile-book-mode .mobile-book-charts .chart-streak-map {
+        min-width: 0;
+        max-width: 100%;
+        zoom: 1;
+        --heat-cell: 32px;
+        --heat-gap: 6px;
+        --heat-label: 40px;
+    }
+
+    .dashboard-page.mobile-book-mode .mobile-book-charts .chart-heatmap {
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+    }
+
+    .dashboard-page.mobile-book-mode .mobile-book-charts .chart-heatmap-day,
+    .dashboard-page.mobile-book-mode .mobile-book-charts .chart-heatmap-legend {
+        font-size: 14px;
+    }
+
+    .dashboard-page.mobile-book-mode .mobile-book-charts .chart-streak-cluster {
+        zoom: 1.2;
+    }
+
+    .dashboard-page.mobile-book-mode .mobile-book-charts .chart-slide.chart-compare {
+        justify-content: stretch;
+    }
+
+    .dashboard-page.mobile-book-mode .mobile-book-charts .chart-compare-table {
+        height: 100%;
+        font-size: 22px;
+    }
+
+    .dashboard-page.mobile-book-mode .mobile-book-charts .chart-compare-table thead th {
+        font-size: 16px;
+    }
+
+    .dashboard-page.mobile-book-mode .mobile-book-charts .chart-compare-table td {
+        font-size: 24px;
+    }
+
+    /* the rows fill the card: no free spot for the Chocolate Hills */
+    .dashboard-page.mobile-book-mode .mobile-book-charts .chart-compare .chart-compare-sticker.sticker--placed {
+        display: none;
+    }
+
+    .dashboard-page.mobile-book-mode .stats-stamps {
+        gap: 14px;
+    }
+
+    .dashboard-page.mobile-book-mode .stats-stamp.stats-ticket {
+        padding: 14px 50px 14px 16px;
+        column-gap: 10px;
+    }
+
+    .dashboard-page.mobile-book-mode .stats-ticket .stats-stamp-value {
+        font-size: 34px;
+    }
+
+    .dashboard-page.mobile-book-mode .stats-ticket .stats-stamp-label {
+        font-size: 16px;
+    }
+
+    .dashboard-page.mobile-book-mode .stats-ticket .stats-stamp-visual,
+    .dashboard-page.mobile-book-mode .stats-ticket .stats-stamp-ring {
+        width: 38px;
+        height: 38px;
+    }
+
+    .dashboard-page.mobile-book-mode .stats-ticket .stats-stamp-icon {
+        width: 28px;
+        height: 28px;
+    }
+}
