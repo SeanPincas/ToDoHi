@@ -14,17 +14,48 @@ const AssistantUsage = require("../models/assistantUsageModel.js");
 const AssistantBudget = require("../models/assistantBudgetModel.js");
 const { DEFAULT_APP_TIME_ZONE } = require("../utils/resetCycle.js");
 
-const USER_DAILY_LIMIT = 10;
-const GUEST_DAILY_LIMIT = 3;
+// Two daily allowances per person (decided with the owner, 2026-12-15):
+//   free - questions the rules engine answers (no AI cost): guests 5, signed-in 15
+//   ai   - answers that need Claude:                        guests 3, signed-in 10
+// Guests are counted per account AND per network for both.
+const LIMITS = {
+    free: { guest: 5, user: 15 },
+    ai: { guest: 3, user: 10 },
+};
+const KINDS = Object.keys(LIMITS);
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const numberEnv = (name, fallback) => {
     const n = Number(process.env[name]);
-    return Number.isFinite(n) && n >= 0 ? n : fallback;
+    return Number.isFinite(n) && n >= 0 && String(process.env[name] ?? "").trim() !== "" ? n : fallback;
 };
 const globalDailyLimit = () => numberEnv("ASSISTANT_GLOBAL_DAILY_LIMIT", 100);
 const monthlyTokenCap = () => numberEnv("ASSISTANT_MONTHLY_TOKEN_CAP", 300000);
 const isEnabled = () => String(process.env.ASSISTANT_ENABLED || "").trim().toLowerCase() === "true";
+
+// AI answers also have a daily TOKEN allowance per person, because one heavy
+// answer can cost several light ones (typical ~3,500 tokens, worst ~12,000).
+// Whichever runs out first (answers or tokens) stops AI answers for the day.
+// Sized for the answer counts (~4,500 tokens each, measured) plus headroom:
+// guests 3 answers -> 15,000; signed-in 10 answers -> 50,000. People see this
+// as a ring ("AI today: 42% used"), not as counts.
+const TOKEN_LIMITS = { guest: 15000, user: 50000 };
+const TOKEN_ENV = { guest: "ASSISTANT_GUEST_DAILY_TOKENS", user: "ASSISTANT_USER_DAILY_TOKENS" };
+const tokenLimitOf = (isGuest) => {
+    const who = isGuest ? "guest" : "user";
+    return numberEnv(TOKEN_ENV[who], TOKEN_LIMITS[who]);
+};
+
+// local testing only: raise the per-person limits (leave unset on Render)
+const LIMIT_ENV = {
+    free: { guest: "ASSISTANT_GUEST_FREE_LIMIT", user: "ASSISTANT_USER_FREE_LIMIT" },
+    ai: { guest: "ASSISTANT_GUEST_DAILY_LIMIT", user: "ASSISTANT_USER_DAILY_LIMIT" },
+};
+function limitOf(kind, isGuest) {
+    const who = isGuest ? "guest" : "user";
+    return numberEnv(LIMIT_ENV[kind][who], LIMITS[kind][who]);
+}
 
 // ----------------------------- keys -----------------------------
 
@@ -75,36 +106,51 @@ async function giveBack(key, dayKey) {
     await AssistantUsage.updateOne({ key, dayKey, count: { $gt: 0 } }, { $inc: { count: -1 } });
 }
 
-const limitMessage = (isGuest) => (isGuest
-    ? `You've used today's ${GUEST_DAILY_LIMIT} guest messages. The helper is back tomorrow, or sign up for ${USER_DAILY_LIMIT} a day.`
-    : `You've used today's ${USER_DAILY_LIMIT} messages. The helper is back tomorrow.`);
+function limitMessage(kind, isGuest) {
+    const n = limitOf(kind, isGuest);
+    if (kind === "free") {
+        return isGuest
+            ? `You've used today's ${n} quick questions. The helper is back tomorrow, or sign up for more.`
+            : `You've used today's ${n} quick questions. The helper is back tomorrow.`;
+    }
+    return isGuest
+        ? `You've used today's ${n} AI answers. Quick questions like "What's left today?" still work, or sign up for ${limitOf("ai", false)} a day.`
+        : `You've used today's ${n} AI answers. Quick questions like "What's left today?" still work.`;
+}
+
+/** The counter keys for one person and kind: their account, plus their network for guests. */
+function keysFor(kind, user, ip) {
+    const keys = [`${kind}|${userKey(user)}`];
+    if (user?.isGuest) {
+        const net = networkKey(ip);
+        if (net) keys.push(`${kind}|${net}`);
+    }
+    return keys;
+}
 
 /**
- * Takes one of this person's messages for today.
+ * Takes one of this person's `kind` ("free" or "ai") messages for today.
  * -> { ok: true, release } | { ok: false, status: 429, message }
  * Call release() if the reply fails, so the message doesn't count.
  */
-async function takeUserSlot(user, ip, now = new Date()) {
+async function takeUserSlot(user, ip, now = new Date(), kind = "ai") {
+    if (!KINDS.includes(kind)) throw new Error(`Unknown limit kind ${kind}`);
     const dayKey = appDayKey(now);
     const isGuest = Boolean(user?.isGuest);
-    const limit = isGuest ? GUEST_DAILY_LIMIT : USER_DAILY_LIMIT;
-    const keys = [userKey(user)];
-    if (isGuest) {
-        const net = networkKey(ip);
-        if (net) keys.push(net);
-    }
+    const limit = limitOf(kind, isGuest);
 
     const taken = [];
-    for (const key of keys) {
+    for (const key of keysFor(kind, user, ip)) {
         if (!(await take(key, dayKey, limit, now))) {
             await Promise.all(taken.map((k) => giveBack(k, dayKey)));
-            return { ok: false, status: 429, message: limitMessage(isGuest) };
+            return { ok: false, status: 429, kind, message: limitMessage(kind, isGuest) };
         }
         taken.push(key);
     }
     let released = false;
     return {
         ok: true,
+        kind,
         release: async () => {
             if (released) return;
             released = true;
@@ -113,19 +159,63 @@ async function takeUserSlot(user, ip, now = new Date()) {
     };
 }
 
-/** Messages left today for this person (for the "4 of 5 left" label). */
+// ----------------------------- per-person AI tokens -----------------------------
+
+const tokenKeys = (user, ip) => keysFor("tok", user, ip);
+
+/** Has this person any AI tokens left today? -> { ok } | { ok: false, status: 429, message } */
+async function checkUserTokens(user, ip, now = new Date()) {
+    const isGuest = Boolean(user?.isGuest);
+    const limit = tokenLimitOf(isGuest);
+    const rows = await AssistantUsage.find({ key: { $in: tokenKeys(user, ip) }, dayKey: appDayKey(now) }, "count").lean();
+    const used = rows.reduce((max, r) => Math.max(max, r.count || 0), 0);
+    if (used < limit) return { ok: true };
+    return {
+        ok: false,
+        status: 429,
+        message: `You've used today's AI allowance. Quick questions like "What's left today?" still work${isGuest ? ", or sign up for more" : ""}.`,
+    };
+}
+
+/** After an AI answer: add its tokens to this person's day (account, and network for guests). */
+async function recordUserTokens(user, ip, usage, now = new Date()) {
+    const tokens = Math.max(0, Number(usage?.input) || 0) + Math.max(0, Number(usage?.output) || 0);
+    if (!tokens) return;
+    const dayKey = appDayKey(now);
+    await Promise.all(tokenKeys(user, ip).map((key) => AssistantUsage.updateOne(
+        { key, dayKey },
+        { $inc: { count: tokens }, $setOnInsert: { expiresAt: dayExpiry(now) } },
+        { upsert: true },
+    )));
+}
+
+/**
+ * What's left today:
+ * { free: { limit, remaining }, ai: { limit, remaining }, aiTokens: { limit, used, percentLeft } }
+ */
 async function remainingFor(user, ip, now = new Date()) {
     const dayKey = appDayKey(now);
     const isGuest = Boolean(user?.isGuest);
-    const limit = isGuest ? GUEST_DAILY_LIMIT : USER_DAILY_LIMIT;
-    const keys = [userKey(user)];
-    if (isGuest) {
-        const net = networkKey(ip);
-        if (net) keys.push(net);
+    const all = [...KINDS.flatMap((kind) => keysFor(kind, user, ip)), ...tokenKeys(user, ip)];
+    const rows = await AssistantUsage.find({ key: { $in: all }, dayKey }, "key count").lean();
+    const out = {};
+    for (const kind of KINDS) {
+        const limit = limitOf(kind, isGuest);
+        const used = rows
+            .filter((r) => r.key.startsWith(`${kind}|`))
+            .reduce((max, r) => Math.max(max, r.count || 0), 0);
+        out[kind] = { limit, remaining: Math.max(0, limit - used) };
     }
-    const rows = await AssistantUsage.find({ key: { $in: keys }, dayKey }, "count").lean();
-    const used = rows.reduce((max, r) => Math.max(max, r.count || 0), 0);
-    return { limit, remaining: Math.max(0, limit - used) };
+    const tokenLimit = tokenLimitOf(isGuest);
+    const tokensUsed = rows.filter((r) => r.key.startsWith("tok|")).reduce((max, r) => Math.max(max, r.count || 0), 0);
+    out.aiTokens = {
+        limit: tokenLimit,
+        used: tokensUsed,
+        percentLeft: tokenLimit ? Math.max(0, Math.round(100 * (1 - tokensUsed / tokenLimit))) : 0,
+    };
+    // out of tokens means out of AI answers too, whatever the count says
+    if (tokensUsed >= tokenLimit) out.ai.remaining = 0;
+    return out;
 }
 
 // ----------------------------- AI budget -----------------------------
@@ -204,8 +294,12 @@ async function budgetReport(now = new Date()) {
 }
 
 module.exports = {
-    USER_DAILY_LIMIT,
-    GUEST_DAILY_LIMIT,
+    LIMITS,
+    TOKEN_LIMITS,
+    limitOf,
+    tokenLimitOf,
+    checkUserTokens,
+    recordUserTokens,
     isEnabled,
     appDayKey,
     networkKey,

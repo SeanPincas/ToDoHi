@@ -5,6 +5,28 @@
 // Each intent: { id, match(text) -> boolean, usesTime?, run({ text, when, day, runTool }) -> reply }
 
 const { timeLabel, shiftKey, weekdayOf, toMinutes } = require("./when.js");
+const { appHelp, TOPICS } = require("../../appHelp.js");
+
+// "how does the streak work?", "what is reset hour?", "how do I add a memo?"
+const HOW_TO = /\bhow (does|do|can|is|are)\b|\bwhat (is|are|does)\b.*\b(mean|work|for)\b|\bwhat is (a |the )?(reset hour|streak|task archive|archive|review)\b|\bexplain\b|\bwhere (is|do|can)\b/;
+const HELP_TOPIC_WORDS = [
+    ["reset hour", /\breset( hour)?\b/],
+    ["streak", /\bstreak\b/],
+    ["archive", /\barchive\b/],
+    ["review", /\breview|last active day|bring (it|them|tasks?) back\b/],
+    ["daily planner", /\bplanner|plans?\b|\broutine|\bday: ?done|time block/],
+    ["memos", /\bmemos?\b|\bmemo board|\bnotes?\b/],
+    ["to-do", /\btasks?\b|\bto-?dos?\b|\bdeadline|\bcategor/],
+    ["stats", /\bstats|\bcharts?\b|\binsights\b|\bheatmap/],
+    ["dark mode", /\bdark( mode| theme)?\b|\btheme\b/],
+    ["settings", /\bsettings?\b|\bprofile\b/],
+    ["guest", /\bguest\b/],
+    ["helper", /\b(you|helper|assistant|this chat)\b/],
+];
+const helpTopicOf = (t) => HELP_TOPIC_WORDS.find(([, re]) => re.test(t))?.[0];
+
+// asks for advice or a judgment ("which task should I do first?"): leave it to Claude
+const ADVICE = /\b(should|which (one|task|plan|memo)|first|priorit\w*|recommend\w*|suggest\w*|best|why|advice|help me (plan|decide|choose)|urgent|important)\b/;
 
 const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -31,6 +53,16 @@ const SORRY = "I couldn't read that part of your notebook just now. Please try a
 
 const intents = [
     {
+        // free answers from the app-help notes (the same notes Claude uses)
+        id: "app_help",
+        match: (t) => HOW_TO.test(t) && !WRITE_VERB.test(t) && Boolean(helpTopicOf(t)) &&
+            (/\bhow (do|can|should) i\b/.test(t) || !/\b(my|i have|i've|today|tomorrow|left)\b/.test(t)),
+        async run({ text }) {
+            const { notes } = appHelp(helpTopicOf(text));
+            return notes ? notes.join("\n") : null;
+        },
+    },
+    {
         id: "plan_at_time",
         usesTime: true,
         match: (t) => !WRITE_VERB.test(t) &&
@@ -50,8 +82,8 @@ const intents = [
     },
     {
         id: "left_today",
-        match: (t) => !WRITE_VERB.test(t) &&
-            /\b(what'?s|what is) (left|next)\b|\bwhat do i (still )?(have|need to do)( left| to do)?\b|\bremaining\b|\bstill (have|to do|left)\b|\bnext (plan|up)\b|\bwhat'?s on (for )?today\b/.test(t),
+        match: (t) => !ADVICE.test(t) && !WRITE_VERB.test(t) &&
+            /\b(what'?s|what is) (left|next)\b|\bwhat do i (still )?(have|need to do)( left| to do)?\b|\bremaining\b|\b(have|tasks?|plans?) left\b|\bleft (for )?today\b|\bstill (have|to do|left)\b|\bnext (plan|up)\b|\bwhat'?s on (for )?today\b/.test(t),
         async run({ day, runTool }) {
             const [plan, tasks] = await Promise.all([
                 runTool("get_day_plan", { date: day.todayKey }),
@@ -74,7 +106,7 @@ const intents = [
     },
     {
         id: "plan_day",
-        match: (t) => !WRITE_VERB.test(t) &&
+        match: (t) => !ADVICE.test(t) && !WRITE_VERB.test(t) &&
             /\b(plans?|schedule|agenda|planner|day look)\b/.test(t) &&
             /\b(what|what'?s|show|see|my|any|check|how|tell)\b/.test(t),
         async run({ when, day, runTool }) {
@@ -110,7 +142,7 @@ const intents = [
     },
     {
         id: "tasks",
-        match: (t) => !WRITE_VERB.test(t) && /\b(tasks?|to-?dos?|to do list)\b/.test(t),
+        match: (t) => !ADVICE.test(t) && !WRITE_VERB.test(t) && /\b(tasks?|to-?dos?|to do list)\b/.test(t),
         async run({ text, runTool }) {
             const status = /\b(done|completed?|finished)\b/.test(text) ? "completed"
                 : /\b(failed|missed|overdue)\b/.test(text) ? "failed"
@@ -159,7 +191,7 @@ const intents = [
     },
     {
         id: "memos",
-        match: (t) => !WRITE_VERB.test(t) && /\b(memos?|notes?)\b/.test(t),
+        match: (t) => !ADVICE.test(t) && !WRITE_VERB.test(t) && /\b(memos?|notes?)\b/.test(t),
         async run({ text, runTool }) {
             const found = text.match(/\b(?:about|for|with|containing|called|named|mention(?:s|ing)?)\s+["'“]?([^"'”?]{2,40})/);
             const search = found ? found[1].trim() : undefined;

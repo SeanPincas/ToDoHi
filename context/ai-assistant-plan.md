@@ -25,11 +25,11 @@ Examples it must handle in v1:
 
 | Topic | Decision |
 |---|---|
-| Provider | **Anthropic Claude API**, through the official Node SDK `@anthropic-ai/sdk`. Model: a small fast one, **`claude-haiku-5-5`**, set in one constant so it can change. |
+| Provider | **Anthropic Claude API**, through the official Node SDK `@anthropic-ai/sdk`. Model: **`claude-haiku-5-5`**. **Haiku only, never higher** (absolute rule; `client.js` refuses any non-Haiku name, see `AI_CONTEXT.md`). |
 | Voice | **None in v1.** Text only. (Later option: browser speech, Chrome/Edge/Safari.) |
 | Guests | **Allowed, with a small daily limit** (see Limits). |
 | Scope v1 | **Read + add + app help.** Reads tasks, plans, memos and stats; adds tasks, plans and memos (each with Undo); explains how ToDoHi features work from the guide text (`guides.tsx`). No edit, tick, move or delete tools in v1. |
-| Limits | **Guests 3/day, signed-in 10/day.** Guests are counted **per account AND per network** (hashed IP), so logging out and opening a new guest notebook doesn't reset the 3. Messages ≤ **300 characters** (counter `0 / 300`). |
+| Limits | **Two daily allowances** (2026-12-15): **quick questions** answered free by the rules engine (guests **5**, signed-in **15**) and **AI answers** from Claude (guests **3**, signed-in **10**). Asking "AM or PM?" uses neither. Guests are counted **per account AND per network** (hashed IP) for both. Messages ≤ **300 characters** (counter `0 / 300`). |
 | Look | **A1 spiral notebook page** (design canvas "ToDoHi assistant chat", 2026-12-14). Desktop: a panel above a round button in the bottom-right corner. Phones and tablets (≤1023px): a centred modal over a dimmed screen. |
 | Button | On **every signed-in page** (not login or landing). |
 | History | **Kept until page refresh**: lives in app-level state, survives moving between pages, gone on reload or logout. Nothing stored on the server. |
@@ -150,7 +150,8 @@ Rules for every tool:
 1. Check auth, the daily limit, and message length.
 2. Build `messages`: the last 4 turns the client sent (cap ~1,500 chars
    in total) + the new message. No server-side chat history in v1.
-3. Call Claude with `system`, `tools`, `messages`, `max_tokens` 300.
+3. Call Claude with `system`, `tools`, `messages`, `max_tokens` 800,
+   `output_config: { effort: "low" }`.
 4. While the reply asks for tools: run them (max 3 tool calls per message),
    send the results back, continue.
 5. Respond with `{ reply, actions: [...] }`, where each action is a receipt:
@@ -181,7 +182,11 @@ out. Layers, from the outside in:
    tokens from the API response) is added to an `AssistantBudget`
    `{ monthKey, tokens, messages }` record; at the cap the assistant is off
    until next month.
-5. **Per-user daily cap**: guests **3**/day, signed-in **10**/day. Guests
+5. **Per-user daily caps**: AI answers guests **3**/day, signed-in **10**/day;
+   free quick questions guests **5**, signed-in **15** (separate counters).
+   AI answers also have a **daily token allowance** per person (guests
+   **15,000**, signed-in **50,000**, sized for 3 / 10 answers; whichever runs out first stops AI
+   answers), since one heavy answer can cost several light ones. Guests
    are also counted per network: `AssistantUsage` keeps a row keyed by a
    SHA-256 hash of the IP (+ a server secret salt, never the raw IP) for the
    day, shared by every guest account from that connection. Rows are
@@ -190,8 +195,12 @@ out. Layers, from the outside in:
 
 Keeping each message cheap:
 
-- **Smallest model**: `claude-haiku-5-5`.
-- **Short replies**: `max_tokens` 300; the prompt asks for 1–3 sentences.
+- **Smallest model**: `claude-haiku-5-5`. Haiku only, never higher (absolute rule).
+- **Short replies**: the prompt asks for 1–3 sentences. `max_tokens` 800,
+  because Haiku 5.5 thinks adaptively and its thinking counts toward
+  `max_tokens` (at 300 the thinking used it all and no answer came back).
+  `output_config.effort: "low"` keeps thinking to a minimum; the docs
+  give no way to switch it off.
 - **Short prompt**: system prompt under ~250 words; tool descriptions one
   line each; only the 8 v1 tools are sent.
 - **Prompt caching** on the system prompt + tool list (they are identical
@@ -217,7 +226,7 @@ only, never text), and a small owner-only `GET /api/assistant/budget`
   when either reaches 3), plus the app-wide caps above.
   Over a limit → 429 with a friendly message the UI shows as an error toast.
 - Also an Express `rateLimit` on the route (5 requests / minute).
-- Message ≤ 300 characters; history capped as above; `max_tokens` 300.
+- Message ≤ 300 characters; history capped as above; `max_tokens` 800, effort low.
 - If `ANTHROPIC_API_KEY` is missing, the route answers 503 "Assistant isn't
   set up", and the UI hides the button.
 - **Logs:** errors and counts only (`[Assistant] …`), **never message
@@ -245,6 +254,7 @@ frontend/src/api/assistantApi.ts                 sendMessage({ message, history,
 frontend/src/components/assistant/AssistantModal.tsx
 frontend/src/components/assistant/AssistantModal.css
 frontend/src/components/assistant/AssistantReceipt.tsx
+frontend/src/components/assistant/AssistantUsageRing.tsx   ring in the typing bar + usage details card
 ```
 
 - Opened from a **round floating button** in the bottom-right corner on every
@@ -270,6 +280,28 @@ frontend/src/components/assistant/AssistantReceipt.tsx
   (`.spiral-page`, `TaskReviewPages.css` patterns): punched holes, red margin
   line, ruled lines; title "Notebook helper" with a "?"
   `GuideButton` (add an `assistant` entry to `components/common/guide/guides.tsx`).
+- **Usage ring** (owner, 2026-12-15), like Claude's context ring: a small
+  circle **in the typing bar, just before the send (paper plane) button**.
+  **One typing box** (owner, 2026-12-15): the message field, the
+  character counter ("0/300"), the ring and the send button all sit inside
+  the same rounded, bordered box (field borderless inside it).
+  It fills as today's AI tokens are used (`remaining.aiTokens`).
+  - It is a real `<button>` (`aria-label` "AI usage today: 42% used").
+    **Hover** (desktop) or **click / tap** (all screens) opens a small
+    **usage details** card above it:
+    - AI today: ring + "42% used" (tokens, as a percentage)
+    - AI answers left: small "33% used" + **2 of 3** (`remaining.ai`)
+    - Quick questions left: small "20% used" + **4 of 5** (`remaining.free`)
+    - each row's small % is how much of that allowance is used today; the
+      big % at the top is today's AI tokens (quick questions use none)
+    - "Resets at midnight." and, for guests, "Sign up for more."
+  - The card closes on Esc, a click outside, or the ring again; it is
+    keyboard reachable (Tab to the ring, Enter / Space opens it).
+  - Ring colours: green under 70%, amber 70–89%, red 90%+; full = "AI
+    answers are done for today. Quick questions still work."
+  - Updated from `/status` when the chat opens and from every reply.
+  When it's full: "AI answers are done for today. Quick questions still
+  work."
 - User messages: blue-ink notes on the right (pale blue, bold). Assistant
   replies: plain pencil text on the left. Greeting with dashed suggestion
   chips. "Thinking…" in grey italics with three dots. Limit/error notes:
@@ -312,7 +344,7 @@ Step-by-step version, with sub-steps and "done when" checks:
 - [x] 0.1 Console: $5 prepaid, auto-reload off, $5 limit, key in backend/.env
 - [x] 0.2 Env names in .env.example and DEPLOY.md; SDK installed
 - [x] 1. Mockups (A1 spiral notebook page chosen, 2026-12-14)
-- [ ] 2. Backend read-only (2.1 adapter ✓, 2.2 read tools ✓, 2.3 rules engine + AM/PM clarify ✓, 2.4 limits ✓, 2.5 route ✓)
+- [x] 2. Backend read-only (2.1 adapter ✓, 2.2 read tools ✓, 2.3 rules engine + AM/PM clarify ✓, 2.4 limits ✓, 2.5 route ✓, 2.6 Claude engine ✓)
 - [ ] 3. Frontend chat
 - [ ] 4. Add tools
 - [ ] 5. Polish

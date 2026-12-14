@@ -1,7 +1,9 @@
 // ============================================================================
 // assistantController.js: the in-app notebook helper.
 //   POST /api/assistant         { message, history?, timeZone? } -> { reply, actions, clarify?, remaining }
-//   GET  /api/assistant/status  -> { enabled, limit?, remaining?, maxLength }
+//   GET  /api/assistant/status  -> { enabled, remaining?, maxLength, isGuest }
+// remaining = { free: { limit, remaining }, ai: { limit, remaining } }:
+//   free = quick questions the rules engine answers, ai = answers from Claude.
 //   GET  /api/assistant/budget  -> owner-only AI spend report (404 for everyone else)
 // Plan: context/ai-assistant-plan.md. Logs hold counts only, never message text.
 // ============================================================================
@@ -58,11 +60,17 @@ exports.sendMessage = async (req, res) => {
         return res.status(400).json({ message: `Messages can be up to ${MAX_MESSAGE} characters.` });
     }
 
-    const slot = await budget.takeUserSlot(req.user, req.ip).catch((err) => {
-        console.error("[Assistant] limit check failed:", err?.message);
-        return { ok: false, status: 500, message: RESTING };
-    });
-    if (!slot.ok) return res.status(slot.status).json({ message: slot.message });
+    // engines take the right allowance ("free" or "ai") once they know who answers
+    const taken = [];
+    const takeSlot = async (kind) => {
+        const slot = await budget.takeUserSlot(req.user, req.ip, new Date(), kind).catch((err) => {
+            console.error("[Assistant] limit check failed:", err?.message);
+            return { ok: false, status: 503, message: RESTING };
+        });
+        if (slot.ok) taken.push(slot);
+        return slot;
+    };
+    const releaseAll = () => Promise.all(taken.map((s) => s.release().catch(() => {})));
 
     const started = Date.now();
     try {
@@ -76,18 +84,20 @@ exports.sendMessage = async (req, res) => {
                 now: new Date(),
                 runTool,
                 dayContext,
+                takeSlot,
+                ip: req.ip,
             },
         });
 
         // an engine that couldn't answer (AI resting, provider error): the message doesn't count
         if (out?.failed) {
-            await slot.release();
+            await releaseAll();
             console.log(`[Assistant] failed engine=${out.engine ?? engine.name} status=${out.status ?? 503} ms=${Date.now() - started}`);
             return res.status(out.status ?? 503).json({ message: out.message || RESTING });
         }
 
         // asking "9:00 AM or 9:00 PM?" is free: only the answered message counts
-        if (out?.clarify) await slot.release();
+        if (out?.clarify) await releaseAll();
 
         const left = await budget.remainingFor(req.user, req.ip).catch(() => null);
         console.log(
@@ -97,11 +107,10 @@ exports.sendMessage = async (req, res) => {
             reply: out.reply,
             actions: Array.isArray(out.actions) ? out.actions : [],
             clarify: out.clarify,
-            remaining: left?.remaining,
-            limit: left?.limit,
+            remaining: left ?? undefined,
         });
     } catch (err) {
-        await slot.release().catch(() => {});
+        await releaseAll();
         console.error("[Assistant] reply failed:", err?.message);
         return res.status(500).json({ message: "The helper tripped over something. Please try again." });
     }
@@ -112,8 +121,8 @@ exports.sendMessage = async (req, res) => {
 exports.getStatus = async (req, res) => {
     if (!budget.isEnabled()) return res.json({ enabled: false });
     try {
-        const { limit, remaining } = await budget.remainingFor(req.user, req.ip);
-        return res.json({ enabled: true, limit, remaining, maxLength: MAX_MESSAGE, isGuest: Boolean(req.user?.isGuest) });
+        const remaining = await budget.remainingFor(req.user, req.ip);
+        return res.json({ enabled: true, remaining, maxLength: MAX_MESSAGE, isGuest: Boolean(req.user?.isGuest) });
     } catch (err) {
         console.error("[Assistant] status failed:", err?.message);
         return res.json({ enabled: false });

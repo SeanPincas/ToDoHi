@@ -95,6 +95,14 @@ How Anthropic API billing works (checked 2026-12-14, support.claude.com):
   The assistant needs no subscription.
 
 Rules (never break these):
+- **Haiku only, never higher (absolute rule, set by the owner 2026-12-14).**
+  The assistant uses a Claude Haiku model and nothing larger: never Sonnet,
+  Opus, Fable, Mythos or any other bigger or pricier model, not even "just
+  to try" or for one feature. The code enforces it
+  (`backend/src/assistant/engines/claude/client.js` refuses any model name
+  that isn't `claude-haiku-...`). Do not loosen that check, and do not
+  suggest a bigger model; if Haiku can't do something, make the request
+  simpler instead.
 - Prepaid credits only. Auto-reload stays OFF. A low monthly spend limit is
   set in the Anthropic console.
 - Never suggest a subscription, a plan upgrade, monthly invoicing or turning

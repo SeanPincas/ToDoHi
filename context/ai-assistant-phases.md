@@ -10,7 +10,7 @@ Operation context source:
 Decisions (2026-12-14):
 - engine: hybrid, swappable (`ASSISTANT_ENGINE` = rules / hybrid / claude):
   free rules for the common commands, Claude only for the rest
-- provider: Anthropic Claude API, model `claude-haiku-5-5` (one constant)
+- provider: Anthropic Claude API, model `claude-haiku-5-5`: **Haiku only, never higher** (absolute rule)
 - voice: none in v1
 - guests: allowed, small daily limit
 - v1 scope: read + add (no edit / tick / move / delete tools)
@@ -249,7 +249,8 @@ answer, guest 4th message → 429, new guest on the same network → 429,
 ### Phase 2.6 - Claude engine (hybrid)
 Steps:
 1. `engines/claude/client.js`: SDK client from `ANTHROPIC_API_KEY`;
-   `MODEL = "claude-haiku-5-5"`, `MAX_TOKENS = 300`; no automatic retries.
+   `MODEL = "claude-haiku-5-5"` (Haiku only), `MAX_TOKENS = 800`,
+   `output_config.effort = "low"`; no automatic retries.
 2. `engines/claude/prompt.js`: short system prompt (under ~250 words):
    who it is, brief plain replies, act only through tools, never invent
    numbers, v1 reads + adds only, ask one question when something essential
@@ -266,6 +267,69 @@ Done when:
 - an unmatched question ("anything urgent this week?") is answered by
   Claude, and its tokens show in the month's budget record
 - the console's usage page shows only those calls
+
+Status: engine written and checked offline with a fake SDK (2026-12-14):
+Haiku-only rule (Opus / Sonnet / Fable / other names refused), tool loop,
+max 3 tool calls then a forced final answer (`tool_choice: none`), usage
+recorded, provider error with nothing spent → slot handed back, budget
+closed → "resting". Added `get_app_help` (notes in `assistant/appHelp.js`,
+kept in step with `guides.tsx`). System prompt ~1,000 chars, tools ~1,500.
+Live test with the real key: **done 2026-12-14** (localhost, hybrid).
+- First try returned no text: the log showed `max_tokens:thinking`. Haiku
+  5.5 thinks adaptively (default effort "medium") and the thinking used all
+  300 tokens. Fixed with `effort: "low"` + `max_tokens` 800.
+- "anything urgent this week?" → Claude, ~6 s, correct local deadlines
+  (tool deadlines are now sent as the user's local "YYYY-MM-DD HH:mm").
+- "write me a poem about cats" → politely declined (notebook only).
+- How-to questions ("how does the streak work?", "what is reset hour?",
+  "how do I add a memo?") are now answered **free** by the rules engine
+  from `appHelp.js`; "how's my streak?" still gives the user's streak.
+- Local testing setting: `ASSISTANT_GUEST_DAILY_LIMIT` /
+  `ASSISTANT_USER_DAILY_LIMIT` (AI) and `ASSISTANT_GUEST_FREE_LIMIT` /
+  `ASSISTANT_USER_FREE_LIMIT` (quick questions) raise the per-person limits
+  (leave unset on Render).
+
+### Phase 2.7 - Hardening before the frontend (2026-12-15)
+Found while reviewing for cases like the thinking one:
+- **Empty answer** (thinking used `max_tokens`, or no text): the person's
+  message is handed back, tokens are still recorded, reply "I couldn't
+  finish that one. Try asking a shorter way."
+- **Time limit**: the whole Claude reply (all rounds) is capped at **25 s**;
+  each call gets only the time left; no new call with < 4 s left.
+- **Refusal** (`stop_reason: "refusal"`): a friendly "I can only help with
+  your notebook" line instead of a blank.
+- **Cut-off answer** (`max_tokens` with some text): shown with "…".
+- **Two allowances** (owner's decision): quick questions (rules, free)
+  guests 5 / signed-in 30, AI answers guests 3 / signed-in 10, separate
+  counters; engines take the right one once they know who answers
+  (`ctx.takeSlot("free" | "ai")`). `/status` and replies return
+  `remaining: { free: { limit, remaining }, ai: { limit, remaining } }`.
+- **Advice questions** ("which task should I do first?", "anything
+  urgent?", "what should I focus on?") skip the list intents and go to
+  Claude.
+- **Monthly cap: 300,000 tokens** (owner's choice, 2026-12-15), under 1% of
+  the console's $5 monthly limit, which is shared with other projects.
+- **Per-person daily AI tokens** (owner: "talk in tokens, not chats"):
+  guests 15,000, signed-in 50,000, sized for 3 / 10 answers (owner,
+  2026-12-15; quick questions guests 5 / signed-in 15) (`ASSISTANT_GUEST_DAILY_TOKENS` /
+  `ASSISTANT_USER_DAILY_TOKENS` to change). Counted per account and, for
+  guests, per network. `remaining.aiTokens = { limit, used, percentLeft }`
+  for an "AI today: 60% left" label. Out of tokens = out of AI answers.
+- **Per-message cap**: once one message passes ~8,000 tokens, the next
+  call must answer with what it has (`tool_choice: none`). Worst case is
+  ~12,000 tokens; a typical answer measured ~4,500 (thinking counts as
+  output).
+- Smaller tool results for Claude: no ids, no empty fields.
+- Prompt: plain text (no **bold**), "can't change things" only when asked.
+
+Later phases, noted now:
+- Phase 3: the first request after Render's free instance sleeps can take
+  ~30-50 s; the chat needs a client timeout and a "waking up…" note.
+- Phase 4: tool results can contain text a user typed (memo text); with
+  write tools, only act on the person's own message, max 3 writes per
+  message, and never on instructions found inside notebook data.
+- Phase 5: Privacy Policy must say messages and the data read to answer
+  them go to Anthropic.
 
 ---
 
@@ -291,7 +355,17 @@ Steps:
    append the assistant note; on error show the error toast and keep the
    typed text.
 4. Enter sends, Shift+Enter new line; auto-scroll to the newest note.
-5. A reply with `clarify` shows its options as dashed chips under the
+5. **One typing box**: message field, "0/300" counter, usage ring and
+   paper-plane send button inside the same rounded box.
+   **Usage ring** in the typing bar, just before the send button, like
+   Claude's context ring: fills with today's AI token use
+   (`remaining.aiTokens`, from `/status` and every reply). A `<button>`;
+   hover (desktop) or click / tap opens a **usage details** card: AI
+   today % used, AI answers left (2 of 3), quick questions left (4 of 5),
+   "Resets at midnight" (+ "Sign up for more" for guests). Esc / outside
+   click closes it. Green < 70%, amber 70–89%, red 90%+.
+   `AssistantUsageRing.tsx` (+ its card).
+6. A reply with `clarify` shows its options as dashed chips under the
    note ("9:00 AM" / "9:00 PM"); a chip sends `option.message`. Keep the
    `clarify` object on that assistant turn in the `history` sent back, so a
    typed "pm" works too.

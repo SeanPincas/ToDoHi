@@ -26,15 +26,23 @@ function engineName() {
     return ENGINE_NAMES.includes(name) ? name : "hybrid";
 }
 
+/** A rules answer uses one of the person's free quick questions (asking AM/PM doesn't). */
+async function chargeFree(out, args) {
+    if (out.clarify || !args.ctx.takeSlot) return { ...out, engine: "rules" };
+    const slot = await args.ctx.takeSlot("free");
+    if (!slot.ok) return { failed: true, status: slot.status, message: slot.message, engine: "rules" };
+    return { ...out, engine: "rules" };
+}
+
 async function rulesOnly(args) {
     const out = await rules.reply(args);
-    if (out.matched) return { ...out, engine: "rules" };
+    if (out.matched) return chargeFree(out, args);
     return { reply: rules.FALLBACK_TEXT, actions: [], engine: "rules" };
 }
 
 async function hybrid(args) {
     const out = await rules.reply(args);
-    if (out.matched) return { ...out, engine: "rules" };
+    if (out.matched) return chargeFree(out, args);
     const claude = loadClaude();
     if (!claude) return { reply: rules.FALLBACK_TEXT, actions: [], engine: "rules" };
     // a typed clarification answer has been folded into out.message
