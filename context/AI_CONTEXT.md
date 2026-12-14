@@ -72,3 +72,42 @@ Constraints: [rules, limits, preferences]
 Output: [format: code / bullets / diff / explanation]
 Task: [first action]
 ```
+
+
+## AI Assistant Feature: Billing and Cost Rules (permanent)
+
+ToDoHi's in-app AI assistant is a portfolio demo, not a paid product. These
+rules apply to any work on it, whatever the implementation docs say (those
+docs, e.g. `context/ai-assistant-plan.md` and `ai-assistant-phases.md`, may
+be deleted later; this section stays).
+
+How Anthropic API billing works (checked 2026-12-14, support.claude.com):
+- The Claude API is billed through prepaid usage credits: credits are bought
+  first, and usage is taken from that balance.
+- When the credits run out, API calls stop working. There is no surprise
+  bill afterwards.
+- Auto-reload is the only thing that buys more credits automatically (when
+  the balance falls below a set amount). It is OFF unless turned on.
+- Failed API calls are not charged.
+- Purchased credits expire one year after purchase and are non-refundable,
+  so buy only a small amount.
+- The API console is separate from Claude Pro / Max / Team subscriptions.
+  The assistant needs no subscription.
+
+Rules (never break these):
+- Prepaid credits only. Auto-reload stays OFF. A low monthly spend limit is
+  set in the Anthropic console.
+- Never suggest a subscription, a plan upgrade, monthly invoicing or turning
+  auto-reload on.
+- The API key lives only on the backend (`backend/.env`, Render Environment).
+  Never in the frontend, the repo, logs or chat. If a leak is suspected:
+  delete the key in the console and create a new one.
+- Worst case must always be: the most the owner can lose is the small
+  prepaid balance.
+- In-app caps stay in place: on/off switch (`ASSISTANT_ENABLED`), app-wide
+  daily message cap, app-wide monthly token cap, per-user daily caps
+  (guests lowest), per-minute rate limit.
+- Keep every request cheap: smallest suitable model, short `max_tokens`,
+  short system prompt, short history, trimmed tool results, few tool calls,
+  no automatic retries.
+- Log token counts only, never message text.
