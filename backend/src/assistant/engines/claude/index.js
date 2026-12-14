@@ -11,11 +11,28 @@ const budget = require("../../budget.js");
 const MAX_TOOL_CALLS = 3;
 const MAX_TOOL_RESULT_CHARS = 2500;
 const MESSAGE_TOKEN_CAP = 8000; // past this, answer with what's already known
-const RESTING = "The helper is resting for now. Please try again later.";
+const RESTING = "Todo-kun is resting for now. Please try again later.";
 const TOTAL_MS = 25000;      // whole reply, all rounds together
 const MIN_CALL_MS = 4000;    // don't start a call with less time than this left
 const NO_ANSWER = "I couldn't finish that one. Try asking a shorter way.";
 const REFUSED = "I can't help with that one. I can help with your tasks, plans, memos and stats.";
+
+/**
+ * Words for a failed call, by cause. No retries (cost rule): the person just
+ * tries again, and a failed call is never charged or counted.
+ */
+function friendlyError(err) {
+    const status = Number(err?.status) || 0;
+    const name = String(err?.name || "");
+    if (/Connection|Timeout|Abort/i.test(name) || status === 408) {
+        return { status: 503, message: "Todo-kun couldn't connect just now. Please try again." };
+    }
+    if (status === 429 || status === 529 || status >= 500) {
+        return { status: 503, message: "Todo-kun is a bit busy right now. Please try again in a minute." };
+    }
+    // 400 (e.g. no credit left), 401 / 403 (key), anything else: resting
+    return { status: 503, message: RESTING };
+}
 
 /** History -> Messages API turns: text only, starts with the user, roles alternate. */
 function toMessages(history, message) {
@@ -129,7 +146,7 @@ async function reply({ message, history, ctx }) {
         if (usage.input || usage.output) await record(usage).catch(() => {});
         else await slot.release().catch(() => {});
         console.error(`[Assistant] claude error status=${err?.status ?? "?"} type=${err?.error?.error?.type ?? err?.name ?? "?"}`);
-        return { failed: true, status: 503, message: RESTING };
+        return { failed: true, ...friendlyError(err) };
     }
 }
 

@@ -1,5 +1,6 @@
 // ============================================================================
-// AssistantWidget.tsx: the notebook helper (context/ai-assistant-plan.md).
+// AssistantWidget.tsx: Todo-kun, the AI helper (context/ai-assistant-plan.md).
+// Mascot: TodoKun.tsx (a boy with round glasses).
 //   - a round button, bottom-right, on the signed-in pages
 //   - desktop (≥1024px): a spiral-page panel above the button
 //   - phones / tablets (≤1023px): the same page as a centred modal
@@ -22,6 +23,7 @@ import { useAuthContext } from "../../context/AuthContext";
 import { Icons } from "../../styles/iconLibrary";
 import GuideButton from "../common/guide/GuideButton";
 import AssistantUsageRing from "./AssistantUsageRing";
+import TodoKun, { type TodoKunMood } from "./TodoKun";
 import "./AssistantWidget.css";
 
 /** pages that show the round button (the signed-in notebook pages) */
@@ -71,6 +73,18 @@ const AssistantWidget: React.FC = () => {
     const [draft, setDraft] = useState("");
     const [sending, setSending] = useState(false);
     const [slow, setSlow] = useState(false);
+    // Todo-kun's face follows the chat: thinking while waiting, talking while
+    // a reply appears, sad on an error or limit, happy otherwise
+    const [mood, setMood] = useState<TodoKunMood>("happy");
+    const moodTimer = useRef<number | undefined>(undefined);
+
+    // Intro: before the first message, only the greeting shows Todo-kun. On the
+    // first send the greeting fades, then his face glides up into the header.
+    const [introDone, setIntroDone] = useState(false);
+    const [introLeaving, setIntroLeaving] = useState(false);
+    const greetingFaceRef = useRef<HTMLSpanElement>(null);
+    const titleFaceRef = useRef<HTMLSpanElement>(null);
+    const glideFrom = useRef<DOMRect | null>(null);
 
     const nextId = useRef(1);
     const listRef = useRef<HTMLDivElement>(null);
@@ -86,7 +100,7 @@ const AssistantWidget: React.FC = () => {
         if (typeof status.isGuest === "boolean") setIsGuest(status.isGuest);
     }, []);
 
-    // is the helper on? (off, missing key or any error: no button at all)
+    // is Todo-kun on? (off, missing key or any error: no button at all)
     useEffect(() => {
         void refreshStatus();
     }, [refreshStatus]);
@@ -113,6 +127,53 @@ const AssistantWidget: React.FC = () => {
         if (list) list.scrollTop = list.scrollHeight;
     }, [notes, sending, open]);
 
+    // talk for a moment (longer replies, longer talk), then smile
+    const talkThenSmile = useCallback((reply: string) => {
+        window.clearTimeout(moodTimer.current);
+        setMood("talking");
+        const ms = Math.min(4000, Math.max(1200, reply.length * 30));
+        moodTimer.current = window.setTimeout(() => setMood("happy"), ms);
+    }, []);
+
+    useEffect(() => () => window.clearTimeout(moodTimer.current), []);
+
+    const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+    /** first send: fade the greeting, then glide the face to the header */
+    const leaveIntro = () => {
+        if (introDone || introLeaving) return;
+        if (reducedMotion()) {
+            setIntroDone(true);
+            return;
+        }
+        setIntroLeaving(true);
+        window.setTimeout(() => {
+            glideFrom.current = greetingFaceRef.current?.getBoundingClientRect() ?? null;
+            setIntroDone(true);
+            setIntroLeaving(false);
+        }, 220);
+    };
+
+    // the glide (FLIP): start the header face where the greeting face was
+    useLayoutEffect(() => {
+        const from = glideFrom.current;
+        const face = titleFaceRef.current;
+        glideFrom.current = null;
+        if (!introDone || !from || !face || typeof face.animate !== "function") return;
+        const to = face.getBoundingClientRect();
+        if (!to.width) return;
+        const dx = from.left - to.left;
+        const dy = from.top - to.top;
+        const scale = from.width / to.width;
+        face.animate(
+            [
+                { transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
+                { transform: "translate(0, 0) scale(1)" },
+            ],
+            { duration: 480, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+        );
+    }, [introDone]);
+
     const close = useCallback(() => {
         setOpen(false);
         requestAnimationFrame(() => launcherRef.current?.focus());
@@ -128,19 +189,25 @@ const AssistantWidget: React.FC = () => {
             .filter((note) => !note.tone)
             .map(({ role, text: t, clarify }) => (clarify ? { role, text: t, clarify } : { role, text: t }));
 
+        leaveIntro();
         addNote({ role: "user", text });
         if (fromDraft) setDraft("");
         setSending(true);
+        window.clearTimeout(moodTimer.current);
+        setMood("thinking");
         const slowTimer = window.setTimeout(() => setSlow(true), SLOW_MS);
 
         try {
             const reply = await sendAssistantMessage(text, history);
-            addNote({ role: "assistant", text: cleanReply(reply.reply) || "…", clarify: reply.clarify });
+            const answer = cleanReply(reply.reply) || "…";
+            addNote({ role: "assistant", text: answer, clarify: reply.clarify });
             if (reply.remaining) setRemaining(reply.remaining);
+            talkThenSmile(answer);
         } catch (err) {
             const status = err instanceof AssistantError ? err.status : 0;
             const message = err instanceof Error ? err.message : "Something went wrong. Please try again.";
             addNote({ role: "assistant", text: message, tone: status === 429 ? "limit" : "error" });
+            setMood("sad"); // stays sad until the next message
             // keep what they typed, so it can be sent again
             if (fromDraft) setDraft((current) => current || text);
             void refreshStatus();
@@ -172,10 +239,13 @@ const AssistantWidget: React.FC = () => {
             onMouseDown={(event) => event.stopPropagation()}
         >
             <header className="spiral-page-head">
-                <h3 id={titleId} className="spiral-page-title">
-                    <Icons.Assistant aria-hidden="true" />
-                    <span>Notebook helper</span>
-                    <GuideButton guide="assistant" />
+                <h3 id={titleId} className={`spiral-page-title${introDone ? " is-shown" : " is-intro"}`}>
+                    <span ref={titleFaceRef} className="todo-kun-slot todo-kun-slot--title">
+                        <TodoKun size={50} mood={mood} className="todo-kun--title" />
+                    </span>
+                    <span className="assistant-title-text">Todo-kun</span>
+                    <small className="assistant-ai-tag">AI</small>
+                    <GuideButton guide="assistant" className="assistant-title-guide" />
                 </h3>
                 <button
                     type="button"
@@ -189,9 +259,15 @@ const AssistantWidget: React.FC = () => {
             </header>
 
             <div className="assistant-notes" ref={listRef} aria-live="polite">
-                {notes.length === 0 && (
-                    <div className="assistant-note assistant-note--helper">
-                        <p>{name ? `Hi ${name}!` : "Hi!"} Ask about your tasks, plans and memos, or how ToDoHi works.</p>
+                {!introDone && (
+                    <div className={`assistant-note assistant-note--helper assistant-greeting${introLeaving ? " is-leaving" : ""}`}>
+                        <span ref={greetingFaceRef} className="todo-kun-slot todo-kun-slot--greeting">
+                            <TodoKun size={64} mood={mood} className="todo-kun--greeting" />
+                        </span>
+                        <p>
+                            {name ? `Hi ${name}!` : "Hi!"} I'm <b>Todo-kun</b>, your AI helper. Ask about your tasks,
+                            plans and memos, or how ToDoHi works.
+                        </p>
                         <div className="assistant-chips">
                             {SUGGESTIONS.map((q) => (
                                 <button key={q} type="button" className="assistant-chip" onClick={() => void send(q, false)} disabled={sending}>
@@ -233,7 +309,7 @@ const AssistantWidget: React.FC = () => {
 
                 {sending && (
                     <p className="assistant-thinking" role="status">
-                        {slow ? "Waking the helper up, this can take a moment" : "Thinking"}
+                        {slow ? "Waking Todo-kun up, this can take a moment" : "Todo-kun is thinking"}
                         <span className="assistant-dots" aria-hidden="true"><i /><i /><i /></span>
                     </p>
                 )}
@@ -292,13 +368,13 @@ const AssistantWidget: React.FC = () => {
                     ref={launcherRef}
                     type="button"
                     className={`assistant-launcher${open ? " is-open" : ""}`}
-                    aria-label={open ? "Close notebook helper" : "Open notebook helper"}
+                    aria-label={open ? "Close Todo-kun" : "Open Todo-kun, the AI helper"}
                     aria-expanded={open}
                     aria-haspopup="dialog"
-                    data-tooltip={open ? "Close helper" : "Notebook helper"}
+                    data-tooltip={open ? "Close Todo-kun" : "Todo-kun · AI helper"}
                     onClick={() => (open ? close() : setOpen(true))}
                 >
-                    {open ? <Icons.Close aria-hidden="true" /> : <Icons.Assistant aria-hidden="true" />}
+                    {open ? <Icons.Close aria-hidden="true" /> : <TodoKun size={42} mood={mood} />}
                 </button>
             )}
 

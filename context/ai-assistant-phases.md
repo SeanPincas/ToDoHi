@@ -299,6 +299,11 @@ Found while reviewing for cases like the thinking one:
 - **Refusal** (`stop_reason: "refusal"`): a friendly "I can only help with
   your notebook" line instead of a blank.
 - **Cut-off answer** (`max_tokens` with some text): shown with "…".
+- **Failure words by cause** (2026-12-15, after an `APIConnectionError`
+  in local testing): connection / timeout → "Todo-kun couldn't connect just
+  now"; 429 / 529 / 5xx → "Todo-kun is a bit busy right now"; anything
+  else (no credit, key problem) → "resting". Still no retries (cost rule);
+  a failed call is never charged and the message isn't counted.
 - **Two allowances** (owner's decision): quick questions (rules, free)
   guests 5 / signed-in 30, AI answers guests 3 / signed-in 10, separate
   counters; engines take the right one once they know who answers

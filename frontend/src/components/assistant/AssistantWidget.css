@@ -1,5 +1,5 @@
 /* ==========================================================================
-   AssistantWidget.css: the notebook helper (design A1, spiral notebook page).
+   AssistantWidget.css: Todo-kun, the AI helper (design A1, spiral notebook page).
    Desktop (≥1024px): a panel above the round button, bottom-right.
    Phones / tablets (≤1023px): the same page as a centred modal.
    ========================================================================== */
@@ -26,10 +26,12 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: #1e4276;
-    color: #fff8ea;
-    outline: 1.5px dashed rgba(255, 248, 234, 0.6);
-    outline-offset: -5px;
+    background: #fbf6ea;
+    color: #1e4276;
+    border: 2.5px solid #1e4276;
+    outline: 1.5px dashed rgba(30, 66, 118, 0.45);
+    outline-offset: -6px;
+    overflow: hidden;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38);
     cursor: pointer;
     transition: transform 0.15s ease, box-shadow 0.15s ease;
@@ -87,6 +89,11 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     font-size: 16px;
+    /* the ribbon scrollbar sits just past the notes (in the page margin),
+       never on top of the text */
+    --scrollbar-size: 8px;
+    --floating-scrollbar-placement: outside;
+    --floating-scrollbar-gap: 6px;
 }
 
 .assistant-note {
@@ -210,6 +217,7 @@
     padding: 6px 0;
     overflow-y: auto;
     box-sizing: border-box;
+    --scrollbar-size: 6px; /* slim, when a long message scrolls */
     border: 0;
     outline: none;
     background: transparent;
@@ -443,7 +451,143 @@ html body[data-theme="dark"] .assistant-note--helper.is-limit {
 }
 
 html body[data-theme="dark"] .assistant-launcher {
-    background: #3d6b38;
+    background: #e9e4d6;
+    border-color: #8fbf86;
+}
+
+/* ---------------------------- Todo-kun ---------------------------- */
+.assistant-launcher .todo-kun {
+    width: 42px;
+    height: 42px;
+    margin: 0;
+    /* the drawing's face runs from y 7 to 56 of 64: nudge up to centre it */
+    transform: translateY(-1px);
+}
+
+/* bigger than the title row: he peeks above and below the line (no badge) */
+.todo-kun-slot {
+    display: inline-flex;
+    flex: 0 0 auto;
+}
+
+.spiral-page.assistant-panel .todo-kun-slot--title {
+    width: 50px;
+    height: 50px;
+    margin: -14px -4px -10px -8px;
+    will-change: transform;
+}
+
+.spiral-page.assistant-panel .spiral-page-title .todo-kun-slot--title > svg {
+    width: 50px;
+    height: 50px;
+}
+
+@media (max-width: 1023px) {
+    .spiral-page.assistant-panel .todo-kun-slot--title,
+    .spiral-page.assistant-panel .spiral-page-title .todo-kun-slot--title > svg {
+        width: 44px;
+        height: 44px;
+    }
+
+    .spiral-page.assistant-panel .todo-kun-slot--title {
+        margin: -11px -3px -8px -6px;
+    }
+}
+
+/* intro: the header shows only the close button until the first message */
+.assistant-panel .spiral-page-title.is-intro > * {
+    visibility: hidden;
+}
+
+/* after the glide, the name, AI tag and guide fade in beside him */
+.assistant-panel .spiral-page-title.is-shown > :not(.todo-kun-slot) {
+    animation: assistant-title-in 0.3s ease-out 0.35s both;
+}
+
+/* the greeting text fades out first, then he glides up */
+.assistant-greeting.is-leaving > :not(.todo-kun-slot) {
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+@keyframes assistant-title-in {
+    from { opacity: 0; transform: translateX(-6px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* expressions in motion */
+.todo-kun-mouth {
+    transform-box: fill-box;
+    transform-origin: center top;
+    animation: todo-kun-talk 0.28s ease-in-out infinite alternate;
+}
+
+.todo-kun-dots circle {
+    animation: todo-kun-dot 1.2s ease-in-out infinite;
+}
+
+.todo-kun-dots circle:nth-child(2) { animation-delay: 0.2s; }
+.todo-kun-dots circle:nth-child(3) { animation-delay: 0.4s; }
+
+.todo-kun-tear {
+    transform-box: fill-box;
+    animation: todo-kun-tear 1.6s ease-in infinite;
+}
+
+@keyframes todo-kun-talk {
+    from { transform: scaleY(0.45); }
+    to { transform: scaleY(1); }
+}
+
+@keyframes todo-kun-dot {
+    0%, 100% { opacity: 0.25; }
+    50% { opacity: 1; }
+}
+
+@keyframes todo-kun-tear {
+    0% { opacity: 0; transform: translateY(-1px); }
+    30% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .assistant-panel .spiral-page-title.is-shown > :not(.todo-kun-slot),
+    .todo-kun-mouth,
+    .todo-kun-dots circle,
+    .todo-kun-tear {
+        animation: none;
+    }
+}
+
+.assistant-ai-tag {
+    padding: 1px 6px;
+    border: 1.5px solid currentColor;
+    border-radius: 999px;
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--text-muted, #6f6a60);
+    transform: translateY(0.1em);
+}
+
+.assistant-greeting {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.assistant-greeting > p {
+    flex: 1 1 180px;
+}
+
+.assistant-greeting .todo-kun--greeting {
+    flex: 0 0 auto;
+}
+
+.assistant-greeting .assistant-chips {
+    flex: 1 1 100%;
 }
 
 /* ---------------------------- motion ---------------------------- */
