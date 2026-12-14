@@ -7,6 +7,7 @@ const User = require("../models/userModel.js");
 const { upsertPlanPreset } = require("./planPresetController.js");
 const { localDateKey, shiftKey, syncPlanStreaks } = require("../utils/planStreaks.js");
 const { createTaskForPlan, deleteTaskForPlan, syncTaskFromPlan } = require("../utils/itemLinks.js");
+const { fillGuestDay } = require("../utils/guestAccounts.js");
 
 const {
     validCategories,
@@ -144,6 +145,9 @@ exports.getDailyPlan = async (req, res) => {
     try {
         const { date } = req.params;
         const userId = req.user._id;
+
+        // a guest back on a new day gets that day's routine (seeded day only otherwise)
+        await fillGuestDay(req.user, date);
 
         await ensurePlanIds(userId, date);
 

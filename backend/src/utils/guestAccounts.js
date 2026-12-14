@@ -387,6 +387,51 @@ async function cleanupExpiredGuests(now = new Date()) {
     return ids.length;
 }
 
+/**
+ * A guest notebook is seeded for the day it was made. When the guest comes
+ * back on a NEW day (their 24 hours can span midnight), that day starts empty;
+ * fill it from their own Weekday / Weekend routine so the planner isn't blank.
+ * Only for a date after every day they already have (past days stay as they
+ * are) and no further ahead than tomorrow. Safe to call on every read.
+ */
+async function fillGuestDay(user, date, now = new Date()) {
+    if (!user?.isGuest || !DATE_KEY.test(String(date))) return;
+
+    const userId = String(user._id);
+    if (date > shiftKey(serverDateKey(now), 1)) return;
+
+    const latest = await DailyPlan.findOne({ userId }).sort({ date: -1 }).select("date").lean();
+    if (!latest || date <= latest.date) return;
+
+    const weekend = [0, 6].includes(weekdayOfKey(date));
+    const routineName = weekend ? "Weekend routine" : "Weekday routine";
+    const routine = await DayRoutine.findOne({ userId: user._id, name: routineName }).lean();
+    if (!routine?.plans?.length) return;
+
+    const toMinutes = (hhmm) => {
+        const [h, m] = hhmm.split(":").map(Number);
+        return h * 60 + m;
+    };
+    const dailyPlan = routine.plans.map((p) => ({
+        title: p.title,
+        description: p.description || "",
+        category: p.category,
+        startTime: p.startTime,
+        endTime: p.endTime,
+        duration: Math.max(1, toMinutes(p.endTime) - toMinutes(p.startTime)),
+        containerColor: p.containerColor,
+        isDone: false,
+    }));
+
+    // upsert: two reads at once never make two copies of the day
+    await DailyPlan.updateOne(
+        { userId, date },
+        { $setOnInsert: { userId, date, dailyPlan, routineName } },
+        { upsert: true }
+    );
+    await DayRoutine.updateOne({ _id: routine._id }, { $set: { usedAt: now } });
+}
+
 const isExpiredGuest = (user, now = new Date()) =>
     Boolean(user?.isGuest && user.guestExpiresAt && user.guestExpiresAt <= now);
 
@@ -394,6 +439,7 @@ module.exports = {
     GUEST_TTL_HOURS,
     createGuestUser,
     seedGuestData,
+    fillGuestDay,
     cleanupExpiredGuests,
     isExpiredGuest,
 };

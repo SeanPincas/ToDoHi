@@ -352,17 +352,20 @@
     background-position: 0 0, 0 0, 0 calc(var(--topbar-cut, 0px) + var(--topbar-line-gap, 6px) - var(--page-line-gap));
 }
 
-/* ---- tablets: the book sits centred on the desk (it used to run off the
-        right edge, which pushed the cover off-centre) ---- */
+/* ---- tablets: like phones, the open book starts at the left edge of the
+        screen and its next page runs off the right edge (a half-page view).
+        The old translateX pushed it right, leaving a gap of desk on the left. ---- */
 @media (min-width: 768px) and (max-width: 1023px) {
     .layout-wrapper {
         padding-left: var(--layout-tablet-padding);
-        padding-right: var(--layout-tablet-padding);
-        justify-content: center;
+        padding-right: 0;
+        justify-content: flex-start;
     }
 
+    /* runs off by about the next page's peek: the page being read stays
+       fully on screen, the next page shows as a strip at the right edge */
     .book-shell {
-        width: 100%;
+        width: calc(100% + clamp(40px, 6vw, 64px));
         transform: none;
     }
 }

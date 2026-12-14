@@ -224,7 +224,7 @@
     border-color: color-mix(in srgb, var(--danger-red, #d86d60) 34%, var(--paper-attach-border) 66%);
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1023px) {
     .mobile-book-bottom-nav {
             display: block;
         }

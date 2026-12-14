@@ -676,7 +676,7 @@
     }
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1023px) {
     .opened-book-spread {
         display: none;
     }
@@ -2176,4 +2176,13 @@ body[data-theme="dark"] .memo-preview-card.index-card .memo-washi {
 
 .dashboard-page.mobile-book-mode .stats-ticket .stats-stamp-label {
     font-size: 14px;
+}
+
+/* Desktop header logo: hang it from the top of the page instead of centring
+   it on the short greeting row. Centred, the bigger logo rose above the page
+   and its top was cut off. The image has ~22% clear space above the letters,
+   so this puts the letters 4px under the page's top edge at every size. */
+.dashboard-page.desktop-book-mode .dashboard-header-logo {
+    top: 4px;
+    transform: translate(-50%, -22%);
 }
