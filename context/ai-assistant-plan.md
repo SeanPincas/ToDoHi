@@ -28,7 +28,11 @@ Examples it must handle in v1:
 | Provider | **Anthropic Claude API**, through the official Node SDK `@anthropic-ai/sdk`. Model: a small fast one, **`claude-haiku-5-5`**, set in one constant so it can change. |
 | Voice | **None in v1.** Text only. (Later option: browser speech, Chrome/Edge/Safari.) |
 | Guests | **Allowed, with a small daily limit** (see Limits). |
-| Scope v1 | **Read + add.** No edit, tick, move or delete tools in v1. |
+| Scope v1 | **Read + add + app help.** Reads tasks, plans, memos and stats; adds tasks, plans and memos (each with Undo); explains how ToDoHi features work from the guide text (`guides.tsx`). No edit, tick, move or delete tools in v1. |
+| Limits | **Guests 3/day, signed-in 10/day.** Guests are counted **per account AND per network** (hashed IP), so logging out and opening a new guest notebook doesn't reset the 3. Messages ≤ **300 characters** (counter `0 / 300`). |
+| Look | **A1 spiral notebook page** (design canvas "ToDoHi assistant chat", 2026-12-14). Desktop: a panel above a round button in the bottom-right corner. Phones and tablets (≤1023px): a centred modal over a dimmed screen. |
+| Button | On **every signed-in page** (not login or landing). |
+| History | **Kept until page refresh**: lives in app-level state, survives moving between pages, gone on reload or logout. Nothing stored on the server. |
 | Engine | **Hybrid, swappable.** A free rule-based engine answers the common commands (no API call, no cost); Claude handles only what the rules don't catch. Chosen by `ASSISTANT_ENGINE` = `rules` / `hybrid` / `claude`. See "Engines". |
 | Budget | **Portfolio demo only, minimal spend.** Prepaid pay-as-you-go credits (no subscription, no auto-reload), hard caps in the app AND in the Anthropic console. See "Budget guard". |
 
@@ -177,7 +181,11 @@ out. Layers, from the outside in:
    tokens from the API response) is added to an `AssistantBudget`
    `{ monthKey, tokens, messages }` record; at the cap the assistant is off
    until next month.
-5. **Per-user daily cap**: guests **5**/day, signed-in **20**/day.
+5. **Per-user daily cap**: guests **3**/day, signed-in **10**/day. Guests
+   are also counted per network: `AssistantUsage` keeps a row keyed by a
+   SHA-256 hash of the IP (+ a server secret salt, never the raw IP) for the
+   day, shared by every guest account from that connection. Rows are
+   deleted after the day ends (TTL index on a `expiresAt` date).
 6. **Per-minute cap**: `express-rate-limit`, 5 requests / minute / user.
 
 Keeping each message cheap:
@@ -189,7 +197,7 @@ Keeping each message cheap:
 - **Prompt caching** on the system prompt + tool list (they are identical
   on every call), if the API offers it for the model, so repeats cost less.
 - **Small history**: last 4 turns, ~1,500 characters.
-- **Small inputs**: message ≤ 500 characters (counter in the input).
+- **Small inputs**: message ≤ 300 characters (counter in the input).
 - **Trimmed tool results**: ids, titles, times, counts only; lists capped
   (e.g. 20 tasks, 15 memos, one day of plans).
 - **Few round trips**: max 3 tool calls per message.
@@ -203,11 +211,13 @@ only, never text), and a small owner-only `GET /api/assistant/budget`
 
 ### Limits, cost, safety
 
-- **Daily messages:** signed-in users 20/day, guests 5/day
-  (`AssistantUsage { userId, dayKey, count }`), plus the app-wide caps above.
+- **Daily messages:** signed-in users 10/day, guests 3/day
+  (`AssistantUsage { key, dayKey, count, expiresAt }`, where `key` is
+  `user:<id>` or, for guests, also `net:<hash of IP>`; a guest is blocked
+  when either reaches 3), plus the app-wide caps above.
   Over a limit → 429 with a friendly message the UI shows as an error toast.
 - Also an Express `rateLimit` on the route (5 requests / minute).
-- Message ≤ 500 characters; history capped as above; `max_tokens` 300.
+- Message ≤ 300 characters; history capped as above; `max_tokens` 300.
 - If `ANTHROPIC_API_KEY` is missing, the route answers 503 "Assistant isn't
   set up", and the UI hides the button.
 - **Logs:** errors and counts only (`[Assistant] …`), **never message
@@ -237,11 +247,14 @@ frontend/src/components/assistant/AssistantModal.css
 frontend/src/components/assistant/AssistantReceipt.tsx
 ```
 
-- Opened from a **new button on the bookmark rail** (`Sidebar.tsx`), and on
-  phones from the bottom bar's **More** menu (`MobileBottomNav.tsx`).
+- Opened from a **round floating button** in the bottom-right corner on every
+  signed-in page (rendered once in `Layout`). On phones/tablets it sits above
+  the bottom tab bar (`bottom: var(--bottom-nav-room) + 12px`) so it never
+  covers it.
 - Lazy-loaded like the other signed-in modals (`SignedInModals.tsx`).
-- Chat history lives in component state (and `sessionStorage`, so a reload
-  keeps it); it is not stored on the server in v1.
+- Chat history lives in app-level state (a provider above the routes), so it
+  survives moving between pages and is cleared on reload or logout. Not
+  stored on the server or in browser storage.
 - After an action, announce the matching link event so the dashboard
   refreshes: `TASKS_CHANGED`, `PLANS_CHANGED`, `MEMOS_CHANGED`
   (`utils/linkEvents.ts`), and show a success toast (`useToast`).
@@ -250,16 +263,22 @@ frontend/src/components/assistant/AssistantReceipt.tsx
 
 ### Look (design system)
 
+- Chosen design: **A1 spiral notebook page**. Desktop: a ~380×620 panel above
+  the round button, bottom-right, dashboard still visible. ≤1023px: a
+  centred modal (~86% of the screen height) over a dimmed backdrop.
 - A spiral notebook page like Review Last Active Day / Task Archive
-  (`.spiral-page`, `TaskReviewPages.css` patterns), title with a "?"
+  (`.spiral-page`, `TaskReviewPages.css` patterns): punched holes, red margin
+  line, ruled lines; title "Notebook helper" with a "?"
   `GuideButton` (add an `assistant` entry to `components/common/guide/guides.tsx`).
-- Messages as notes on ruled paper: the user's on the right in the cover
-  colour, the assistant's on the left in cream.
+- User messages: blue-ink notes on the right (pale blue, bold). Assistant
+  replies: plain pencil text on the left. Greeting with dashed suggestion
+  chips. "Thinking…" in grey italics with three dots. Limit/error notes:
+  red-bordered slip, slightly tilted.
 - Receipts as small paper strips ("✓ Added *Buy rice* · tomorrow 9:00 · Undo").
 - Input: design-system `.field-*`; send button `.btn` (icon on phones).
-- Phones: full-width page that fits the screen (`max-width: 100%`, the
-  overlay grid column fix used for the review pages); tablets and 1024px
-  follow `ui-responsive-layout-rules.md`.
+- Phones/tablets: the centred modal, icon-only send and close buttons
+  (`aria-label`s), using the overlay grid column fix from the review pages;
+  sizes follow `ui-responsive-layout-rules.md`.
 
 ## Phases
 
@@ -291,8 +310,8 @@ Step-by-step version, with sub-steps and "done when" checks:
 ## Progress
 
 - [x] 0.1 Console: $5 prepaid, auto-reload off, $5 limit, key in backend/.env
-- [x] 0.2 Env names in .env.example and DEPLOY.md (SDK install: pending)
-- [ ] 1. Mockups
+- [x] 0.2 Env names in .env.example and DEPLOY.md; SDK installed
+- [x] 1. Mockups (A1 spiral notebook page chosen, 2026-12-14)
 - [ ] 2. Backend read-only
 - [ ] 3. Frontend chat
 - [ ] 4. Add tools

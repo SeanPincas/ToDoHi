@@ -93,6 +93,10 @@ Steps:
 Done when:
 - one chosen design with desktop + phone artboards.
 
+Status: **done 2026-12-14.** Chosen: A1 spiral notebook page. Desktop =
+corner panel above a round button; ≤1023px = centred modal. Decisions in
+`ai-assistant-plan.md` → Decisions and Look.
+
 ---
 
 ## Phase 2 - Backend, read-only (rules engine first, then Claude)
@@ -155,24 +159,27 @@ Done when:
 
 ### Phase 2.4 - Limits and budget guard
 Steps:
-1. `models/assistantUsageModel.js`: `{ userId, dayKey, count }`, unique on
-   `userId + dayKey`.
+1. `models/assistantUsageModel.js`: `{ key, dayKey, count, expiresAt }`,
+   unique on `key + dayKey`; `key` = `user:<id>` or `net:<sha256(IP + salt)>`;
+   TTL index on `expiresAt` (end of day + 1 day). Never store the raw IP.
 2. `models/assistantBudgetModel.js`: `{ monthKey, tokens, messages }` and an
    app-wide day count.
 3. `assistant/budget.js`:
-   - `checkUser(user)`: guests 5/day, signed-in 20/day (all engines) → 429
+   - `checkUser(user, ip)`: signed-in 10/day; guests 3/day counted on both
+     their account and their network hash (blocked when either hits 3)
+     → 429
    - `checkAi()` (only before a Claude call): `ASSISTANT_ENABLED`, monthly
      token cap, app-wide daily cap → 503 / 429
    - `recordAi(usage)`: add input + output tokens to the month
-4. Add `AssistantUsage` to the guest cleanup list
-   (`USER_DATA_MODELS` in `utils/guestAccounts.js`).
+4. No guest-cleanup entry needed: `AssistantUsage` rows expire by their
+   TTL index (they are keyed by `key`, not `userId`).
 5. `express-rate-limit` on the route: 5 requests / minute / user.
 
 ### Phase 2.5 - Route
 Steps:
 1. `controllers/assistantController.js`:
    - `ASSISTANT_ENABLED` false → 503 (and `GET /status` says off)
-   - 400 when the message is empty or > 500 chars
+   - 400 when the message is empty or > 300 chars
    - `checkUser`, then `getEngine().reply(...)`
    - respond `{ reply, actions: [] }`; count the message on success
    - log `[Assistant] ok engine=<rules|claude> in=… out=…` (no text)
@@ -181,7 +188,8 @@ Steps:
 
 Done when (local, `ASSISTANT_ENABLED=true`, `ASSISTANT_ENGINE=rules`):
 - "What's on my plan today?" and "How's my streak?" match the dashboard
-- a guest's 6th message → 429; `ASSISTANT_ENABLED=false` → 503
+- a guest's 4th message → 429, also after logging out and opening a new
+  guest notebook on the same network; `ASSISTANT_ENABLED=false` → 503
 
 ### Phase 2.6 - Claude engine (hybrid)
 Steps:
@@ -222,7 +230,8 @@ Steps:
 1. `frontend/src/components/assistant/AssistantModal.tsx` + `.css` from the
    chosen mockup: header (title, "?" guide, close), message list, input,
    send button.
-2. State: messages in component state, mirrored to `sessionStorage`.
+2. State: messages in an app-level provider (survive page changes, cleared
+   on reload/logout); no browser storage.
 3. Sending: append the user note, show "thinking…", disable send; on reply
    append the assistant note; on error show the error toast and keep the
    typed text.
@@ -231,16 +240,18 @@ Steps:
 
 ### Phase 3.3 - Entry points
 Steps:
-1. A new button on the bookmark rail (`Sidebar.tsx`) with a tooltip.
-2. On phones/tablets: an "Assistant" item in the bottom bar's More menu
-   (`MobileBottomNav.tsx`).
+1. A round floating button, bottom-right, on every signed-in page
+   (rendered once in `Layout`), with a tooltip. Desktop opens the corner
+   panel above it.
+2. Phones/tablets (≤1023px): the button sits above the bottom tab bar and
+   opens the centred modal.
 3. Hide both when the backend says the assistant isn't configured
    (503 on a cheap status call, or a flag from `/api/user`).
 
 ### Phase 3.4 - Responsive check
 Steps:
 1. Phone (375px): fits the screen, input above the keyboard, icon buttons.
-   The input shows a character counter (max 500).
+   The input shows a character counter (max 300).
 2. Tablet (768px) and narrow desktop (1024px): sizes per
    `ui-responsive-layout-rules.md`.
 3. Dark mode colours.
