@@ -344,6 +344,16 @@ Steps:
    timeZone })` → `${API_BASE}/assistant`, auth headers, typed response
    `{ reply, actions }`; errors via `apiErrorMessage`.
 
+Status: **done 2026-12-15** (`tsc` clean). `getAssistantStatus()` (never
+throws, off on any error) and `sendAssistantMessage(message, history)` →
+`{ reply, actions, clarify?, remaining? }`. Sends only the last 4 turns
+(text + clarify), the browser's time zone, and cuts the message to 300
+characters. Errors are `AssistantError { status, message }` with words
+ready to show: 429 limit, 503 resting/off, 0 no connection or timeout.
+Client timeout 70 s, so a sleeping Render instance (~30-50 s) can wake.
+Types for `remaining` (free, ai, aiTokens), `clarify` and Phase 4
+`actions` (with `undo`).
+
 ### Phase 3.2 - Chat page component
 Steps:
 1. `frontend/src/components/assistant/AssistantModal.tsx` + `.css` from the
