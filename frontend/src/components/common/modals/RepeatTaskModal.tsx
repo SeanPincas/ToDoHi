@@ -29,6 +29,7 @@ import { turnClasses, usePageTurn, withoutTurn } from "../../../utils/pageTurn";
 
 import "../../dashboard/TodoFilterModal.css"; // the dashed chips
 import "./TaskReviewPages.css";
+import GuideButton from "../guide/GuideButton";
 
 const TASK_REVIEW_MODAL_SNOOZE_MS = 3 * 60 * 60 * 1000;
 
@@ -58,8 +59,6 @@ const RepeatTaskModal: React.FC = () => {
     const isOpen = modal.isOpen && modal.type === "repeat";
     const modalData = modal.type === "repeat" ? modal.data : null;
     const tasks = (modalData?.tasks ?? []) as Task[];
-    const archiveLabel = modalData?.archiveLabel ?? "Task Archive";
-    const retentionDays = modalData?.retentionDays ?? 30;
     const reviewSource = modalData?.reviewSource ?? "live";
     const summary = modalData?.summary ?? {
         total: tasks.length,
@@ -172,6 +171,7 @@ const RepeatTaskModal: React.FC = () => {
                     <h3 id="review-title" className="spiral-page-title">
                         <Icons.Repeat aria-hidden="true" />
                         <span>Review Last Active Day</span>
+                        <GuideButton guide="review" />
                     </h3>
                     <button
                         type="button"
@@ -184,11 +184,7 @@ const RepeatTaskModal: React.FC = () => {
                     </button>
                 </header>
 
-                {/* INTRO: two ruled lines */}
-                <p className="review-intro">
-                    Select the tasks to bring back as fresh tasks today. The rest stay in the <strong>{archiveLabel}</strong> for{" "}
-                    <strong>{retentionDays} days</strong>, then delete themselves.
-                </p>
+                {/* (the how-it-works text lives in the "?" guide beside the title) */}
 
                 {/* SUMMARY: one line */}
                 <p className="review-summary">

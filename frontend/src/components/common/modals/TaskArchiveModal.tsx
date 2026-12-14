@@ -22,6 +22,7 @@ import { turnClasses, usePageTurn, withoutTurn } from "../../../utils/pageTurn";
 
 import "../../dashboard/TodoFilterModal.css"; // the dashed chips
 import "./TaskReviewPages.css";
+import GuideButton from "../guide/GuideButton";
 
 type ArchiveStatusTab = "all" | "completed" | "failed";
 type ArchiveDaysLeftSort = "none" | "highToLow" | "lowToHigh";
@@ -330,6 +331,7 @@ const TaskArchiveModal: React.FC = () => {
                     <h3 id="archive-title" className="spiral-page-title">
                         <Icons.Archive aria-hidden="true" />
                         <span>Task Archive</span>
+                        <GuideButton guide="archive" />
                     </h3>
                     <button
                         type="button"
@@ -341,11 +343,6 @@ const TaskArchiveModal: React.FC = () => {
                         <Icons.Close />
                     </button>
                 </header>
-
-                <p className="review-intro">
-                    Finished and missed tasks rest here until their days run out, then delete themselves. Bring any back as a fresh
-                    task, or delete it now.
-                </p>
 
                 <p className="review-summary">
                     <span className="review-stamp"><b>{summary.total}</b> archived</span>

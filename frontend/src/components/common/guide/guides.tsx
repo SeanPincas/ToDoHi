@@ -83,6 +83,27 @@ export const GUIDES = {
         ],
         note: "The streak follows your Reset Hour, so a late night still counts for the day you planned.",
     },
+    review: {
+        title: "How Review Last Active Day works",
+        intro: <>When a new day starts, the tasks from your last active day wait here for a decision.</>,
+        points: [
+            <>Pick the tasks to <b>bring back</b> as fresh tasks today, or press <b>Repeat All</b>.</>,
+            <>The rest go to the <b>Task Archive</b> and stay there for <b>30 days</b>, then delete themselves.</>,
+            <><b>Delete All</b> sends none back and empties the list now.</>,
+            <><b>Later</b> closes this page; tick <b>Remind me again in 3 hours</b> to see it again.</>,
+        ],
+        note: "Nothing is lost by closing it: the archive keeps every task for its 30 days.",
+    },
+    archive: {
+        title: "How the Task Archive works",
+        intro: <>Finished and missed tasks rest here until their days run out, then delete themselves.</>,
+        points: [
+            <>Tap a task to <b>read</b> it.</>,
+            <>Press the green <b>Repeat</b> button to bring tasks back as fresh tasks today, or the red <b>Delete</b> button to remove them now.</>,
+            <>Use <b>Filters</b>, the sort buttons and <b>All · Done · Missed</b> to find a task quickly.</>,
+        ],
+        note: "Each task shows how many days it has left before it deletes itself.",
+    },
 } satisfies Record<string, Guide>;
 
 export type GuideKey = keyof typeof GUIDES;

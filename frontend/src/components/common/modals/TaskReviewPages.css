@@ -747,3 +747,116 @@
         display: flex;
     }
 }
+
+/* ==========================================================================
+   Phones: Review Last Active Day + Task Archive toolbars and buttons
+   - toolbar: the status chips and the tools share the first row when they
+     fit (they wrap onto their own row when not); the page-turn button
+     (Task Archive / Review Last Active Day) gets a full-width row under them
+   - Review's buttons: a 2 x 2 grid (Later · Delete All / Repeat All ·
+     Repeat Selected), so nothing runs off the page
+   ========================================================================== */
+@media (max-width: 640px) {
+    .review-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 8px;
+        height: auto;
+    }
+
+    .review-toolbar .todo-filter-chips {
+        flex: 0 1 auto;
+    }
+
+    .review-toolbar .review-tools {
+        margin-left: auto;
+    }
+
+    .review-toolbar .review-jump {
+        order: 3;
+        flex: 1 1 100%;
+        height: auto;
+    }
+
+    .review-toolbar .review-jump .btn {
+        width: 100%;
+    }
+
+    .review-page:not(.archive-page) .review-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .review-page:not(.archive-page) .review-actions-end {
+        display: contents;
+    }
+
+    .review-page:not(.archive-page) .review-actions .btn {
+        width: 100%;
+        min-width: 0;
+        margin-block: 0;
+    }
+
+    .review-page:not(.archive-page) .review-actions .btn > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+/* the intro text moved into the "?" guide beside the title: its two ruled
+   lines go to the task list (both pages: 11 -> 13 rows) */
+.review-list {
+    --review-rows: 13;
+}
+
+/* the "?" sits right after the title */
+.review-page .spiral-page-title .guide-btn {
+    flex: 0 0 auto;
+    margin-left: 6px;
+}
+
+/* phones: the title shrinks to fit beside the close button, the list is
+   shorter so the whole page (and its buttons) fits on the screen */
+@media (max-width: 640px) {
+    .review-page .spiral-page-title {
+        min-width: 0;
+        font-size: 19px;
+    }
+
+    .review-page .spiral-page-title > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .review-toolbar .todo-filter-chips {
+        flex: 1 1 100%;
+    }
+
+    .review-toolbar .review-jump {
+        order: 0;
+        flex: 1 1 140px;
+        min-width: 0;
+    }
+
+    .review-toolbar .review-jump .btn {
+        min-width: 0;
+    }
+
+    .review-toolbar .review-jump .btn > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .review-page:not(.archive-page) .review-list {
+        --review-rows: 8;
+    }
+
+    .archive-page .review-list {
+        --review-rows: 11;
+    }
+}
