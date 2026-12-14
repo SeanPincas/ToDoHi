@@ -875,3 +875,89 @@
     max-width: 100%;
     justify-self: center;
 }
+
+/* ==========================================================================
+   Phones, final arrangement (Review Last Active Day + Task Archive)
+   - toolbar row 1: icon-only square buttons (page-turn · tools)
+   - toolbar row 2: All · Done · Missed
+   - footer: ONE row: Later (or Close) with its words, then the actions as
+     icon-only square buttons on the right
+   Button words stay readable to screen readers (visually hidden, not removed).
+   ========================================================================== */
+@media (max-width: 640px) {
+    .review-toolbar {
+        justify-content: flex-start;
+    }
+
+    .review-toolbar .review-jump {
+        order: 0;
+        flex: 0 0 auto;
+    }
+
+    .review-toolbar .review-jump .btn {
+        width: var(--index-card-control-h, 38px);
+    }
+
+    .review-toolbar .review-tools {
+        order: 1;
+        margin-left: 0;
+    }
+
+    .review-toolbar .todo-filter-chips {
+        order: 2;
+        flex: 1 1 100%;
+    }
+
+    /* icon-only, square */
+    .review-toolbar .btn,
+    .review-page .review-actions .btn:not(.btn--ghost) {
+        position: relative;
+        flex: 0 0 auto;
+        width: var(--index-card-control-h, 38px);
+        min-width: 0;
+        padding: 0;
+    }
+
+    .review-toolbar .btn > span:not(.review-badge),
+    .review-page .review-actions .btn:not(.btn--ghost) > span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    /* the Filters count rides on the button's corner */
+    .review-toolbar .review-badge {
+        position: absolute;
+        top: -6px;
+        right: -6px;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        font-size: 10px;
+    }
+
+    /* footer: one row */
+    .review-page .review-actions,
+    .review-page:not(.archive-page) .review-actions {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .review-page .review-actions-end,
+    .review-page:not(.archive-page) .review-actions-end {
+        display: flex;
+        gap: 8px;
+        margin-left: auto;
+    }
+
+    .review-page .review-actions .btn.btn--ghost,
+    .review-page:not(.archive-page) .review-actions .btn.btn--ghost {
+        width: auto;
+        padding-inline: 18px;
+    }
+}
