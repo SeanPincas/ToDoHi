@@ -2409,9 +2409,21 @@ body[data-theme="dark"] .memo-preview-card.index-card .memo-washi {
         gap: 7px;
     }
 
-    .dashboard-page.desktop-book-mode .index-card {
+    /* right page only: the To-Do and Memos cards keep their right padding,
+       it is the lane their scrollbar runs in (their header and Add button
+       reach into it, so taking it away pushed them out of the card) */
+    .dashboard-page.desktop-book-mode .right-book-page .index-card {
         padding-left: 9px;
         padding-right: 9px;
         padding-bottom: 8px;
+    }
+}
+
+/* Narrow desktop: the To-Do and Memos cards drop their extra top padding,
+   so their header buttons sit as close to the top edge as the right page's */
+@media (min-width: 1024px) and (max-width: 1279px) {
+    .dashboard-page.desktop-book-mode .todo-preview-container.index-card,
+    .dashboard-page.desktop-book-mode .memo-preview-card.index-card {
+        padding-top: 1px;
     }
 }

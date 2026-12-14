@@ -156,6 +156,14 @@ export const StreakCalendarSlide: React.FC<{ weeks: StreakCell[][]; current: num
             <div className="chart-streak-map">
                 <div
                     className="chart-heatmap"
+                    // when the card is narrow the heatmap scrolls sideways:
+                    // open it on the latest weeks (the right end), once
+                    ref={(el) => {
+                        if (el && !el.dataset.scrolled) {
+                            el.scrollLeft = el.scrollWidth;
+                            el.dataset.scrolled = "1";
+                        }
+                    }}
                     style={{ "--heat-weeks": weeks.length } as React.CSSProperties}
                     role="img"
                     aria-label={`Streak calendar: current streak ${current} days, longest ${longest} days`}
