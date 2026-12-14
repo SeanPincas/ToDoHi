@@ -958,3 +958,43 @@
     justify-content: flex-start;
     padding-top: 22px;
 }
+
+/* ==========================================================================
+   List view rows
+   - a row never shrinks below its content (the list is a column that
+     scrolls; squeezed to 58px, a list memo's bullets spilled out below it)
+   - the text takes the row's width, the date sits at the right end
+   - a List memo shows its rows on ONE line: • one  • two  • three  +1 more
+   ========================================================================== */
+.memo-preview-item.list-layout {
+    flex-shrink: 0;
+}
+
+.memo-preview-item.list-layout:not(.delete-mode) {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.memo-preview-item.list-layout .memo-preview-text {
+    min-width: 0;
+    width: 100%;
+}
+
+.memo-preview-item.list-layout .memo-preview-bullets {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: baseline;
+    gap: 0 14px;
+    width: 100%;
+    margin: 3px 0 0;
+    overflow: hidden;
+}
+
+.memo-preview-item.list-layout .memo-preview-bullets li {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.memo-preview-item.list-layout .memo-preview-bullets li.memo-preview-bullets-more {
+    flex: 0 0 auto;
+    padding-left: 0;
+}
