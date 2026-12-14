@@ -2414,8 +2414,13 @@ body[data-theme="dark"] .memo-preview-card.index-card .memo-washi {
        reach into it, so taking it away pushed them out of the card) */
     .dashboard-page.desktop-book-mode .right-book-page .index-card {
         padding-left: 9px;
-        padding-right: 9px;
         padding-bottom: 8px;
+    }
+
+    /* the Daily Planner card's right padding is its schedule list's
+       scrollbar lane (its header reaches into it), so it keeps that */
+    .dashboard-page.desktop-book-mode .right-book-page .index-card:not(.journal-section--schedule) {
+        padding-right: 9px;
     }
 }
 
@@ -2425,5 +2430,24 @@ body[data-theme="dark"] .memo-preview-card.index-card .memo-washi {
     .dashboard-page.desktop-book-mode .todo-preview-container.index-card,
     .dashboard-page.desktop-book-mode .memo-preview-card.index-card {
         padding-top: 1px;
+    }
+}
+
+/* Narrow desktop: the sidebar rail hangs off the book's left edge onto the
+   desk. Leave enough desk on the left for all of it (rail 45px, minus the
+   14px cover edge it tucks behind, plus 5px of desk) */
+@media (min-width: 1024px) and (max-width: 1279px) {
+    .layout-wrapper:has(.dashboard-page.desktop-book-mode) {
+        padding-left: calc(45px - 14px + 5px);
+    }
+}
+
+/* Narrow desktop: the greeting header (Welcome back · logo · clock) keeps
+   12px off the page's left and right edges; the clock no longer runs past
+   the right edge */
+@media (min-width: 1024px) and (max-width: 1279px) {
+    .dashboard-page.desktop-book-mode .dashboard-greeting-bar {
+        padding-inline: 12px;
+        box-sizing: border-box;
     }
 }

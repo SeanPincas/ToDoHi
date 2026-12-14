@@ -1501,3 +1501,15 @@
         margin-right: auto !important;
     }
 }
+
+/* Narrow desktop (1024–1279px): a smaller board, so smaller memos (the
+   tablet size is 164 x 134, the full desktop 220 x 180); their text uses the
+   compact sizes in MemoCardBaseOverlay.css */
+@media (min-width: 1024px) and (max-width: 1279px) {
+    .memo-board-page {
+        --memo-card-width: 176px;
+        --memo-card-height: 144px;
+        --memo-pin-size: 12px;
+        --memo-pin-top-offset: 4px;
+    }
+}
