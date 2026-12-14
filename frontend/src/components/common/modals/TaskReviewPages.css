@@ -860,3 +860,18 @@
         --review-rows: 11;
     }
 }
+
+/* The page never runs past the screen's right edge: 96vw ignored the
+   overlay's 16px padding, and the overlay's grid column grew to fit the
+   page instead of holding it. The column now holds it, centred, with the
+   same margin on both sides. */
+.review-overlay {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.spiral-page.review-page {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    justify-self: center;
+}
