@@ -5,12 +5,13 @@
 
 const { createMessage } = require("./client.js");
 const { systemPrompt } = require("./prompt.js");
-const { toolSchemas } = require("../../tools.js");
+const { toolSchemas, WRITE_TOOLS, prepareWrite } = require("../../tools.js");
 const budget = require("../../budget.js");
 
 const MAX_TOOL_CALLS = 3;
 const MAX_TOOL_RESULT_CHARS = 2500;
 const MESSAGE_TOKEN_CAP = 8000; // past this, answer with what's already known
+const MAX_WRITES = 3; // things added per message, at most
 const RESTING = "Todo-kun is resting for now. Please try again later.";
 const TOTAL_MS = 25000;      // whole reply, all rounds together
 const MIN_CALL_MS = 4000;    // don't start a call with less time than this left
@@ -81,6 +82,8 @@ async function reply({ message, history, ctx }) {
     const messages = toMessages(history, message);
     const usage = { input: 0, output: 0 };
     let toolCalls = 0;
+    const proposals = []; // additions prepared this message, for the confirm card
+    const withProposal = (out) => (proposals.length ? { ...out, proposal: { items: proposals } } : out);
     const trace = []; // per round: stop reason + block types (never text)
     const record = (u) => Promise.all([
         budget.recordAi(u),
@@ -89,9 +92,12 @@ async function reply({ message, history, ctx }) {
     const deadline = Date.now() + TOTAL_MS;
     const log = (extra = "") => console.log(`[Assistant] claude rounds=${trace.length} tools=${toolCalls} trace=${trace.join("|")}${extra}`);
     // spent tokens are recorded; the person's message is handed back (controller sees failed)
+    // prepared additions must still reach the confirm card, even if the final words don't come
+    const addedReply = () => withProposal({ reply: "Shall I add this?", actions: [], usage });
     const giveUp = async (why) => {
         await record(usage);
         log(` gaveup=${why}`);
+        if (proposals.length) return addedReply();
         return { failed: true, status: 503, message: NO_ANSWER, usage };
     };
 
@@ -125,17 +131,32 @@ async function reply({ message, history, ctx }) {
                 if (res.stop_reason === "max_tokens") text = `${text.replace(/[\s.,;:]+$/, "")}…`;
                 await record(usage);
                 log();
-                return { reply: text, actions: [], usage };
+                return withProposal({ reply: text, actions: [], usage });
             }
 
             messages.push({ role: "assistant", content: res.content });
             const results = [];
             for (const call of calls) {
                 toolCalls += 1;
-                const out = toolCalls <= MAX_TOOL_CALLS
-                    ? await ctx.runTool(call.name, call.input, ctx)
-                    : { ok: false, error: "Tool limit reached; answer with what you have." };
-                const body = compact(out.ok ? out.data : { error: out.error }).slice(0, MAX_TOOL_RESULT_CHARS);
+                const isWrite = WRITE_TOOLS.has(call.name);
+                let out;
+                if (toolCalls > MAX_TOOL_CALLS) {
+                    out = { ok: false, error: "Tool limit reached; answer with what you have." };
+                } else if (isWrite && proposals.length >= MAX_WRITES) {
+                    out = { ok: false, error: `At most ${MAX_WRITES} additions per message; tell the user to send the rest separately.` };
+                } else if (isWrite) {
+                    // never saved here: prepared for the person's confirm button
+                    const prep = await prepareWrite(call.name, call.input, ctx);
+                    if (prep.ok) {
+                        proposals.push(prep.item);
+                        out = { ok: true, data: { prepared: prep.item.label, when: prep.item.when, note: "Not added yet: the user confirms with a button. Ask them to confirm in one short line." } };
+                    } else {
+                        out = prep;
+                    }
+                } else {
+                    out = await ctx.runTool(call.name, call.input, ctx);
+                }
+                const body = compact(out.ok ? out.data : { error: out.error, ...(out.data || {}) }).slice(0, MAX_TOOL_RESULT_CHARS);
                 results.push({ type: "tool_result", tool_use_id: call.id, content: body, is_error: !out.ok });
             }
             messages.push({ role: "user", content: results });
@@ -146,6 +167,7 @@ async function reply({ message, history, ctx }) {
         if (usage.input || usage.output) await record(usage).catch(() => {});
         else await slot.release().catch(() => {});
         console.error(`[Assistant] claude error status=${err?.status ?? "?"} type=${err?.error?.error?.type ?? err?.name ?? "?"}`);
+        if (proposals.length) return addedReply();
         return { failed: true, ...friendlyError(err) };
     }
 }

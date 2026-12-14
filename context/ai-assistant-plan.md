@@ -348,6 +348,6 @@ Step-by-step version, with sub-steps and "done when" checks:
 - [x] 0.2 Env names in .env.example and DEPLOY.md; SDK installed
 - [x] 1. Mockups (A1 spiral notebook page chosen, 2026-12-14)
 - [x] 2. Backend read-only (2.1 adapter ✓, 2.2 read tools ✓, 2.3 rules engine + AM/PM clarify ✓, 2.4 limits ✓, 2.5 route ✓, 2.6 Claude engine ✓)
-- [ ] 3. Frontend chat
-- [ ] 4. Add tools
+- [x] 3. Frontend chat
+- [x] 4. Add tools (2026-12-15)
 - [ ] 5. Polish

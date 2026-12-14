@@ -14,6 +14,8 @@ const memoController = require("../controllers/memoController.js");
 const statsController = require("../controllers/statsController.js");
 const { DEFAULT_APP_TIME_ZONE, normalizeResetHour } = require("../utils/resetCycle.js");
 const { appHelp, TOPICS } = require("./appHelp.js");
+const { validCategories } = require("../utils/helpers.js");
+const { MEMO_TITLE_MAX_LENGTH, MEMO_CONTENT_MAX_LENGTH, LIST_MAX_ITEMS, LIST_ITEM_MAX_LENGTH } = require("../utils/memoLimits.js");
 
 const LIMITS = { tasks: 20, memos: 15, reviewTasks: 20, memoText: 120, listItems: 8 };
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -257,7 +259,247 @@ const getAppHelp = {
     },
 };
 
-const TOOLS = [listTasks, getLastActiveDay, getDayPlan, listMemos, getStats, getAppHelp];
+// ============================ write tools (Phase 4) ============================
+// Each adds ONE thing through the app's own controller and returns an `action`
+// the chat shows as a receipt with Undo (the matching delete route). Plans
+// never overwrite: an overlap comes back as a conflict instead.
+
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const TASK_TITLE_MAX = 80;
+const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// the app's colour palette (frontend utils/taskUtils.ts TASK_COLORS, "normal" and "light" shades)
+const PALETTE = {
+    blue: ["#4a90e2", "#cfe7ff"], red: ["#ff6b6b", "#ffdad6"], yellow: ["#ffd93b", "#fff2b3"],
+    green: ["#4cd964", "#d3f8df"], orange: ["#ff9f43", "#ffe1c4"], purple: ["#9c6bff", "#e4d6ff"],
+    pink: ["#ff6fb5", "#ffd6ec"], teal: ["#32d1c6", "#c8f7f4"], beige: ["#ffd7a0", "#fff3e0"],
+    white: ["#f7f7f7", "#ffffff"], black: ["#1f1f1f", "#4a4a4a"], grey: ["#a6a6a6", "#e0e0e0"],
+};
+const COLOR_NAMES = Object.keys(PALETTE);
+// short hints instead of long enums (fewer tokens on every call); anything
+// unknown falls back to "others" / the default colour
+const CATEGORY_HINT = "e.g. work, study, shopping, fitness, errands, finance, social, others";
+const COLOR_HINT = COLOR_NAMES.join(", ");
+/** task / plan ink: the normal shade; memo paper: the light one */
+const colorHex = (name, { paper = false } = {}) => {
+    const key = String(name || "").toLowerCase().replace("gray", "grey");
+    return PALETTE[key] ? PALETTE[key][paper ? 1 : 0] : null;
+};
+
+const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+const clock = (t) => {
+    const h = Number(t.slice(0, 2));
+    return `${h % 12 === 0 ? 12 : h % 12}:${t.slice(3, 5)} ${h < 12 ? "AM" : "PM"}`;
+};
+function dayLabel(key, todayKey) {
+    if (key === todayKey) return "today";
+    if (key === shiftKey(todayKey, 1)) return "tomorrow";
+    const [y, m, d] = key.split("-").map(Number);
+    return `${WEEKDAY[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${MONTH[m - 1]} ${d}`;
+}
+
+/** a wall-clock time in the user's zone -> ISO (UTC) */
+function localToIso(dateKey, hhmm, timeZone) {
+    const [y, m, d] = dateKey.split("-").map(Number);
+    const [h, mi] = hhmm.split(":").map(Number);
+    const guess = Date.UTC(y, m - 1, d, h, mi);
+    const p = zonedParts(new Date(guess), safeTimeZone(timeZone));
+    const seen = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour) % 24, Number(p.minute));
+    return new Date(guess - (seen - guess)).toISOString();
+}
+
+const cleanTitle = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+const category = (v) => (validCategories.includes(String(v || "").toLowerCase()) ? String(v).toLowerCase() : "others");
+
+// Write tools: `prepare` checks everything (and, for plans, clashes) WITHOUT
+// saving and returns what would be added; `run` saves it. Todo-kun only
+// prepares; the person confirms with a button (POST /api/assistant/confirm),
+// which runs them. Nothing is added without that click.
+
+const createTask = {
+    name: "create_task",
+    description: "Prepare one To-Do task the user asked for (they confirm with a button).",
+    input_schema: {
+        type: "object",
+        properties: {
+            title: { type: "string", description: "short task title" },
+            category: { type: "string", description: CATEGORY_HINT },
+            deadline_date: { type: "string", description: "YYYY-MM-DD, if a day was given" },
+            deadline_time: { type: "string", description: "HH:mm 24-hour, if a time was given" },
+            color: { type: "string", description: COLOR_HINT },
+        },
+        required: ["title"],
+    },
+    write: true,
+    async prepare(input = {}, ctx) {
+        const title = cleanTitle(input.title, TASK_TITLE_MAX);
+        if (!title) return { ok: false, error: "A task needs a title." };
+        const { todayKey } = dayContext(ctx.user, ctx.timeZone, ctx.now);
+        let date = input.deadline_date || null;
+        const time = input.deadline_time || null;
+        if (date && !isValidDateKey(date)) return { ok: false, error: "deadline_date must be YYYY-MM-DD" };
+        if (time && !TIME_RE.test(time)) return { ok: false, error: "deadline_time must be HH:mm" };
+        if (time && !date) date = todayKey;
+        const clean = { title, category: category(input.category) };
+        if (date) clean.deadline_date = date;
+        if (time) clean.deadline_time = time;
+        if (colorHex(input.color)) clean.color = String(input.color).toLowerCase();
+        return {
+            ok: true,
+            item: {
+                tool: "create_task",
+                input: clean,
+                type: "task",
+                label: title,
+                when: date ? `${dayLabel(date, todayKey)}${time ? ` ${clock(time)}` : ""}` : undefined,
+            },
+        };
+    },
+    async run(input = {}, ctx) {
+        const prep = await this.prepare(input, ctx);
+        if (!prep.ok) return prep;
+        const { input: v, label, when } = prep.item;
+        const deadline = v.deadline_date ? localToIso(v.deadline_date, v.deadline_time || "23:59", ctx.timeZone) : null;
+        const res = await call(taskController.createTask, ctx, {
+            body: { title: v.title, category: v.category, containerColor: colorHex(v.color) || undefined, deadline },
+        });
+        if (!res.ok) return res;
+        const id = idOf(res.data?.task);
+        return {
+            ok: true,
+            data: { added: "task", title: v.title },
+            action: { type: "task", id, label, when, undo: { method: "DELETE", path: `/tasks/${id}` } },
+        };
+    },
+};
+
+const addPlan = {
+    name: "add_plan",
+    description: "Prepare one Daily Planner block (same day; the user confirms). An overlap returns a conflict; tell the user.",
+    input_schema: {
+        type: "object",
+        properties: {
+            title: { type: "string" },
+            date: { type: "string", description: "YYYY-MM-DD; omit for today" },
+            start: { type: "string", description: "HH:mm 24-hour" },
+            end: { type: "string", description: "HH:mm 24-hour" },
+            category: { type: "string", description: CATEGORY_HINT },
+            color: { type: "string", description: COLOR_HINT },
+        },
+        required: ["title", "start", "end"],
+    },
+    write: true,
+    async prepare(input = {}, ctx) {
+        const title = cleanTitle(input.title, TASK_TITLE_MAX);
+        const { todayKey } = dayContext(ctx.user, ctx.timeZone, ctx.now);
+        const date = input.date || todayKey;
+        const { start, end } = input;
+        if (!title) return { ok: false, error: "A plan needs a title." };
+        if (!isValidDateKey(date)) return { ok: false, error: "date must be YYYY-MM-DD" };
+        if (!TIME_RE.test(start || "") || !TIME_RE.test(end || "")) return { ok: false, error: "start and end must be HH:mm" };
+        if (toMin(end) <= toMin(start)) return { ok: false, error: "A plan has to end after it starts, on the same day." };
+
+        // never overwrite: check the day first
+        const day = await call(dailyPlanController.getDailyPlan, ctx, { params: { date } });
+        if (!day.ok) return day;
+        const clashes = (day.data?.dailyPlan || []).filter((p) => toMin(p.startTime) < toMin(end) && toMin(start) < toMin(p.endTime));
+        if (clashes.length) {
+            return {
+                ok: false,
+                error: "conflict",
+                data: {
+                    conflict: clashes.map((p) => ({ title: p.title, start: p.startTime, end: p.endTime })),
+                    message: `That overlaps ${clashes.map((p) => `${p.title} (${clock(p.startTime)}–${clock(p.endTime)})`).join(", ")}.`,
+                },
+            };
+        }
+        const clean = { title, date, start, end, category: category(input.category) };
+        if (colorHex(input.color)) clean.color = String(input.color).toLowerCase();
+        return {
+            ok: true,
+            item: { tool: "add_plan", input: clean, type: "plan", label: title, when: `${dayLabel(date, todayKey)} ${clock(start)}–${clock(end)}` },
+        };
+    },
+    async run(input = {}, ctx) {
+        // prepare again at save time: the day may have changed since the question
+        const prep = await this.prepare(input, ctx);
+        if (!prep.ok) return prep;
+        const { input: v, label, when } = prep.item;
+        const res = await call(dailyPlanController.createDailyPlanEntry, ctx, {
+            body: { date: v.date, title: v.title, startTime: v.start, endTime: v.end, category: v.category, containerColor: colorHex(v.color) || undefined },
+        });
+        if (!res.ok) return res;
+        // the create route doesn't return the plan: find it for Undo
+        const after = await call(dailyPlanController.getDailyPlan, ctx, { params: { date: v.date } });
+        const made = (after.data?.dailyPlan || []).filter((p) => p.title === v.title && p.startTime === v.start && p.endTime === v.end).pop();
+        const id = idOf(made);
+        return {
+            ok: true,
+            data: { added: "plan", title: v.title, date: v.date, start: v.start, end: v.end },
+            action: { type: "plan", id, label, when, undo: id ? { method: "DELETE", path: `/daily-plans/${v.date}/${id}` } : undefined },
+        };
+    },
+};
+
+const createMemo = {
+    name: "create_memo",
+    description: "Prepare one memo: a note (text) or a checklist (items). The user confirms.",
+    input_schema: {
+        type: "object",
+        properties: {
+            title: { type: "string", description: `up to ${MEMO_TITLE_MAX_LENGTH} characters` },
+            text: { type: "string", description: "the note's text (omit for a checklist)" },
+            items: { type: "array", items: { type: "string" }, description: `checklist rows, up to ${LIST_MAX_ITEMS}` },
+            category: { type: "string", description: CATEGORY_HINT },
+            color: { type: "string", description: COLOR_HINT },
+        },
+        required: ["title"],
+    },
+    write: true,
+    async prepare(input = {}) {
+        const title = cleanTitle(input.title, MEMO_TITLE_MAX_LENGTH);
+        if (!title) return { ok: false, error: "A memo needs a title." };
+        const items = Array.isArray(input.items)
+            ? input.items.map((t) => cleanTitle(t, LIST_ITEM_MAX_LENGTH)).filter(Boolean).slice(0, LIST_MAX_ITEMS)
+            : [];
+        const clean = { title, category: category(input.category) };
+        if (items.length) clean.items = items;
+        else if (String(input.text ?? "").trim()) clean.text = String(input.text).trim().slice(0, MEMO_CONTENT_MAX_LENGTH);
+        if (colorHex(input.color)) clean.color = String(input.color).toLowerCase();
+        return {
+            ok: true,
+            item: { tool: "create_memo", input: clean, type: "memo", label: title, when: items.length ? `${items.length} items` : "Memo Board" },
+        };
+    },
+    async run(input = {}, ctx) {
+        const prep = await this.prepare(input, ctx);
+        if (!prep.ok) return prep;
+        const { input: v, label, when } = prep.item;
+        const isList = Boolean(v.items?.length);
+        const body = {
+            kind: isList ? "list" : "memo",
+            title: v.title,
+            content: isList ? "" : v.text || "",
+            listItems: isList ? v.items.map((text) => ({ text })) : [],
+            category: v.category,
+            containerColor: colorHex(v.color || "yellow", { paper: true }),
+            // somewhere in the middle of the board
+            position: { xPct: 30 + Math.round(Math.random() * 40), yPct: 30 + Math.round(Math.random() * 40) },
+        };
+        const res = await call(memoController.createMemo, ctx, { body });
+        if (!res.ok) return res;
+        const id = idOf(res.data?.memo);
+        return {
+            ok: true,
+            data: { added: isList ? "checklist memo" : "memo", title: v.title },
+            action: { type: "memo", id, label, when, undo: { method: "DELETE", path: `/memoboard/${id}` } },
+        };
+    },
+};
+
+const TOOLS = [listTasks, getLastActiveDay, getDayPlan, listMemos, getStats, getAppHelp, createTask, addPlan, createMemo];
+const WRITE_TOOLS = new Set(TOOLS.filter((t) => t.write).map((t) => t.name));
 const TOOLS_BY_NAME = Object.fromEntries(TOOLS.map((t) => [t.name, t]));
 
 /** Runs one tool by name; never throws. */
@@ -272,11 +514,26 @@ async function runTool(name, input, ctx) {
     }
 }
 
+/** Checks a write without saving (for the confirm card); never throws. */
+async function prepareWrite(name, input, ctx) {
+    const tool = TOOLS_BY_NAME[name];
+    if (!tool || !tool.write) return { ok: false, error: `Unknown write ${name}` };
+    try {
+        return await tool.prepare(input || {}, ctx);
+    } catch (err) {
+        console.error(`[Assistant] prepare ${name} failed:`, err?.message);
+        return { ok: false, error: "That didn't work" };
+    }
+}
+
 /** Tool list in the shape the Claude API expects. */
 const toolSchemas = () => TOOLS.map(({ name, description, input_schema }) => ({ name, description, input_schema }));
 
 module.exports = {
     TOOLS,
+    WRITE_TOOLS,
+    prepareWrite,
+    localToIso,
     runTool,
     toolSchemas,
     dayContext,

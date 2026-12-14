@@ -56,7 +56,7 @@ const APP_HELP = {
     helper: [
         "Todo-kun (the AI helper) can answer questions about your tasks, plans, memos and stats, and explain how the app works.",
         "Guests get 3 messages a day, signed-in users 10. Messages can be up to 300 characters.",
-        "It can't change or delete things yet.",
+        "It can add tasks, plans and memos (each with Undo), but can't tick, edit or delete things yet.",
     ],
 };
 

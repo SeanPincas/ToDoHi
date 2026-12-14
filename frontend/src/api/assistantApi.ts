@@ -1,4 +1,4 @@
-// ------------------------------ ASSISTANT API (NOTEBOOK HELPER) ------------------------------
+// ------------------------------ ASSISTANT API (TODO-KUN, THE AI HELPER) ------------------------------
 // Talks to /api/assistant (context/ai-assistant-plan.md). The API key and the
 // AI calls live only on the backend; the browser only sends the message.
 import axios, { isAxiosError } from "axios";
@@ -35,9 +35,13 @@ export interface AssistantRemaining {
 }
 
 export interface AssistantClarifyOption {
-    /** shown on the chip, e.g. "9:00 PM" */
+    /** shown on the option, e.g. "Daily Plan" or "9:00 PM" */
     label: string;
-    /** the full message to send when the chip is picked */
+    /** one line under the label, e.g. "A block in your Daily Planner, 5–6 PM" */
+    description?: string;
+    /** Todo-kun's best guess: marked "(Recommended)" and listed first */
+    recommended?: boolean;
+    /** the full message to send when the option is picked */
     message: string;
 }
 
@@ -57,6 +61,15 @@ export interface AssistantAction {
     undo?: { method: "DELETE" | "POST" | "PUT" | "PATCH"; path: string };
 }
 
+/** One addition Todo-kun prepared; nothing is saved until the person clicks Add. */
+export interface AssistantProposalItem {
+    tool: "create_task" | "add_plan" | "create_memo";
+    input: Record<string, unknown>;
+    type: "task" | "plan" | "memo";
+    label: string;
+    when?: string;
+}
+
 export interface AssistantTurn {
     role: "user" | "assistant";
     text: string;
@@ -67,6 +80,8 @@ export interface AssistantReply {
     reply: string;
     actions: AssistantAction[];
     clarify?: AssistantClarify;
+    /** additions waiting for the person's "Add" click (the confirm card) */
+    proposal?: { items: AssistantProposalItem[] };
     remaining?: AssistantRemaining;
 }
 
@@ -111,6 +126,40 @@ export const getAssistantStatus = async (): Promise<AssistantStatus> => {
     }
 };
 
+/** The person clicked Add: save the prepared items. No AI call, not counted. */
+export const confirmAssistantProposal = async (items: AssistantProposalItem[]): Promise<{ reply: string; actions: AssistantAction[] }> => {
+    try {
+        const res = await axios.post(
+            `${API_URL}/confirm`,
+            { items: items.map(({ tool, input }) => ({ tool, input })), timeZone: timeZone() },
+            { ...authHeaders(), timeout: SEND_TIMEOUT_MS },
+        );
+        return { reply: String(res.data?.reply ?? ""), actions: Array.isArray(res.data?.actions) ? res.data.actions : [] };
+    } catch (err) {
+        const status = isAxiosError(err) ? err.response?.status ?? 0 : 0;
+        throw new AssistantError(apiErrorMessage(err, "Couldn't add that. Please try again."), status);
+    }
+};
+
+/** Only the app's own delete routes for things Todo-kun added can be undone. */
+const UNDO_PATH = /^\/(?:tasks|memoboard)\/[a-f0-9]{24}$|^\/daily-plans\/\d{4}-\d{2}-\d{2}\/[a-f0-9]{24}$/;
+
+/** Undo one thing Todo-kun added (its receipt's Undo). Throws AssistantError. */
+export const undoAssistantAction = async (action: AssistantAction): Promise<void> => {
+    const undo = action.undo;
+    if (!undo || undo.method !== "DELETE" || !UNDO_PATH.test(undo.path)) {
+        throw new AssistantError("This one can't be undone here. Remove it in the app.", 400);
+    }
+    try {
+        await axios.delete(`${API_BASE}${undo.path}`, { ...authHeaders(), timeout: STATUS_TIMEOUT_MS });
+    } catch (err) {
+        const status = isAxiosError(err) ? err.response?.status ?? 0 : 0;
+        // already gone (deleted in the app): nothing left to undo
+        if (status === 404) return;
+        throw new AssistantError(apiErrorMessage(err, "Couldn't undo that. Please try again."), status);
+    }
+};
+
 /** Sends one message. Throws AssistantError with a message ready to show. */
 export const sendAssistantMessage = async (message: string, history: AssistantTurn[] = []): Promise<AssistantReply> => {
     try {
@@ -123,18 +172,19 @@ export const sendAssistantMessage = async (message: string, history: AssistantTu
             reply: String(res.data?.reply ?? ""),
             actions: Array.isArray(res.data?.actions) ? res.data.actions : [],
             clarify: res.data?.clarify ?? undefined,
+            proposal: res.data?.proposal?.items?.length ? res.data.proposal : undefined,
             remaining: res.data?.remaining ?? undefined,
         };
     } catch (err) {
         if (isAxiosError(err)) {
             if (err.code === "ECONNABORTED") {
-                throw new AssistantError("The helper took too long to answer. Please try again.", 0);
+                throw new AssistantError("Todo-kun took too long to answer. Please try again.", 0);
             }
             if (!err.response) {
-                throw new AssistantError("Couldn't reach the helper. Check your connection and try again.", 0);
+                throw new AssistantError("Couldn't reach Todo-kun. Check your connection and try again.", 0);
             }
             throw new AssistantError(
-                apiErrorMessage(err, "The helper is resting for now. Please try again later."),
+                apiErrorMessage(err, "Todo-kun is resting for now. Please try again later."),
                 err.response.status,
             );
         }

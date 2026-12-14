@@ -134,15 +134,15 @@ const rawTime = (h, min, mer) => `${h}${min ? `:${String(min).padStart(2, "0")}`
 
 function findTime(text, ctx, hint) {
 
-    if (/\bnoon\b/.test(text)) return { start: "12:00" };
-    if (/\bmidnight\b/.test(text)) return { start: "00:00" };
+    if (/\bnoon\b/.test(text)) return { start: "12:00", raw: (text.match(/\b(at\s+)?noon\b/) || [])[0] };
+    if (/\bmidnight\b/.test(text)) return { start: "00:00", raw: (text.match(/\b(at\s+)?midnight\b/) || [])[0] };
 
     const rel = text.match(/\bin (\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|half an) (hour|hr|minute|min)s?\b/);
     if (rel && ctx.nowTime) {
         const n = rel[1] === "half an" ? 0.5 : NUMBER_WORDS[rel[1]] ?? Number(rel[1]);
         const delta = Math.round(n * (rel[2].startsWith("h") ? 60 : 1));
         const total = toMinutes(ctx.nowTime) + delta;
-        return { start: fromMinutes(total), dayOffset: Math.floor(total / 1440) };
+        return { start: fromMinutes(total), dayOffset: Math.floor(total / 1440), raw: rel[0] };
     }
 
     // ranges: "5-6pm", "from 5 to 6", "9:30 am - 11", "13:00-14:00"
@@ -195,7 +195,7 @@ function findTime(text, ctx, hint) {
                 }
             }
             // otherwise both are clear ("13:00-14:00"), or one side is 24-hour ("9-17")
-            return { start: fromMinutes(s), end: fromMinutes(e) };
+            return { start: fromMinutes(s), end: fromMinutes(e), raw: range[0].trim() };
         }
     }
 
@@ -215,8 +215,8 @@ function findTime(text, ctx, hint) {
         const mer = meridiemOf(merStr);
         const t = readClock(hStr, mStr, mer);
         if (t) {
-            if (t.clear) return { start: fromMinutes(t.mins) };
-            if (hint) return { start: fromMinutes(withMer(t.h, t.min, hint)) };
+            if (t.clear) return { start: fromMinutes(t.mins), raw: single[0].trim() };
+            if (hint) return { start: fromMinutes(withMer(t.h, t.min, hint)), raw: single[0].trim() };
             const raw = single[0].trim();
             const num = raw.match(/\d{1,2}(?::\d{2})?/)[0];
             return {
@@ -250,6 +250,8 @@ function parseWhen(input, ctx) {
         start: time.start ?? null,
         end: time.end ?? null,
         ambiguous: time.ambiguous ?? null,
+        /** the matched time words ("at 9pm", "5-6pm"), to cut from a title */
+        timeText: time.raw ?? time.ambiguous?.raw ?? null,
     };
 }
 

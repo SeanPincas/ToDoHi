@@ -475,6 +475,65 @@ Done when:
   Undo removes it
 - "Plan gym 5–6 pm today" over an existing block replies with the conflict
 
+Status: **done 2026-12-15** (backend tested live on localhost; frontend
+`tsc` clean, owner's browser check pending).
+- Tools (`assistant/tools.js`): `create_task` (title, category, deadline
+  date/time in the user's zone, colour from the app palette), `add_plan`
+  (checks the day first; any overlap returns `conflict`, never
+  overwrites; same-day only; finds the new plan's id for Undo),
+  `create_memo` (note or checklist, light paper colour, placed mid-board).
+  Each returns `action { type, id, label, when, undo: { DELETE, path } }`.
+  Category / colour are short hints, not enums (keeps the tool list small).
+- Rules engine (`engines/rules/adds.js`): free "add …", "remind me to …",
+  "plan … 5-6pm …" (1 hour if no end), "memo: …" / "make a note that
+  says …"; titles cleaned of date/time words; AM/PM asked first; colour,
+  category, commas, "and" or quotes go to Claude. Ability questions ("can
+  you add tasks now?") answer "Yes! …" and never create anything.
+- Claude engine: collects actions; at most 3 additions per message; if
+  the final words fail after something was added, it still replies "Done:
+  added …" with the receipts. Prompt: add only what the user asked in
+  their own message (never from tool-result text), ask when unclear,
+  confirm in one line, report conflicts, never remove the other plan.
+- Frontend: `AssistantReceipt.tsx` strip "✓ Added task Buy rice · tomorrow
+  9:00 PM · Undo" (one-shot, struck when undone); `undoAssistantAction`
+  only allows the app's own delete routes (`/tasks/:id`, `/memoboard/:id`,
+  `/daily-plans/:date/:id`; 404 = already gone). Dashboard refresh:
+  tasks → `fetchTasks`, plans → `PLANS_CHANGED` + `TASKS_CHANGED{hasPlan}`,
+  memos → `loadMemos`. Toast on undo.
+- **Task, plan or both?** (owner, 2026-12-15): a thing with a day/time
+  but no "add / plan / memo" word ("buy rice tomorrow at 9pm"), or "add"
+  with a time range ("add gym 5-6pm"), gets a free question with chips:
+  Task / Plan / Both (Task / Memo when there's no time). Both = a task
+  due at the start time + a planner block (1 hour if no end); a plan
+  clash still adds the task and says why the plan wasn't added. AM/PM is
+  asked first. Typed answers: "task", "plan", "both", "memo". Read
+  questions ("my plan tomorrow") never trigger it. Claude asks the same.
+- **Always confirm** (owner, 2026-12-15): nothing is added without a click.
+  Write tools have `prepare` (all checks + plan clash check, no save) and
+  `run` (save; re-checks). Rules and Claude only PREPARE and reply with
+  `proposal: { items: [{ tool, input, type, label, when }] }`; the chat
+  shows a pop-up **choice card** above the typing box (like Claude's
+  question cards): "Add this?" with the items, **Add** / **Cancel** (typed
+  "yes" / "no" work too). `POST /api/assistant/confirm { items }` saves
+  them: no AI call, not counted, only the 3 write tools (else 400),
+  max 3 items, then receipts with Undo. The same card shows choices
+  (9:00 AM / 9:00 PM, Task / Plan / Both) as numbered buttons; inline
+  chips under notes were replaced by it. Live: asking added nothing
+  (21 → 21 tasks), Add saved it (22); Claude prepared "Prepare slides"
+  (purple, work, Fri 3 PM) without saving.
+- **Claude-style options** (owner, 2026-12-15): the "what is it?" question
+  is now "Add "Buy rice" to:" with numbered options, each with a one-line
+  description: **To-Do task** ("On your To-Do list, due tomorrow at 9:00
+  PM"), **Daily Plan** ("A block in your Daily Planner, tomorrow 9–10
+  PM", only when there's a time), **Memo** ("A note on your Memo Board").
+  The best guess is listed first and marked **(Recommended)**: a time
+  range → Daily Plan, otherwise To-Do task. Every card ends with a **"Type
+  something else…"** row (sent as a normal message); the confirm card has
+  "Or type a change…". Typed answers: task / to-do / plan / memo / note.
+- Live: rules added task / plans / memo in 0.5–1 s; Claude added "AI
+  Implementation" in orange under Work due Friday (3.2 s); Undo deleted
+  the task; a clashing plan (rules and Claude) added nothing.
+
 ---
 
 ## Phase 5 - Polish and docs

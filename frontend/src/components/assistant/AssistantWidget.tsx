@@ -13,15 +13,24 @@ import { useLocation } from "react-router-dom";
 import {
     ASSISTANT_MAX_LENGTH,
     AssistantError,
+    confirmAssistantProposal,
     getAssistantStatus,
     sendAssistantMessage,
+    undoAssistantAction,
+    type AssistantAction,
     type AssistantClarify,
     type AssistantRemaining,
     type AssistantTurn,
 } from "../../api/assistantApi";
 import { useAuthContext } from "../../context/AuthContext";
+import { useMemoContext } from "../../context/MemoContext";
+import { useToast } from "../../context/ToastContext";
+import { useTodo } from "../../context/TodoContext";
+import { announce, PLANS_CHANGED, TASKS_CHANGED } from "../../utils/linkEvents";
 import { Icons } from "../../styles/iconLibrary";
 import GuideButton from "../common/guide/GuideButton";
+import AssistantChoiceCard, { type AssistantChoice } from "./AssistantChoiceCard";
+import AssistantReceipt from "./AssistantReceipt";
 import AssistantUsageRing from "./AssistantUsageRing";
 import TodoKun, { type TodoKunMood } from "./TodoKun";
 import "./AssistantWidget.css";
@@ -38,9 +47,18 @@ interface Note {
     role: "user" | "assistant";
     text: string;
     clarify?: AssistantClarify;
+    /** things Todo-kun added with this reply (receipts with Undo) */
+    actions?: AssistantAction[];
     /** an error or limit note: shown, but never sent back as history */
     tone?: "error" | "limit";
 }
+
+/** typed answers to the confirm card */
+const YES = /^(yes|yep|yeah|yup|ok|okay|sure|confirm|go ahead|do it|add( it| them)?|please do)\b/i;
+const NO = /^(no|nope|nah|cancel|don'?t|stop|never ?mind|skip)\b/i;
+
+/** a reply that apologises or brings bad news: Todo-kun looks sad after it */
+const SAD_REPLY = /\b(sorry|apologi[sz]e|unfortunately|i'?m afraid|i can(?:'|no)t|i couldn'?t|i'?m (?:not able|unable)|not able to|unable to)\b/i;
 
 /** plain text only: drop stray markdown bold the model might add */
 const cleanReply = (text: string) => text.replace(/\*\*(.+?)\*\*/g, "$1").trim();
@@ -60,6 +78,9 @@ const useMediaQuery = (query: string) => {
 
 const AssistantWidget: React.FC = () => {
     const { user } = useAuthContext();
+    const { fetchTasks } = useTodo();
+    const { loadMemos } = useMemoContext();
+    const toast = useToast();
     const location = useLocation();
     const compact = useMediaQuery(COMPACT_QUERY);
     const titleId = useId();
@@ -73,6 +94,11 @@ const AssistantWidget: React.FC = () => {
     const [draft, setDraft] = useState("");
     const [sending, setSending] = useState(false);
     const [slow, setSlow] = useState(false);
+    // the pop-up card above the typing box: a question with choices, or "Add this?"
+    const [choice, setChoice] = useState<AssistantChoice | null>(null);
+    const [choiceBusy, setChoiceBusy] = useState(false);
+    // receipt Undo state, by action id
+    const [undoState, setUndoState] = useState<Record<string, "undoing" | "undone">>({});
     // Todo-kun's face follows the chat: thinking while waiting, talking while
     // a reply appears, sad on an error or limit, happy otherwise
     const [mood, setMood] = useState<TodoKunMood>("happy");
@@ -127,12 +153,15 @@ const AssistantWidget: React.FC = () => {
         if (list) list.scrollTop = list.scrollHeight;
     }, [notes, sending, open]);
 
-    // talk for a moment (longer replies, longer talk), then smile
-    const talkThenSmile = useCallback((reply: string) => {
+    // talk for a moment (longer replies, longer talk), then settle: sad after
+    // an apology or bad news, happy otherwise. The face keeps that look until
+    // the next reply.
+    const talkThenSettle = useCallback((reply: string) => {
         window.clearTimeout(moodTimer.current);
         setMood("talking");
         const ms = Math.min(4000, Math.max(1200, reply.length * 30));
-        moodTimer.current = window.setTimeout(() => setMood("happy"), ms);
+        const after: TodoKunMood = SAD_REPLY.test(reply) ? "sad" : "happy";
+        moodTimer.current = window.setTimeout(() => setMood(after), ms);
     }, []);
 
     useEffect(() => () => window.clearTimeout(moodTimer.current), []);
@@ -174,6 +203,35 @@ const AssistantWidget: React.FC = () => {
         );
     }, [introDone]);
 
+    /** what Todo-kun added (or undid) shows on the dashboard at once */
+    const refreshFor = useCallback((actions: AssistantAction[]) => {
+        const types = new Set(actions.map((a) => a.type));
+        if (types.has("task")) void fetchTasks();
+        if (types.has("plan")) {
+            announce(PLANS_CHANGED); // To-Do list (a plan for today has a task) and charts
+            announce(TASKS_CHANGED, { taskId: "", hasPlan: true }); // the Daily Planner card
+        }
+        if (types.has("memo")) void loadMemos();
+    }, [fetchTasks, loadMemos]);
+
+    const undo = async (action: AssistantAction) => {
+        if (undoState[action.id]) return;
+        setUndoState((s) => ({ ...s, [action.id]: "undoing" }));
+        try {
+            await undoAssistantAction(action);
+            setUndoState((s) => ({ ...s, [action.id]: "undone" }));
+            refreshFor([action]);
+            toast.success(`Removed “${action.label}”`);
+        } catch (err) {
+            setUndoState((s) => {
+                const next = { ...s };
+                delete next[action.id];
+                return next;
+            });
+            toast.error("Couldn't undo", err instanceof Error ? err.message : undefined);
+        }
+    };
+
     const close = useCallback(() => {
         setOpen(false);
         requestAnimationFrame(() => launcherRef.current?.focus());
@@ -181,9 +239,48 @@ const AssistantWidget: React.FC = () => {
 
     const addNote = (note: Omit<Note, "id">) => setNotes((list) => [...list, { ...note, id: nextId.current++ }]);
 
+    /** "Add" on the confirm card: save what Todo-kun prepared (no AI call) */
+    const confirmChoice = async () => {
+        if (!choice || choice.kind !== "confirm" || choiceBusy) return;
+        setChoiceBusy(true);
+        window.clearTimeout(moodTimer.current);
+        setMood("thinking");
+        try {
+            const done = await confirmAssistantProposal(choice.items);
+            setChoice(null);
+            addNote({ role: "assistant", text: done.reply || "Done!", actions: done.actions });
+            if (done.actions.length) refreshFor(done.actions);
+            talkThenSettle(done.reply);
+        } catch (err) {
+            addNote({ role: "assistant", text: err instanceof Error ? err.message : "Couldn't add that.", tone: "error" });
+            setMood("sad");
+        } finally {
+            setChoiceBusy(false);
+            requestAnimationFrame(() => inputRef.current?.focus());
+        }
+    };
+
+    const cancelChoice = () => {
+        if (!choice || choiceBusy) return;
+        const wasConfirm = choice.kind === "confirm";
+        setChoice(null);
+        addNote({ role: "assistant", text: wasConfirm ? "Okay, I won't add it." : "Okay, never mind." });
+        requestAnimationFrame(() => inputRef.current?.focus());
+    };
+
     const send = async (raw: string, fromDraft: boolean) => {
         const text = raw.trim().slice(0, ASSISTANT_MAX_LENGTH);
-        if (!text || sending) return;
+        if (!text || sending || choiceBusy) return;
+
+        // "yes" / "no" typed while the confirm card is up answers it
+        if (choice?.kind === "confirm" && (YES.test(text) || NO.test(text))) {
+            addNote({ role: "user", text });
+            if (fromDraft) setDraft("");
+            if (YES.test(text)) void confirmChoice();
+            else cancelChoice();
+            return;
+        }
+        setChoice(null); // a new message replaces any open card
 
         const history: AssistantTurn[] = notes
             .filter((note) => !note.tone)
@@ -200,9 +297,15 @@ const AssistantWidget: React.FC = () => {
         try {
             const reply = await sendAssistantMessage(text, history);
             const answer = cleanReply(reply.reply) || "…";
-            addNote({ role: "assistant", text: answer, clarify: reply.clarify });
+            addNote({ role: "assistant", text: answer, clarify: reply.clarify, actions: reply.actions });
             if (reply.remaining) setRemaining(reply.remaining);
-            talkThenSmile(answer);
+            if (reply.clarify?.options?.length) {
+                setChoice({ kind: "choose", question: answer, options: reply.clarify.options });
+            } else if (reply.proposal?.items.length) {
+                setChoice({ kind: "confirm", question: answer, items: reply.proposal.items });
+            }
+            if (reply.actions.length) refreshFor(reply.actions);
+            talkThenSettle(answer);
         } catch (err) {
             const status = err instanceof AssistantError ? err.status : 0;
             const message = err instanceof Error ? err.message : "Something went wrong. Please try again.";
@@ -222,7 +325,6 @@ const AssistantWidget: React.FC = () => {
     if (!enabled || !onPage) return null;
 
     const name = user?.username && !isGuest ? user.username : null;
-    const lastId = notes.length ? notes[notes.length - 1].id : 0;
 
     const panel = (
         <div
@@ -288,21 +390,14 @@ const AssistantWidget: React.FC = () => {
                             role={note.tone ? "alert" : undefined}
                         >
                             <p>{note.text}</p>
-                            {note.clarify && note.id === lastId && (
-                                <div className="assistant-chips">
-                                    {note.clarify.options.map((option) => (
-                                        <button
-                                            key={option.label}
-                                            type="button"
-                                            className="assistant-chip"
-                                            onClick={() => void send(option.message, false)}
-                                            disabled={sending}
-                                        >
-                                            {option.label}
-                                        </button>
-                                    ))}
-                                </div>
-                            )}
+                            {note.actions?.map((action) => (
+                                <AssistantReceipt
+                                    key={action.id}
+                                    action={action}
+                                    state={undoState[action.id] ?? "idle"}
+                                    onUndo={() => void undo(action)}
+                                />
+                            ))}
                         </div>
                     ),
                 )}
@@ -314,6 +409,24 @@ const AssistantWidget: React.FC = () => {
                     </p>
                 )}
             </div>
+
+            {choice && (
+                <AssistantChoiceCard
+                    choice={choice}
+                    busy={choiceBusy}
+                    onPick={(option) => {
+                        setChoice(null);
+                        void send(option.message, false);
+                    }}
+                    onConfirm={() => void confirmChoice()}
+                    onCancel={cancelChoice}
+                    onType={(text) => {
+                        setChoice(null);
+                        void send(text, false);
+                    }}
+                    maxLength={ASSISTANT_MAX_LENGTH}
+                />
+            )}
 
             <form
                 className="assistant-form"

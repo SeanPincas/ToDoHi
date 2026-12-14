@@ -1,6 +1,7 @@
 // ============================================================================
-// assistantController.js: the in-app notebook helper.
+// assistantController.js: Todo-kun, the in-app AI helper (mascot: a boy with round glasses).
 //   POST /api/assistant         { message, history?, timeZone? } -> { reply, actions, clarify?, remaining }
+//   POST /api/assistant/confirm { items } -> { reply, actions }  (the person clicked "Add")
 //   GET  /api/assistant/status  -> { enabled, remaining?, maxLength, isGuest }
 // remaining = { free: { limit, remaining }, ai: { limit, remaining } }:
 //   free = quick questions the rules engine answers, ai = answers from Claude.
@@ -8,25 +9,25 @@
 // Plan: context/ai-assistant-plan.md. Logs hold counts only, never message text.
 // ============================================================================
 const { getEngine } = require("../assistant/engines/index.js");
-const { runTool, dayContext } = require("../assistant/tools.js");
+const { runTool, dayContext, prepareWrite, WRITE_TOOLS } = require("../assistant/tools.js");
 const budget = require("../assistant/budget.js");
 
 const MAX_MESSAGE = 300;
 const HISTORY_TURNS = 4;
 const HISTORY_CHARS = 1500;
-const RESTING = "The helper is resting for now. Please try again later.";
+const RESTING = "Todo-kun is resting for now. Please try again later.";
 
 const str = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
 
 /** A clarify question we sent earlier, echoed back by the client: keep only its known, small fields. */
 function cleanClarify(c) {
     if (!c || typeof c !== "object" || !Array.isArray(c.options)) return undefined;
-    const options = c.options.slice(0, 2)
+    const options = c.options.slice(0, 4)
         .map((o) => ({ label: str(o?.label, 40), message: str(o?.message, MAX_MESSAGE + 20) }))
         .filter((o) => o.label && o.message);
     const raw = str(c.raw, 60);
     const original = str(c.original, MAX_MESSAGE);
-    if (!raw || !original || options.length !== 2) return undefined;
+    if (!raw || !original || options.length < 2) return undefined;
     return { raw, original, options };
 }
 
@@ -84,6 +85,7 @@ exports.sendMessage = async (req, res) => {
                 now: new Date(),
                 runTool,
                 dayContext,
+                prepareWrite,
                 takeSlot,
                 ip: req.ip,
             },
@@ -107,12 +109,56 @@ exports.sendMessage = async (req, res) => {
             reply: out.reply,
             actions: Array.isArray(out.actions) ? out.actions : [],
             clarify: out.clarify,
+            proposal: out.proposal?.items?.length ? { items: out.proposal.items.slice(0, 3) } : undefined,
             remaining: left ?? undefined,
         });
     } catch (err) {
         await releaseAll();
         console.error("[Assistant] reply failed:", err?.message);
-        return res.status(500).json({ message: "The helper tripped over something. Please try again." });
+        return res.status(500).json({ message: "Todo-kun tripped over something. Please try again." });
+    }
+};
+
+// --------------------------- CONFIRM (the "Add" button) ---------------------------
+// Saves what Todo-kun prepared, after the person clicked Add on the confirm
+// card. No AI call and it doesn't use up a message. Each item goes through the
+// same checks again (a plan is re-checked for clashes), then the app's own
+// create controller.
+const DESCRIBE = {
+    task: (a) => `the task "${a.label}"`,
+    plan: (a) => `"${a.label}" to your planner`,
+    memo: (a) => `the memo "${a.label}"`,
+};
+
+exports.confirmActions = async (req, res) => {
+    if (!budget.isEnabled()) return res.status(503).json({ message: RESTING, enabled: false });
+    const items = Array.isArray(req.body?.items) ? req.body.items.slice(0, 3) : [];
+    if (!items.length || items.some((i) => !i || !WRITE_TOOLS.has(i.tool) || typeof i.input !== "object")) {
+        return res.status(400).json({ message: "Nothing to add." });
+    }
+    const ctx = {
+        user: req.user,
+        timeZone: typeof req.body?.timeZone === "string" ? req.body.timeZone.slice(0, 64) : undefined,
+        now: new Date(),
+    };
+    try {
+        const actions = [];
+        const problems = [];
+        for (const item of items) {
+            const out = await runTool(item.tool, item.input, ctx);
+            if (out.ok && out.action) actions.push(out.action);
+            else problems.push(out.error === "conflict" ? out.data?.message : `${String(item.input?.title || "One item")}: ${out.error}`);
+        }
+        const added = actions.map((a) => (DESCRIBE[a.type] || ((x) => `"${x.label}"`))(a));
+        const reply = [
+            added.length ? `Done! Added ${added.join(" and ")}.` : "",
+            problems.length ? `I couldn't add everything: ${problems.join(" ")}` : "",
+        ].filter(Boolean).join(" ");
+        console.log(`[Assistant] confirm added=${actions.length} failed=${problems.length}`);
+        return res.json({ reply, actions });
+    } catch (err) {
+        console.error("[Assistant] confirm failed:", err?.message);
+        return res.status(500).json({ message: "Todo-kun tripped over something. Please try again." });
     }
 };
 
