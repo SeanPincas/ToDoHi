@@ -51,8 +51,29 @@ const guestLimiter = rateLimit({
     },
 });
 
+// -------------------------------------------------------------
+// ASSISTANT LIMITER
+// 5 messages a minute per signed-in person (runs after `protect`)
+// -------------------------------------------------------------
+
+const assistantLimiter = rateLimit({
+    windowMs: 60 * 1000, // 1 minute
+    max: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => (req.user?._id
+        ? `user:${String(req.user._id)}`
+        : rateLimit.ipKeyGenerator ? rateLimit.ipKeyGenerator(req.ip) : "anon"),
+
+    message: {
+        success: false,
+        message: "That's a lot of messages at once. Wait a minute and try again.",
+    },
+});
+
 module.exports = {
     apiLimiter,
     authLimiter,
     guestLimiter,
+    assistantLimiter,
 };

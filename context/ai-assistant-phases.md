@@ -200,6 +200,23 @@ Steps:
    TTL index (they are keyed by `key`, not `userId`).
 5. `express-rate-limit` on the route: 5 requests / minute / user.
 
+Status: **done 2026-12-14** (checked with an in-memory stand-in for MongoDB).
+- `budget.js`: `takeUserSlot(user, ip)` and `takeAiSlot()` take a slot
+  **atomically** before the work and return `release()` to hand it back if
+  the reply fails (so failed replies don't count, and two quick requests
+  can't both slip past a limit). Also `remainingFor`, `recordAi`,
+  `budgetReport`.
+- Days are the app's calendar day (Asia/Manila); counters reset at midnight.
+- Network key: HMAC-SHA256 of the IP with `ASSISTANT_IP_SALT` (optional) or
+  `JWT_SECRET`; IPv6 is grouped by block like `express-rate-limit` does.
+- `AssistantBudget` keys: `month:YYYY-MM` (tokens, AI messages; kept as a
+  small spend log) and `day:YYYY-MM-DD` (app-wide AI messages; expires).
+- `middleware/rateLimiter.js` → `assistantLimiter` (5 / minute / user).
+- Checked: guest 4th message → 429; a new guest on the same network → 429;
+  another network → allowed; next day → allowed; signed-in 11th → 429;
+  release gives the slot back once; kill switch / missing key → 503;
+  app-wide daily cap → 429; monthly token cap → 503 "until next month".
+
 ### Phase 2.5 - Route
 Steps:
 1. `controllers/assistantController.js`:

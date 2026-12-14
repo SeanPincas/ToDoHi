@@ -312,7 +312,7 @@ Step-by-step version, with sub-steps and "done when" checks:
 - [x] 0.1 Console: $5 prepaid, auto-reload off, $5 limit, key in backend/.env
 - [x] 0.2 Env names in .env.example and DEPLOY.md; SDK installed
 - [x] 1. Mockups (A1 spiral notebook page chosen, 2026-12-14)
-- [ ] 2. Backend read-only (2.1 adapter ✓, 2.2 read tools ✓, 2.3 rules engine + AM/PM clarify ✓)
+- [ ] 2. Backend read-only (2.1 adapter ✓, 2.2 read tools ✓, 2.3 rules engine + AM/PM clarify ✓, 2.4 limits ✓)
 - [ ] 3. Frontend chat
 - [ ] 4. Add tools
 - [ ] 5. Polish
