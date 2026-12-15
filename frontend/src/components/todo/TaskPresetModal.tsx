@@ -12,9 +12,9 @@ import { useAuthContext } from "../../context/AuthContext";
 import { useTodo } from "../../context/TodoContext";
 import { deleteTaskPreset, getTaskPresets, type TaskPreset } from "../../api/taskPresetApi";
 import { computeDeadline } from "../../utils/computeDeadline";
-import { CATEGORY_LABELS, type TaskCategory } from "../../utils/taskUtils";
+import { CATEGORY_LABELS, TASK_COLORS, type TaskCategory } from "../../utils/taskUtils";
 import { inkFor } from "../../utils/categoryInk";
-import { readableInk } from "../../utils/colorInk";
+import { isPaleColor } from "../../utils/colorInk";
 import { apiErrorMessage } from "../../utils/apiError";
 import { Icons } from "../../styles/iconLibrary";
 import { modalOverlayStyle } from "../../styles/modalStyles";
@@ -26,6 +26,17 @@ import "../dailyPlan/DailyPlanModal.css"; // the memo-strip preset rows
 import "./TaskPresetModal.css";
 
 type Status = "loading" | "ready" | "error";
+
+/**
+ * The strip's paper: the light shade of the preset's colour (any shade picked
+ * maps to its family's light one), so the dark writing always reads.
+ * Colours outside the palette get a light wash of themselves.
+ */
+const paperFor = (hex: string): string => {
+    const h = hex.toLowerCase();
+    const family = Object.values(TASK_COLORS).find((shades) => Object.values(shades).some((c) => c.toLowerCase() === h));
+    return family ? family.light : `color-mix(in srgb, ${hex} 25%, #fffef9)`;
+};
 
 const TaskPresetModal: React.FC = () => {
     const { modal, openModal, closeModal, addTask } = useTodo();
@@ -135,18 +146,7 @@ const TaskPresetModal: React.FC = () => {
                     </button>
                 </header>
 
-                {/* something new: the full Create Task form */}
-                <button
-                    type="button"
-                    className="btn btn--success btn--block task-preset-new"
-                    onClick={() => openModal("add")}
-                    disabled={Boolean(busyId)}
-                >
-                    <Icons.Add aria-hidden="true" />
-                    <span>Add Task</span>
-                </button>
-
-                <p className="task-preset-hint">Or tap a preset to add it to your To-Do list.</p>
+                <p className="task-preset-hint">Tap a preset to add it to your To-Do list.</p>
 
                 <ul className="planner-rows planner-preset-list task-preset-list">
                     {status === "loading" && presets.length === 0 && <li className="planner-note">Opening presets…</li>}
@@ -159,15 +159,16 @@ const TaskPresetModal: React.FC = () => {
                     {shown.map((preset) => {
                         const ink = inkFor(preset.category);
                         const label = CATEGORY_LABELS[preset.category as TaskCategory] ?? preset.category;
-                        const fill = preset.containerColor || "#ffffff";
+                        const colour = preset.containerColor || "#ffffff";
                         return (
                             <li
                                 key={preset._id}
                                 className={`planner-preset ${busyId === preset._id ? "is-busy" : ""}`}
+                                // light paper, dark writing; the bright colour only on the tape
                                 style={{
-                                    "--strip": !/^#f{3}(f{3})?$/i.test(fill) ? fill : ink,
-                                    "--strip-fill": fill,
-                                    "--strip-ink": readableInk(fill),
+                                    "--strip": isPaleColor(colour) ? ink : colour,
+                                    "--strip-fill": paperFor(colour),
+                                    "--strip-ink": "#1b2a4a",
                                 } as React.CSSProperties}
                             >
                                 <button
@@ -201,6 +202,17 @@ const TaskPresetModal: React.FC = () => {
                         );
                     })}
                 </ul>
+
+                {/* something new: the full Create Task form */}
+                <button
+                    type="button"
+                    className="btn btn--success btn--block task-preset-new"
+                    onClick={() => openModal("add")}
+                    disabled={Boolean(busyId)}
+                >
+                    <Icons.Add aria-hidden="true" />
+                    <span>New task</span>
+                </button>
 
                 {errorMsg && (
                     <p className="task-preset-error" role="alert">

@@ -11,6 +11,7 @@
 .task-preset-new {
     flex: 0 0 auto;
     margin-top: calc(var(--rule) * 0.5);
+    margin-bottom: calc(var(--rule) * 0.25);
 }
 
 .task-preset-hint {
