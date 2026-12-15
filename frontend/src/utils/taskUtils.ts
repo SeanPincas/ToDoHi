@@ -1,3 +1,4 @@
+import { getTimeFormat } from "./timeFormat";
 import { Icons } from "../styles/iconLibrary";
 
 // ============================================================================
@@ -130,7 +131,7 @@ export const formatDateTime = (date: Date | string | null): string => {
         day: "numeric",
         hour: "numeric",
         minute: "2-digit",
-        hour12: true,
+        hour12: getTimeFormat() === "12h", // the user's Time Format setting
     });
 };
 

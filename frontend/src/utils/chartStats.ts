@@ -6,6 +6,7 @@
 // the rest of the app decides what "today" is (utils/resetCycle.ts).
 // ============================================================================
 
+import { formatHour } from "./timeFormat";
 import type { HistoryMemo, HistoryPlan, HistoryRepeat, HistoryTask, StatsHistory } from "../api/statsApi";
 import { keyToDate, localDateKey, shiftKey } from "./dateKeys";
 
@@ -292,7 +293,7 @@ export const doneByHour = (tasks: HistoryTask[], days: DayBucket[]): HourCount[]
 };
 
 /** 9 → "9 AM", 13 → "1 PM", 0 → "12 AM" */
-export const hourLabel = (hour: number): string => `${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"}`;
+export const hourLabel = (hour: number): string => formatHour(hour); // the user's Time Format
 
 // ------------------------------ 5. MEMO ACTIVITY ------------------------------
 

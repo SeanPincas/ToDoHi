@@ -6,7 +6,7 @@ const { saveUpload, deleteStoredFile } = require("../utils/storedFiles");
 // --------------------------- UPDATE USER PREFERENCE ---------------------------
 exports.updatePreference = async (req, res) => {
     try {
-        const { resetHour, dayTaskDelete, quoteDelay, theme, quoteCategory, bookmarkStyle, wallpaperStyle, frameStyle, namePlateStyle, coverColor, tableWood } = req.body;
+        const { timeFormat, resetHour, dayTaskDelete, quoteDelay, theme, quoteCategory, bookmarkStyle, wallpaperStyle, frameStyle, namePlateStyle, coverColor, tableWood } = req.body;
 
         const updatePayload = {};
 
@@ -24,6 +24,13 @@ exports.updatePreference = async (req, res) => {
 
         if (quoteDelay !== undefined) {
             updatePayload["preference.quoteDelay"] = quoteDelay;
+        }
+
+        if (timeFormat !== undefined) {
+            if (timeFormat !== "12h" && timeFormat !== "24h") {
+                return res.status(400).json({ message: "Time format must be 12h or 24h." });
+            }
+            updatePayload["preference.timeFormat"] = timeFormat;
         }
 
         if (theme !== undefined) {

@@ -1,3 +1,4 @@
+import { formatHHMM } from "../../../utils/timeFormat";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "./CalendarModal.css";
@@ -269,7 +270,7 @@ const CalendarModal: React.FC<Props> = ({ open, value, onClose, onPick }) => {
                                         {detailEntries.slice(0, 5).map((e, i) => (
                                             <li key={i}>
                                                 <i style={{ background: inkFor(e.category) }} />
-                                                <span className="calendar-details-time">{e.startTime}–{e.endTime}</span>
+                                                <span className="calendar-details-time">{formatHHMM(e.startTime)}–{formatHHMM(e.endTime)}</span>
                                                 <span className="calendar-details-title">{e.title || e.category}</span>
                                             </li>
                                         ))}

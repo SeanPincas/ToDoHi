@@ -1,3 +1,4 @@
+import { useTimeFormat } from "../utils/timeFormat";
 import { announce, PLANS_CHANGED, TASKS_CHANGED, type TaskChangeDetail } from "../utils/linkEvents";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from "react-router-dom";
@@ -46,6 +47,7 @@ const Dashboard: React.FC = () => {
     const { user, refreshUser } = useAuthContext();
     const { currentQuote } = useQuote();
 
+    const timeFormat = useTimeFormat();
     const [time12, setTime12] = useState("");
     const [time24, setTime24] = useState("");
     const [currentDate, setCurrentDate] = useState("");
@@ -591,9 +593,8 @@ const Dashboard: React.FC = () => {
 
                 <div className="greeting-right">
                     <div className="time-row">
-                        <span className="time-text">{time12}</span>
-                        <span className="time-divider">||</span>
-                        <span className="time-text">{time24}</span>
+                        {/* the user's Time Format setting (User Settings > Preferences) */}
+                        <span className="time-text">{timeFormat === "24h" ? time24 : time12}</span>
                     </div>
 
                     <span className="date-text">{currentDate}</span>

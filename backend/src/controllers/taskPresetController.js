@@ -8,6 +8,8 @@
 const TaskCollection = require("../models/taskCollectionModel.js");
 const { categoryList, hexColorPattern } = require("../utils/taskConstants");
 
+const { guestTaskPresets } = require("../utils/guestAccounts");
+
 const PRESET_COLLECTION = "Preset Tasks";
 const MAX_PRESETS = 100;
 
@@ -29,6 +31,15 @@ const toPreset = (item) => ({
 // GET /api/task-presets
 exports.getPresets = async (req, res) => {
     try {
+        // a guest made before guests got starter presets: give them the set once
+        // (only when they've never had a preset list, so deleting all stays empty)
+        if (req.user.isGuest && !(await TaskCollection.exists({ userId: req.user._id, name: PRESET_COLLECTION }))) {
+            await TaskCollection.updateOne(
+                { userId: req.user._id, name: PRESET_COLLECTION },
+                { $setOnInsert: { userId: req.user._id, name: PRESET_COLLECTION, tasks: guestTaskPresets(), lastUsedAt: new Date() } },
+                { upsert: true }
+            );
+        }
         const collection = await getPresetCollection(req.user._id);
         return res.json({ presets: collection.tasks.map(toPreset) });
     } catch (err) {

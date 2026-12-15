@@ -1734,9 +1734,11 @@ body[data-theme="dark"] .memo-preview-card.index-card .memo-washi {
 
 /* Schedule card header: title on the left, the date selector on the right */
 .journal-schedule-head {
-    /* title | date selector (centred) | buttons */
+    /* title | date selector (centred) | buttons. The side columns never get
+       narrower than what they hold: the title ("Daily Planner 38%") and the
+       buttons push the date selector aside instead of running under it. */
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
     align-items: center;
     gap: 10px;
     min-height: var(--index-card-head);
@@ -1762,7 +1764,7 @@ body[data-theme="dark"] .memo-preview-card.index-card .memo-washi {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    min-width: 0;
+    min-width: max-content;
     white-space: nowrap;
     margin: 0;
     font-family: var(--font-heading);

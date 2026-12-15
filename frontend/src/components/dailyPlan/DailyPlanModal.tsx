@@ -6,6 +6,7 @@
 // (PlanEditor); a preset fills everything but the time.
 // ============================================================================
 
+import { formatHHMM, useTimeFormat } from "../../utils/timeFormat";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -54,6 +55,7 @@ interface Props {
 }
 
 const DailyPlanModal: React.FC<Props> = ({ open, date, onDateChange, onClose, onChanged }) => {
+    const timeFormat = useTimeFormat(); // re-render when the Time Format setting changes
     const [plans, setPlans] = useState<PlanEntry[]>([]);
     const [planStatus, setPlanStatus] = useState<"loading" | "ready" | "error">("loading");
     const [presets, setPresets] = useState<PlanPreset[]>([]);
@@ -406,7 +408,7 @@ const DailyPlanModal: React.FC<Props> = ({ open, date, onDateChange, onClose, on
                             <p className="planner-now" aria-live="polite">
                                 {current ? (
                                     <>
-                                        <span className="planner-now-dot" style={{ background: current.ink }} aria-hidden="true" />
+                                        <span className="planner-now-dot" style={{ background: current.mark }} aria-hidden="true" />
                                         <span className="planner-now-text">
                                             <b>{current.plan.title}</b> · {formatLeft(current.end - now)} left
                                         </span>
@@ -486,7 +488,7 @@ const DailyPlanModal: React.FC<Props> = ({ open, date, onDateChange, onClose, on
                                 <span>{dayLabel}</span>
                                 {dial.length > 0 && <small>{dial.length} · {formatLeft(dial.reduce((n, p) => n + (p.end - p.start), 0))}</small>}
                             </h4>
-                            <ul className="planner-rows planner-plan-list">
+                            <ul className={`planner-rows planner-plan-list${timeFormat === "12h" ? " is-12h" : ""}`}>
                                 {planStatus === "loading" && plans.length === 0 && <li className="planner-note">Opening the day…</li>}
                                 {planStatus === "error" && <li className="planner-note">Couldn't load this day.</li>}
                                 {planStatus === "ready" && dial.length === 0 && (
@@ -515,7 +517,7 @@ const DailyPlanModal: React.FC<Props> = ({ open, date, onDateChange, onClose, on
                                         >
                                             <PlanDoneToggle
                                                 done={Boolean(p.plan.isDone)}
-                                                ink={p.ink}
+                                                ink={p.mark}
                                                 title={p.plan.title}
                                                 onToggle={() => toggleDone(p.plan)}
                                     locked={!canTick}
@@ -523,8 +525,8 @@ const DailyPlanModal: React.FC<Props> = ({ open, date, onDateChange, onClose, on
                                                 disabled={!p.plan._id}
                                             />
                                             <span className="planner-plan-time">
-                                                {/* 24-hour, like the dial's hour numbers: a narrow column */}
-                                                {p.plan.startTime}–{p.plan.endTime}
+                                                {/* the user's Time Format; 12-hour gets a wider column (is-12h) */}
+                                                {formatHHMM(p.plan.startTime)}–{formatHHMM(p.plan.endTime)}
                                             </span>
                                             <span className="planner-plan-title"><span>{p.plan.title}</span></span>
                                             {p.plan._id && (

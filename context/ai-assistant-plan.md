@@ -248,6 +248,25 @@ only, never text), and a small owner-only `GET /api/assistant/budget`
   (category "others", today).
 - After adding, confirm in one line; the app shows the receipt.
 
+## Known limitation: rules-first, not AI-first (decided 2026-12-15)
+
+Todo-kun is **rules-first**. The free rules engine (`engines/rules/`) answers most
+messages with fixed patterns: adding tasks, plans and memos, the "Add to:" card,
+clash cards, "option 2" picks, the memo description question. Only what the rules
+can't handle goes to Claude Haiku (hybrid engine).
+
+What this means:
+- Behaviour is mostly hand-written if-then rules, so it can feel scripted ("no brain").
+  Each new case (a follow-up wording, a new card) needs a new rule or a prompt line.
+- Unusual wording can be caught by a rule and answered wrongly instead of reaching the AI.
+- The pop-up cards are built by the server, not chosen by the AI.
+
+Why we keep it (owner's choice): cost. Rules answers are free; every AI answer costs
+tokens from the small prepaid balance (300k tokens/month app-wide, Haiku only).
+An AI-first design (every message to Haiku, an `ask_user` tool so Claude builds the
+cards itself) was considered and **not chosen**. Keep extending the rules engine,
+and send to Claude only what the rules can't handle.
+
 ## Frontend
 
 ### Files to add

@@ -55,6 +55,8 @@ const PRIVACY_POLICY_SECTIONS = [
         body: [
             "ToDoHi may use third-party services for hosting, database storage, deployment, authentication support, analytics, or application infrastructure.",
             "These services may process limited technical or account-related information only as needed to operate the app.",
+            "Todo-kun, the in-app AI helper, answers many messages inside ToDoHi itself. When a message needs AI, the message and the parts of your notebook needed to answer it (such as task, plan or memo titles and times) are sent to Anthropic, the maker of the Claude AI model, which processes them to write the reply. Anthropic's own privacy terms apply to that processing. Todo-kun is optional: if you don't use it, nothing is sent.",
+            "ToDoHi keeps only counts of Todo-kun use (how many messages and AI tokens), not the text of your messages. Please don't type passwords, payment details or other sensitive personal information into Todo-kun.",
         ],
     },
     {

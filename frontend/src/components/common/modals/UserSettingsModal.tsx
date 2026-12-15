@@ -114,12 +114,18 @@ const FRAME_OPTIONS: DropdownOption[] = FRAME_STYLE_OPTIONS.map((style) => ({
 }));
 
 
+const TIME_FORMAT_OPTIONS = [
+    { value: "12h", label: "12-hour (2:30 PM)" },
+    { value: "24h", label: "24-hour (14:30)" },
+];
+
 const UserSettingsModal = ({ onClose }: Props) => {
     const { user, refreshUser, theme, toggleTheme } = useAuthContext();
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
     const [username, setUsername] = useState("");
     const [resetHour, setResetHour] = useState("0");
+    const [timeFormat, setTimeFormatDraft] = useState<"12h" | "24h">("12h");
     const [quotePreference, setQuotePreference] = useState<string>("Random");
     const [quoteDelay, setQuoteDelay] = useState<string>("10");
     const [wallpaperStyle, setWallpaperStyle] = useState("wallpaper-1");
@@ -176,6 +182,7 @@ const UserSettingsModal = ({ onClose }: Props) => {
 
         setUsername(user.username ?? "");
         setResetHour(String(user.preference?.resetHour ?? 0));
+        setTimeFormatDraft(user.preference?.timeFormat === "24h" ? "24h" : "12h");
         setQuoteDelay(String(user.preference?.quoteDelay ?? 10));
         setWallpaperStyle(user.preference?.wallpaperStyle ?? "wallpaper-1");
         setFrameStyle(user.preference?.frameStyle ?? DEFAULT_FRAME_STYLE);
@@ -221,6 +228,7 @@ const UserSettingsModal = ({ onClose }: Props) => {
     const changed = {
         username: usernameChanged,
         resetHour: resetHour !== String(pref?.resetHour ?? 0),
+        timeFormat: timeFormat !== (pref?.timeFormat === "24h" ? "24h" : "12h"),
         quote: quotePreference !== savedQuote || quoteDelay !== String(pref?.quoteDelay ?? 10),
         cover: coverColor !== normalizeCoverColor(pref?.coverColor ?? DEFAULT_COVER_COLOR),
         table: tableWood !== getTableWood(pref?.tableWood ?? DEFAULT_TABLE_WOOD).id,
@@ -235,6 +243,7 @@ const UserSettingsModal = ({ onClose }: Props) => {
     const changedNames = [
         changed.username && "username",
         changed.resetHour && "reset hour",
+        changed.timeFormat && "time format",
         changed.quote && "quotes",
         changed.cover && "cover",
         changed.table && "table",
@@ -270,6 +279,7 @@ const UserSettingsModal = ({ onClose }: Props) => {
             if (prefsChanged) {
                 await updateUserPreferences({
                     resetHour: Number(resetHour),
+                    timeFormat,
                     quoteDelay: Number(quoteDelay) as QuoteDelayMinutes,
                     wallpaperStyle,
                     frameStyle,
@@ -404,6 +414,14 @@ const UserSettingsModal = ({ onClose }: Props) => {
                 options={RESET_HOUR_OPTIONS}
                 onChange={setResetHour}
                 maxHeight={180}
+            />
+            <DropdownMenu
+                label="Time Format"
+                value={timeFormat === "24h" ? "24-hour (14:30)" : "12-hour (2:30 PM)"}
+                selectedValue={timeFormat}
+                options={TIME_FORMAT_OPTIONS}
+                onChange={(v) => setTimeFormatDraft(v === "24h" ? "24h" : "12h")}
+                maxHeight={120}
             />
             <DropdownMenu
                 label="Quote Preference"
@@ -623,7 +641,7 @@ const UserSettingsModal = ({ onClose }: Props) => {
                                 >
                                     {label}
                                     {((id === "account" && changed.username) ||
-                                        (id === "preferences" && (changed.resetHour || changed.quote)) ||
+                                        (id === "preferences" && (changed.resetHour || changed.timeFormat || changed.quote)) ||
                                         (id === "appearance" && (changed.cover || changed.table || changed.bookmark || changed.wallpaper || changed.frame || changed.plate))) && (
                                         <i className="settings-tab-dot" aria-label="unsaved changes" />
                                     )}

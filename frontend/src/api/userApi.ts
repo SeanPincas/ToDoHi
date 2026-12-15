@@ -24,6 +24,7 @@ export const updateUserPreferences = async (data: {
     resetHour?: number;
     dayTaskDelete?: 3 | 7 | 15 | 30;
     quoteDelay?: 5 | 10 | 30 | 45 | 60;
+    timeFormat?: "12h" | "24h";
     theme?: "light" | "dark";
     bookmarkStyle?: string;
     namePlateStyle?: string;

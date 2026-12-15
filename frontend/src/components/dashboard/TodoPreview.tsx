@@ -70,6 +70,9 @@ const YESTERDAY_FILTER_OPTIONS = [
 ] as const;
 
 // ------------------------------ COMPONENT START ------------------------------
+/** list order by status: pending, then done, then missed */
+const statusRank = (status: Task["status"]): number => (status === "pending" ? 0 : status === "completed" ? 1 : 2);
+
 const TodoPreview: React.FC = () => {
     const {
         filterAll,
@@ -132,32 +135,18 @@ const TodoPreview: React.FC = () => {
         })
     ), [activeCategory, activeContainerColor, activeTab, activeYesterdayFilter, yesterdayTasks]);
 
+    // Today's tasks as every mode shows them: pending first, then done, then
+    // missed (a stable sort, so each group keeps the saved order). Rearrange
+    // mode uses this same order, so the list doesn't change when it opens.
+    const prioritizedTodayTasks = useMemo(() => [...todayTasks].sort((a, b) => statusRank(a.status) - statusRank(b.status)), [todayTasks]);
+
     const displayTasks = useMemo(() => {
-        if (isRearrangeMode) {
-            return todayTasks;
-        }
-
-        const prioritizedTodayTasks = [...todayTasks].sort((a, b) => {
-            const getPriority = (status: Task["status"]) => {
-                switch (status) {
-                    case "pending":
-                        return 0;
-                    case "completed":
-                        return 1;
-                    default:
-                        return 2;
-                }
-            };
-
-            return getPriority(a.status) - getPriority(b.status);
-        });
-
-        if (isDeleteMode) {
+        if (isRearrangeMode || isDeleteMode) {
             return prioritizedTodayTasks;
         }
 
         return [...prioritizedTodayTasks, ...filteredYesterdayTasks];
-    }, [filteredYesterdayTasks, isDeleteMode, isRearrangeMode, todayTasks]);
+    }, [filteredYesterdayTasks, isDeleteMode, isRearrangeMode, prioritizedTodayTasks]);
 
     const colorOptions = Object.entries(TASK_COLORS).flatMap(([colorName, shades]) => ([
         { value: `${colorName}-light`, label: `${colorName} light`, swatch: shades.light },
@@ -259,10 +248,15 @@ const TodoPreview: React.FC = () => {
         const { active, over } = event;
         if (!over || active.id === over.id) return;
 
-        const oldIndex = todayTasks.findIndex((t) => t._id === active.id);
-        const newIndex = todayTasks.findIndex((t) => t._id === over.id);
+        // moves happen in the order shown (pending, done, missed), and only
+        // within a group: a done task dropped among pending ones would jump
+        // back down once the list is sorted again
+        const oldIndex = prioritizedTodayTasks.findIndex((t) => t._id === active.id);
+        const newIndex = prioritizedTodayTasks.findIndex((t) => t._id === over.id);
+        if (oldIndex < 0 || newIndex < 0) return;
+        if (statusRank(prioritizedTodayTasks[oldIndex].status) !== statusRank(prioritizedTodayTasks[newIndex].status)) return;
 
-        const newOrder = arrayMove(todayTasks, oldIndex, newIndex);
+        const newOrder = arrayMove(prioritizedTodayTasks, oldIndex, newIndex);
         reorderTasks(newOrder);
         // the dropped row glows for a moment where it landed
         setJustDropped(String(active.id));

@@ -18,12 +18,17 @@ Vercel builds the frontend itself, so the Dockerfiles are only for running local
    | `MONGO_URI` | your Atlas connection string |
    | `JWT_SECRET` | a long random string (not the one from GitHub's history) |
    | `FRONTEND_ORIGIN` | leave for now; filled in at step 4 |
-   | `ASSISTANT_ENABLED` | `false` until the assistant is built and tested |
+   | `ASSISTANT_ENABLED` | `true` to turn Todo-kun on (`false` hides it) |
    | `ASSISTANT_ENGINE` | `hybrid` (or `rules` for no AI cost at all) |
    | `ANTHROPIC_API_KEY` | the Anthropic key (prepaid credits, auto-reload off) |
    | `ASSISTANT_GLOBAL_DAILY_LIMIT` | `100` |
    | `ASSISTANT_MONTHLY_TOKEN_CAP` | `300000` |
    | `ASSISTANT_OWNER_EMAILS` | optional: your email, to read `/api/assistant/budget` |
+   | `ASSISTANT_IP_SALT` | optional: a long random string (guests' network counter) |
+
+   Don't set `ASSISTANT_GUEST_FREE_LIMIT`, `ASSISTANT_GUEST_DAILY_LIMIT` or
+   `ASSISTANT_GUEST_DAILY_TOKENS` on Render: they're for local testing only,
+   and leaving them out keeps the real limits (guests 5 quick / 3 AI a day).
 
    Render sets `PORT` itself.
 4. **Deploy**, then copy its address (like `https://todohi-api.onrender.com`).

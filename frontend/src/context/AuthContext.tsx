@@ -3,6 +3,7 @@
 // Manages Authentication + User Preferences (Theme)
 // ====================================================================
 
+import { setTimeFormat } from "../utils/timeFormat";
 import { createContext, useContext, useState, useEffect } from "react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
@@ -28,6 +29,7 @@ interface User {
         resetHour: number;
         dayTaskDelete?: 3 | 7 | 15 | 30;
         quoteDelay?: 5 | 10 | 30 | 45 | 60;
+        timeFormat?: "12h" | "24h";
         theme: "light" | "dark";
         bookmarkStyle?: string;
         namePlateStyle?: string;
@@ -92,6 +94,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const [token, setToken] = useState<string | null>(localStorage.getItem("token"));
     const [user, setUser] = useState<User | null>(null);
+    // the Time Format setting for plain helpers (utils/timeFormat.ts)
+    setTimeFormat(user?.preference?.timeFormat);
     const [loading, setLoading] = useState<boolean>(true);
 
     const [theme, setTheme] = useState<ThemeType>("light");

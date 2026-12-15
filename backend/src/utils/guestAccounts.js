@@ -59,8 +59,54 @@ const PAST_TASKS = [
 ];
 
 // More pre-made Day Routines for guests (besides the weekday / weekend ones)
+/**
+ * Plan colours: the normal and dark shades of the colour picker (Add Plan's
+ * middle and bottom rows), not the pale top row, so the dial and the list
+ * look lively. Known plans get their own colour; anything else gets the
+ * normal shade of the pale colour it was given.
+ */
+const PLAN_COLORS = {
+    // a few calm, long blocks stay pastel (light shades), the rest are bold
+    "Sleep": "#e4d6ff", // purple, pastel
+    "Bedtime": "#e4d6ff",
+    "Morning walk": "#4cd964", // green
+    "Morning run": "#2f9e45", // green, dark
+    "Breakfast": "#ff9f43", // orange
+    "Lunch break": "#fff2b3", // yellow, pastel
+    "Lunch": "#fff2b3",
+    "Slow breakfast": "#ff9f43", // orange
+    "Deep work: project tasks": "#1f5fa1", // blue, dark
+    "Deep work": "#1f5fa1",
+    "Emails and meetings": "#4a90e2", // blue
+    "Errands and groceries": "#cfa272", // beige, dark
+    "Gym": "#ff6b6b", // red
+    "Dinner with family": "#ff6fb5", // pink
+    "Read and review notes": "#32d1c6", // teal
+    "Hobby time": "#2f9e45", // green, dark
+    "Wind down": "#e0e0e0", // grey, pastel
+    "House chores": "#1a938c", // teal, dark
+    "Movie night": "#d14a87", // pink, dark
+};
+const PALE_TO_NORMAL = {
+    "#e4d6ff": "#9c6bff", "#efe3ff": "#9c6bff", // purple
+    "#dff0ff": "#4a90e2", "#cfe7ff": "#4a90e2", // blue
+    "#e6f5e1": "#4cd964", "#d3f8df": "#4cd964", // green
+    "#fff3e0": "#ff9f43", "#ffe1c4": "#ff9f43", // orange / cream
+    "#fff6c9": "#ffd93b", "#fff2b3": "#ffd93b", // yellow
+    "#ffd6ec": "#ff6fb5", // pink
+    "#ffdad6": "#ff6b6b", // red
+    "#c8f7f4": "#32d1c6", // teal
+    "#e0e0e0": "#a6a6a6", // grey
+};
+/** a plan with no colour at all (some weekend plans): one by its category */
+const CATEGORY_PLAN_COLOR = {
+    "self-care": "#e4d6ff", cooking: "#ff9f43", cleaning: "#1a938c", fitness: "#4cd964", social: "#ff6fb5",
+    relax: "#9c6bff", hobby: "#2f9e45", errands: "#cfa272", learning: "#32d1c6", study: "#4a90e2", work: "#1f5fa1",
+};
+const planColor = (title, hex) => PLAN_COLORS[title] ?? PALE_TO_NORMAL[String(hex ?? "").toLowerCase()] ?? hex;
+
 const p = (title, category, startTime, endTime, containerColor, description = "") =>
-    ({ title, category, startTime, endTime, containerColor, description });
+    ({ title, category, startTime, endTime, containerColor: planColor(title, containerColor), description });
 const EXTRA_ROUTINES = [
     {
         name: "Study day",
@@ -136,7 +182,7 @@ const WEEKEND_PLAN = [
     { title: "Groceries", category: "shopping", startTime: "18:00", endTime: "19:00", duration: 60 },
     { title: "Movie night", category: "relax", startTime: "20:00", endTime: "22:30", duration: 150 },
     { title: "Bedtime", category: "self-care", startTime: "23:00", endTime: "23:59", duration: 59 },
-];
+].map((plan) => ({ ...plan, containerColor: planColor(plan.title, plan.containerColor) ?? CATEGORY_PLAN_COLOR[plan.category] ?? "#4a90e2" }));
 
 async function seedGuestHistory(userId, { today, now, schedule }) {
     // Seeded history is only for the demo charts: it is deleted when the guest
@@ -240,6 +286,18 @@ const serverDateKey = (d = new Date()) =>
  *   - 3 daily schedule entries on the visitor's own local date
  * @param {string} [todayKey] the visitor's local date (YYYY-MM-DD) from the browser
  */
+/** The starter Preset Tasks every guest gets (also given to guests made before them). */
+const GUEST_TASK_PRESETS = [
+    { title: "Take out the trash", description: "Before the collection truck comes", category: "cleaning", containerColor: "#a6a6a6" },
+    { title: "Drink 8 glasses of water", description: "", category: "health", containerColor: "#4cd964" },
+    { title: "Check and reply to emails", description: "Inbox to zero", category: "work", containerColor: "#4a90e2" },
+    { title: "Review flashcards", description: "15 minutes of spaced repetition", category: "learning", containerColor: "#9c6bff" },
+    { title: "Call mom", description: "", category: "social", containerColor: "#ff6fb5" },
+    { title: "Log today's expenses", description: "Every peso and every coffee", category: "finance", containerColor: "#ffd93b" },
+    { title: "Stretch for 10 minutes", description: "", category: "self-care", containerColor: "#32d1c6" },
+];
+const guestTaskPresets = () => GUEST_TASK_PRESETS.map((preset, i) => ({ ...preset, defaultOrderIndex: i }));
+
 async function seedGuestData(userId, { todayKey, now = new Date() } = {}) {
     const minute = 60 * 1000;
     const hour = 60 * minute;
@@ -293,7 +351,7 @@ async function seedGuestData(userId, { todayKey, now = new Date() } = {}) {
         { title: "Hobby time", category: "hobby", startTime: "20:00", endTime: "21:30", duration: 90, containerColor: "#c8f7f4" },
         { title: "Wind down", category: "relax", startTime: "21:30", endTime: "22:30", duration: 60, containerColor: "#e0e0e0" },
         { title: "Bedtime", category: "self-care", startTime: "22:30", endTime: "23:59", duration: 89, containerColor: "#e4d6ff" },
-    ];
+    ].map((plan) => ({ ...plan, containerColor: planColor(plan.title, plan.containerColor) }));
 
     await Task.insertMany(tasks);
     await Memo.insertMany(memos);
@@ -329,7 +387,7 @@ async function seedGuestData(userId, { todayKey, now = new Date() } = {}) {
             title: p.title,
             description: p.description || "",
             category: p.category,
-            containerColor: p.containerColor || "#ffffff",
+            containerColor: planColor(p.title, p.containerColor || "#ffffff"),
             defaultDuration: p.duration,
             isFavorite: ["Morning run", "Deep work", "Gym"].includes(p.title),
             usedAt: new Date(now.getTime() - i * 3600000),
@@ -352,16 +410,7 @@ async function seedGuestData(userId, { todayKey, now = new Date() } = {}) {
     ]);
 
     // Preset Tasks: everyday to-dos to add again in one tap (Add Task opens them)
-    const taskPresets = [
-        { title: "Take out the trash", description: "Before the collection truck comes", category: "cleaning", containerColor: "#a6a6a6" },
-        { title: "Drink 8 glasses of water", description: "", category: "health", containerColor: "#4cd964" },
-        { title: "Check and reply to emails", description: "Inbox to zero", category: "work", containerColor: "#4a90e2" },
-        { title: "Review flashcards", description: "15 minutes of spaced repetition", category: "learning", containerColor: "#9c6bff" },
-        { title: "Call mom", description: "", category: "social", containerColor: "#ff6fb5" },
-        { title: "Log today's expenses", description: "Every peso and every coffee", category: "finance", containerColor: "#ffd93b" },
-        { title: "Stretch for 10 minutes", description: "", category: "self-care", containerColor: "#32d1c6" },
-    ].map((preset, i) => ({ ...preset, defaultOrderIndex: i }));
-    await TaskCollection.create({ userId, name: "Preset Tasks", tasks: taskPresets, lastUsedAt: now });
+    await TaskCollection.create({ userId, name: "Preset Tasks", tasks: guestTaskPresets(), lastUsedAt: now });
 
     const history = await seedGuestHistory(userId, { today, now, schedule });
 
@@ -451,6 +500,7 @@ module.exports = {
     GUEST_TTL_HOURS,
     createGuestUser,
     seedGuestData,
+    guestTaskPresets,
     fillGuestDay,
     cleanupExpiredGuests,
     isExpiredGuest,

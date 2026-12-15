@@ -4,6 +4,7 @@
 // Planner and saves all of its plans as a Day Routine. A name that already
 // exists updates that routine.
 // ============================================================================
+import { formatHHMM } from "../../utils/timeFormat";
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -118,7 +119,7 @@ const SaveRoutineModal: React.FC<Props> = ({ open, plans, defaultName, existingN
                     {sorted.map((plan, index) => (
                         <li key={plan._id ?? index}>
                             <i style={{ background: inkFor(plan.category) }} aria-hidden="true" />
-                            <span className="save-routine-time">{plan.startTime}–{plan.endTime}</span>
+                            <span className="save-routine-time">{formatHHMM(plan.startTime)}–{formatHHMM(plan.endTime)}</span>
                             <span className="save-routine-title">{plan.title}</span>
                         </li>
                     ))}

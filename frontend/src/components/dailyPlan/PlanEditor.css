@@ -359,3 +359,64 @@
     border-radius: 3px;
     background: repeating-linear-gradient(-45deg, rgba(27, 42, 74, 0.18) 0 4px, transparent 4px 7px);
 }
+
+
+/* ConflictTimeline with names: a narrow name column, the bars beside it */
+.plan-conflict-named {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    column-gap: 8px;
+    align-items: start;
+}
+
+.plan-conflict-names {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 4px 0;
+}
+
+.plan-conflict-name {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 18px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 11px;
+    line-height: 18px;
+    color: var(--ink-pen, #1b2a4a);
+}
+
+.plan-conflict-name {
+    display: block;
+}
+
+.plan-conflict-name i {
+    display: inline-block;
+    margin-right: 4px;
+    vertical-align: 0;
+}
+
+.plan-conflict-name i {
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+
+.plan-conflict-name.is-new {
+    font-weight: 700;
+}
+
+.plan-conflict-name.is-removed {
+    text-decoration: line-through;
+    opacity: 0.6;
+}
+
+/* room for the dot's ring on the left (the name clips its overflow for "…") */
+.plan-conflict-name {
+    padding-left: 3px;
+}

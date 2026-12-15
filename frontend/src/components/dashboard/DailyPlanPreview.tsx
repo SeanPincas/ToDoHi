@@ -1,3 +1,4 @@
+import { useTimeFormat } from "../../utils/timeFormat";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useHalfRowCut } from "../../hooks/useHalfRowCut";
 import "./DailyPlanPreview.css";
@@ -32,6 +33,7 @@ interface Props {
 }
 
 const DailyPlanPreview: React.FC<Props> = ({ date, onOpenPlanner, refreshKey = 0, onPickTime, onProgress }) => {
+    useTimeFormat(); // re-render when the Time Format setting changes
     const { token, user, refreshUser } = useAuthContext();
     const [plans, setPlans] = useState<PlanEntry[]>([]);
     const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -163,14 +165,14 @@ const DailyPlanPreview: React.FC<Props> = ({ date, onOpenPlanner, refreshKey = 0
                                     "--row-color": /^#f{3}(f{3})?$/i.test(p.plan.containerColor || "") || !p.plan.containerColor
                                         ? `color-mix(in srgb, ${p.ink} 18%, transparent)`
                                         : p.plan.containerColor,
-                                    "--row-ink": p.ink,
+                                    "--row-ink": p.mark,
                                     // writing on that fill: paper-white on dark colours
                                     "--row-text": readableInk(p.plan.containerColor || "#ffffff"),
                                 } as React.CSSProperties}
                             >
                                 <PlanDoneToggle
                                     done={Boolean(p.plan.isDone)}
-                                    ink={p.ink}
+                                    ink={p.mark}
                                     title={p.plan.title}
                                     onToggle={() => toggleDone(p.plan)}
                                     locked={!canTick}

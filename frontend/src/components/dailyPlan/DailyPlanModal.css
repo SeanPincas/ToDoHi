@@ -1211,3 +1211,28 @@ button.planner-day-name:hover .planner-day-name-icon {
 .routine-ask-card .flash-card-foot {
     justify-content: flex-start;
 }
+
+
+/* ---- the day's plan list: no margin on its right, the rows use the full
+   width. The scrollbar (only there when the list scrolls) floats inside. */
+.planner-page .planner-day .planner-rows {
+    --floating-scrollbar-placement: inside;
+    --floating-scrollbar-gap: 0px;
+    margin-right: 0;
+}
+
+/* 12-hour times ("12:00 AM–6:30 AM") are longer than 24-hour ones: a wider
+   time column, a touch smaller and tighter, so they never reach the divider */
+.planner-plan-list.is-12h .planner-plan-time {
+    width: 9.3em;
+    font-size: 11.5px;
+    letter-spacing: -0.02em;
+}
+
+/* ---- Plan Presets list: no margin on its right either; the scrollbar
+   (only there when the list scrolls) floats inside ---- */
+.planner-page .planner-presets .planner-rows {
+    --floating-scrollbar-placement: inside;
+    --floating-scrollbar-gap: 0px;
+    margin-right: 0;
+}

@@ -337,13 +337,17 @@ body[data-theme="dark"] .dailyplan-item.is-hovered {
     paint-order: stroke;
 }
 
-/* hovered row: the plan's own colour, with its ink down the left edge */
-.dailyplan-item.is-hovered {
+/* hovered row AND the plan happening now: the plan's own colour, with its ink
+   down the left edge (the now row's writing follows --row-text, so it must
+   always have this fill under it, or white writing sits on white paper) */
+.dailyplan-item.is-hovered,
+.dailyplan-item.is-now {
     background-color: var(--row-color, rgba(27, 42, 74, 0.07));
     box-shadow: inset 3px 0 0 var(--row-ink, transparent);
 }
 
-body[data-theme="dark"] .dailyplan-item.is-hovered {
+body[data-theme="dark"] .dailyplan-item.is-hovered,
+body[data-theme="dark"] .dailyplan-item.is-now {
     background-color: color-mix(in srgb, var(--row-ink, #b8c7e6) 22%, transparent);
 }
 

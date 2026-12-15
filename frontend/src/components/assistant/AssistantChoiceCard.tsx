@@ -10,10 +10,15 @@
 // ============================================================================
 import React, { useEffect, useId, useRef, useState } from "react";
 
-import type { AssistantClarifyOption, AssistantProposalItem } from "../../api/assistantApi";
+import type { AssistantClarifyOption, AssistantPickPlans, AssistantProposalItem } from "../../api/assistantApi";
+import { itemsFor, pictureFor, piecesFor } from "./pickPlans";
 import { Icons } from "../../styles/iconLibrary";
-import { CATEGORY_LABELS, TASK_CATEGORIES, TASK_COLORS, type TaskCategory } from "../../utils/taskUtils";
+import { CATEGORY_LABELS, TASK_CATEGORIES, TASK_CATEGORY_ICON_MAP, TASK_COLORS, type TaskCategory } from "../../utils/taskUtils";
+import DropdownMenu, { type DropdownOption } from "../common/dropdownMenu/DropdownMenu";
 import { MEMO_CONTAINER_COLORS, memoPinColors } from "../../utils/memoUtils/memoUtils";
+import { formatHHMM, formatRangeMinutes, useTimeFormat } from "../../utils/timeFormat";
+import TimeWheelModal from "../common/dateSelector/TimeWheelModal";
+import ConflictTimeline from "../dailyPlan/ConflictTimeline";
 
 // Category menu A-Z, "Others" last (like Create Task)
 const CATEGORIES_AZ: TaskCategory[] = [...TASK_CATEGORIES].sort((a, b) => {
@@ -21,10 +26,18 @@ const CATEGORIES_AZ: TaskCategory[] = [...TASK_CATEGORIES].sort((a, b) => {
     if (b === "others") return -1;
     return CATEGORY_LABELS[a].localeCompare(CATEGORY_LABELS[b]);
 });
+// the app's standard dropdown (like Filters and Settings), with category icons
+const CATEGORY_OPTIONS: DropdownOption[] = CATEGORIES_AZ.map((c) => ({ value: c, label: CATEGORY_LABELS[c], iconKey: TASK_CATEGORY_ICON_MAP[c] }));
 const INK = Object.entries(TASK_COLORS).map(([name, shades]) => ({ name, hex: shades.normal }));
 const PAPER = Object.entries(MEMO_CONTAINER_COLORS).map(([name, hex]) => ({ name, hex }));
 const PINS = memoPinColors.map((hex) => ({ name: hex, hex }));
 const HHMM = /^\d{2}:\d{2}$/;
+/** an hour after "HH:mm", where the End wheel starts (capped at 23:59) */
+const addHour = (hhmm: string) => {
+    const [h, m] = hhmm.split(":").map(Number);
+    const t = Math.min(h * 60 + m + 60, 23 * 60 + 59);
+    return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+};
 
 /** a colour name Todo-kun used ("blue") or a hex -> the swatch's hex */
 const swatchHex = (value: unknown, list: { name: string; hex: string }[]) => {
@@ -34,7 +47,9 @@ const swatchHex = (value: unknown, list: { name: string; hex: string }[]) => {
 
 export type AssistantChoice =
     | { kind: "choose"; question: string; options: AssistantClarifyOption[]; typeHint?: string }
-    | { kind: "confirm"; question: string; items: AssistantProposalItem[] };
+    | { kind: "confirm"; question: string; items: AssistantProposalItem[] }
+    /** "Choose which plans": tick the plans the new one takes time from */
+    | { kind: "pickPlans"; question: string; data: AssistantPickPlans };
 
 /** an item's input with these fields changed (category, color, start, …) */
 export type ItemPatch = Record<string, unknown>;
@@ -47,6 +62,8 @@ interface Props {
     onCancel: () => void;
     /** a change made on the mini form (confirm kind) */
     onEdit: (index: number, patch: ItemPatch) => void;
+    /** "Choose which plans" done: on to the Add card with these parts */
+    onPicked?: (items: AssistantProposalItem[]) => void;
     /** the "Type something else" row: sent as a normal message */
     onType: (text: string) => void;
     maxLength: number;
@@ -55,20 +72,34 @@ interface Props {
 const TYPE_ICON = { task: Icons.Todo, plan: Icons.Planner, memo: Icons.Memo } as const;
 const TYPE_NAME = { task: "To-Do task", plan: "Daily Plan", memo: "Memo" } as const;
 
-const AssistantChoiceCard: React.FC<Props> = ({ choice, busy, onPick, onConfirm, onCancel, onEdit, onType, maxLength }) => {
+const AssistantChoiceCard: React.FC<Props> = ({ choice, busy, onPick, onConfirm, onCancel, onEdit, onPicked, onType, maxLength }) => {
     const firstRef = useRef<HTMLButtonElement>(null);
     const otherId = useId();
     const formId = useId();
     const [other, setOther] = useState("");
     const [step, setStep] = useState(0);
+    // the time wheel (same as Add Plan's), in the user's 12 / 24-hour format
+    const [wheel, setWheel] = useState<"start" | "end" | null>(null);
+    // a clash card: one picture, of the choice hovered / focused (else the first)
+    const [shown, setShown] = useState(0);
+    const cardRef = useRef<HTMLElement>(null);
+    useTimeFormat(); // re-render when the Time Format setting changes
 
     // a new card (not an edit on this one): back to item 1, focus its first button
     const cardKey = choice.kind === "confirm"
         ? `c|${choice.question}|${choice.items.map((i) => i.tool).join("|")}`
-        : `q|${choice.question}|${choice.options.map((o) => o.label).join("|")}`;
+        : choice.kind === "pickPlans"
+            ? `p|${choice.data.title}|${choice.data.clashes.map((c) => c.key).join("|")}`
+            : `q|${choice.question}|${choice.options.map((o) => o.label).join("|")}`;
+    // "Choose which plans": all ticked to start with (like Make room)
+    const [ticked, setTicked] = useState<Set<string>>(new Set());
+    useEffect(() => {
+        if (choice.kind === "pickPlans") setTicked(new Set(choice.data.clashes.map((c) => c.key)));
+    }, [cardKey]);
     useEffect(() => {
         setOther("");
         setStep(0);
+        setShown(0);
         firstRef.current?.focus({ preventScroll: true });
     }, [cardKey]);
 
@@ -103,7 +134,7 @@ const AssistantChoiceCard: React.FC<Props> = ({ choice, busy, onPick, onConfirm,
             <input
                 id={otherId}
                 className="assistant-choice-other-input"
-                placeholder={choice.kind === "confirm" ? (item?.type === "memo" ? (Array.isArray(input.items) ? "Type another item…" : "Type the memo's text…") : "Type a description…") : choice.typeHint || "Type something else…"}
+                placeholder={choice.kind === "confirm" ? (item?.type === "memo" ? (Array.isArray(input.items) ? "Type another item…" : "Type the memo's text…") : "Type a description…") : (choice.kind === "choose" && choice.typeHint) || "Type something else…"}
                 value={other}
                 maxLength={maxLength}
                 disabled={busy}
@@ -124,7 +155,7 @@ const AssistantChoiceCard: React.FC<Props> = ({ choice, busy, onPick, onConfirm,
     );
 
     return (
-        <section className="assistant-choice" role="group" aria-label={choice.question}>
+        <section ref={cardRef} className="assistant-choice" role="group" aria-label={choice.question}>
             <header className="assistant-choice-head">
                 <span>
                     {choice.kind === "confirm" ? "Add this?" : choice.question}
@@ -135,15 +166,75 @@ const AssistantChoiceCard: React.FC<Props> = ({ choice, busy, onPick, onConfirm,
                 </button>
             </header>
 
-            {choice.kind === "choose" ? (
+            {choice.kind === "pickPlans" ? (() => {
+                const data = choice.data;
+                const pic = pictureFor(data, ticked);
+                const parts = piecesFor(data, ticked);
+                const toggle = (key: string) => setTicked((now) => {
+                    const next = new Set(now);
+                    if (next.has(key)) next.delete(key); else next.add(key);
+                    return next;
+                });
+                return (
+                    <div className="assistant-choice-options">
+                        <div className="assistant-choice-picture" aria-hidden="true">
+                            <ConflictTimeline rows={pic.rows} lo={pic.lo} hi={pic.hi} bands={pic.bands} axis names />
+                        </div>
+                        <fieldset className="assistant-pick-list">
+                            <legend className="assistant-sr">Plans to take time from</legend>
+                            {data.clashes.map((c) => (
+                                <label key={c.key} className="assistant-pick-row">
+                                    <input type="checkbox" checked={ticked.has(c.key)} onChange={() => toggle(c.key)} disabled={busy} />
+                                    <i style={{ background: c.dot }} aria-hidden="true" />
+                                    <span className="assistant-pick-name">{c.title}</span>
+                                    <small>{formatRangeMinutes(c.start, c.end)}</small>
+                                </label>
+                            ))}
+                        </fieldset>
+                        <p className="assistant-pick-note">
+                            {!parts.length
+                                ? "No time left for it: tick at least one plan."
+                                : parts.length === 1
+                                    ? `"${data.title}" gets ${formatRangeMinutes(parts[0][0], parts[0][1])}.`
+                                    : `"${data.title}" is split in ${Math.min(parts.length, 3)} parts: ${parts.slice(0, 3).map(([a, b]) => formatRangeMinutes(a, b)).join(", ")}.`}
+                            {parts.length > 3 ? " (Only the first 3 fit in one message.)" : ""}
+                        </p>
+                        <div className="assistant-choice-actions">
+                            <button type="button" className="btn btn--secondary assistant-choice-btn" onClick={onCancel} disabled={busy}>
+                                Cancel
+                            </button>
+                            <button
+                                ref={firstRef}
+                                type="button"
+                                className="btn btn--success assistant-choice-btn"
+                                onClick={() => onPicked?.(itemsFor(data, ticked))}
+                                disabled={busy || !parts.length}
+                            >
+                                Continue
+                            </button>
+                        </div>
+                    </div>
+                );
+            })() : choice.kind === "choose" ? (
                 <div className="assistant-choice-options">
+                    {(() => {
+                        const pic = (choice.options[shown] ?? choice.options[0])?.timeline
+                            ?? choice.options.find((o) => o.timeline)?.timeline;
+                        return pic ? (
+                            <div className="assistant-choice-picture" aria-hidden="true">
+                                <ConflictTimeline rows={pic.rows} lo={pic.lo} hi={pic.hi} bands={pic.bands} axis names />
+                            </div>
+                        ) : null;
+                    })()}
                     {choice.options.map((option, i) => (
                         <button
                             key={option.label}
                             ref={i === 0 ? firstRef : undefined}
                             type="button"
-                            className={`assistant-choice-option${option.recommended ? " is-recommended" : ""}`}
+                            className={`assistant-choice-option${option.recommended ? " is-recommended" : ""}${option.summary ? " is-compact" : ""}${option.timeline && shown === i ? " is-shown" : ""}`}
                             onClick={() => onPick(option)}
+                            onMouseEnter={() => option.timeline && setShown(i)}
+                            onFocus={() => option.timeline && setShown(i)}
                             disabled={busy}
                         >
                             <span className="assistant-choice-num" aria-hidden="true">{i + 1}</span>
@@ -152,7 +243,9 @@ const AssistantChoiceCard: React.FC<Props> = ({ choice, busy, onPick, onConfirm,
                                     {option.label}
                                     {option.recommended && <small className="assistant-choice-rec"> (Recommended)</small>}
                                 </span>
-                                {option.description && <span className="assistant-choice-desc">{option.description}</span>}
+                                {option.summary
+                                    ? <span className="assistant-choice-summary">{option.summary}</span>
+                                    : option.description && <span className="assistant-choice-desc">{option.description}</span>}
                             </span>
                         </button>
                     ))}
@@ -195,26 +288,32 @@ const AssistantChoiceCard: React.FC<Props> = ({ choice, busy, onPick, onConfirm,
                                 {desc && <p className="assistant-mini-desc">“{desc}”</p>}
 
                                 {item.type === "plan" && (
+                                    <>
                                     <div className="assistant-mini-row">
                                         <label htmlFor={`${formId}-start`}>Start</label>
-                                        <input
+                                        <button
                                             id={`${formId}-start`}
-                                            type="time"
-                                            className="assistant-mini-time"
-                                            value={String(input.start ?? "")}
+                                            type="button"
+                                            className={`assistant-mini-time${input.start ? "" : " is-empty"}`}
                                             disabled={busy}
-                                            onChange={(e) => onEdit(at, { start: e.target.value })}
-                                        />
-                                        <label htmlFor={`${formId}-end`}>End</label>
-                                        <input
-                                            id={`${formId}-end`}
-                                            type="time"
-                                            className="assistant-mini-time"
-                                            value={String(input.end ?? "")}
-                                            disabled={busy}
-                                            onChange={(e) => onEdit(at, { end: e.target.value })}
-                                        />
+                                            onClick={() => setWheel("start")}
+                                        >
+                                            {input.start ? formatHHMM(String(input.start)) : "Set time"}
+                                        </button>
                                     </div>
+                                    <div className="assistant-mini-row">
+                                        <label htmlFor={`${formId}-end`}>End</label>
+                                        <button
+                                            id={`${formId}-end`}
+                                            type="button"
+                                            className={`assistant-mini-time${input.end ? "" : " is-empty"}`}
+                                            disabled={busy}
+                                            onClick={() => setWheel("end")}
+                                        >
+                                            {input.end ? formatHHMM(String(input.end)) : "Set time"}
+                                        </button>
+                                    </div>
+                                    </>
                                 )}
                                 {timesBad && (
                                     <p className="assistant-mini-error" role="alert">
@@ -225,18 +324,17 @@ const AssistantChoiceCard: React.FC<Props> = ({ choice, busy, onPick, onConfirm,
                                 )}
 
                                 <div className="assistant-mini-row">
-                                    <label htmlFor={`${formId}-cat`}>Category</label>
-                                    <select
-                                        id={`${formId}-cat`}
-                                        className="assistant-mini-select"
-                                        value={CATEGORIES_AZ.includes(input.category as TaskCategory) ? String(input.category) : "others"}
-                                        disabled={busy}
-                                        onChange={(e) => onEdit(at, { category: e.target.value })}
-                                    >
-                                        {CATEGORIES_AZ.map((c) => (
-                                            <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>
-                                        ))}
-                                    </select>
+                                    <span className="assistant-mini-label">Category</span>
+                                    <div className="assistant-mini-dropdown" id={`${formId}-cat`}>
+                                        <DropdownMenu
+                                            label=""
+                                            value={CATEGORY_LABELS[(CATEGORIES_AZ.includes(input.category as TaskCategory) ? input.category : "others") as TaskCategory]}
+                                            selectedValue={CATEGORIES_AZ.includes(input.category as TaskCategory) ? String(input.category) : "others"}
+                                            options={CATEGORY_OPTIONS}
+                                            onChange={(value) => onEdit(at, { category: value })}
+                                            maxHeight={200}
+                                        />
+                                    </div>
                                 </div>
 
                                 <div className="assistant-mini-row" role="radiogroup" aria-label={item.type === "memo" ? "Paper colour" : "Colour"}>
@@ -315,6 +413,18 @@ const AssistantChoiceCard: React.FC<Props> = ({ choice, busy, onPick, onConfirm,
                     </div>
                     {typeRow}
                 </>
+            )}
+            {item?.type === "plan" && (
+                <TimeWheelModal
+                    open={wheel !== null}
+                    title={wheel === "end" ? "End time" : "Start time"}
+                    value={String((wheel === "end" ? input.end : input.start) ?? "")}
+                    fallback={wheel === "end" && typeof input.start === "string" ? addHour(input.start) : undefined}
+                    onClose={() => setWheel(null)}
+                    onPick={(hhmm) => onEdit(at, wheel === "end" ? { end: hhmm } : { start: hhmm })}
+                    // over Todo-kun's chat panel, not the middle of the page
+                    within={cardRef.current?.closest<HTMLElement>(".assistant-panel") ?? null}
+                />
             )}
         </section>
     );

@@ -41,6 +41,8 @@ const userSchema = new mongoose.Schema({
         resetHour: { type: Number, default: 0 },
         dayTaskDelete: { type: Number, enum: [3, 7, 15, 30], default: 30 },
         quoteDelay: { type: Number, enum: [5, 10, 30, 45, 60], default: 10 },
+        // how clock times are shown: "12h" (2:30 PM) or "24h" (14:30)
+        timeFormat: { type: String, enum: ["12h", "24h"], default: "12h" },
         theme: { type: String, enum: ['light', 'dark'], default: 'light' },
         bookmarkStyle: { type: String, default: "bookmark-1" },
         wallpaperStyle: { type: String, default: "default" },

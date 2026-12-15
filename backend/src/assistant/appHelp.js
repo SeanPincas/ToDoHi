@@ -4,6 +4,27 @@
 // and says "I'm not sure" for anything else.
 
 const APP_HELP = {
+    // summaries of frontend/src/components/common/modals/LegalDocumentModal.tsx
+    // (effective June 30, 2026): keep in step when those documents change
+    privacy: [
+        "The full Privacy Policy opens from the links on the landing page and on the sign-in and sign-up pages.",
+        "ToDoHi stores your account details (name, email, sign-in data, settings) and what you create: tasks, daily plans, memos and the stats made from them.",
+        "It uses them only to run the app: save and show your notebook, make your stats and charts, keep your account secure and fix problems.",
+        "ToDoHi never sells your personal information. It's shared only with the services needed to run the app (hosting, database) or when the law requires it.",
+        "Todo-kun: many messages are answered inside ToDoHi. When one needs AI, the message and the bits of your notebook needed to answer it go to Anthropic (the maker of Claude) to write the reply. ToDoHi keeps only counts of Todo-kun use, never the text of messages. Don't type passwords or payment details into it.",
+        "Your data is kept while your account is active. You can ask for your account and data to be deleted; some backups or logs may stay a short while before they're removed.",
+        "Depending on where you live, you may ask to see, correct or delete your data. Contact: seanpdev28@gmail.com.",
+        "Please don't store sensitive things like passwords, financial or medical records in ToDoHi.",
+    ],
+    terms: [
+        "The full Terms and Conditions open from the links on the landing page and on the sign-in and sign-up pages. Using ToDoHi means agreeing to them.",
+        "ToDoHi is a personal planning app (tasks, daily plans, memos, stats). It isn't professional, medical, financial, legal or mental-health advice, and neither are its stats or Todo-kun's suggestions.",
+        "You own what you create; ToDoHi stores and shows it only to provide the service. Keep your sign-in private: you're responsible for what happens on your account.",
+        "Not allowed: illegal or harmful use, trying to get into other people's accounts or data, uploading malware, attacking or reverse-engineering the app, or storing sensitive credentials.",
+        "The app may sometimes be unavailable (maintenance, updates, outages), and data loss can't be ruled out completely: keep your own copy of anything you can't afford to lose.",
+        "Accounts that break the Terms or put the app at risk may be suspended or closed. You can ask for your account to be deleted.",
+        "ToDoHi is provided as is; the developer isn't liable for lost data, missed tasks or interruptions, as far as the law allows. The Terms may change; the effective date shows when.",
+    ],
     "to-do": [
         "The To-Do card on the dashboard holds today's tasks. Add Task opens Task Presets: tap a saved preset to add it right away, or press Add Task there to make a new one (title, description, category, colour). Tick \"Save as a Preset Task?\" to keep it for next time.",
         "Tick a task to mark it done. Category tabs filter the list.",

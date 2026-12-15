@@ -34,6 +34,11 @@ function cleanClarify(c) {
         .filter((o) => o.label && o.message);
     const raw = str(c.raw, 60);
     const original = str(c.original, MAX_MESSAGE);
+    // "What should the memo be called?": no options, just the kind
+    if (raw === "need-title") {
+        const kind = ["task", "plan", "memo"].includes(c.kind) ? c.kind : null;
+        return kind && original ? { raw, original, options: [], kind } : undefined;
+    }
     // "What time will it end?": no options, just the plan waiting for its end
     if (raw === "end-time") {
         const p = c.plan || {};
@@ -155,6 +160,23 @@ exports.confirmActions = async (req, res) => {
         now: new Date(),
     };
     try {
+        // check all of them first: times changed on the card can now clash.
+        // Then nothing is saved and the clash card comes back; every choice
+        // on it keeps the other items.
+        const checks = [];
+        for (const item of items) checks.push(await prepareWrite(item.tool, item.input, ctx));
+        const clashAt = checks.findIndex((c) => !c.ok && c.error === "conflict" && c.data?.options?.length);
+        if (clashAt >= 0) {
+            const others = checks.filter((c, i) => i !== clashAt && c.ok).map((c) => c.item);
+            const clash = checks[clashAt].data;
+            const options = clash.options.map((o) => (o.proposal ? { ...o, proposal: { items: [...o.proposal.items, ...others] } } : o));
+            return res.json({
+                reply: clash.question,
+                actions: [],
+                clarify: { raw: "conflict", original: String(items[clashAt].input?.title || ""), question: clash.question, options },
+            });
+        }
+
         const actions = [];
         const problems = [];
         for (const item of items) {

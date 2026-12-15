@@ -1,7 +1,9 @@
+import { formatMinutes, useTimeFormat } from "../../utils/timeFormat";
 import React from "react";
 import "../dashboard/DailyPlanPreview.css";
 
 import { Icons } from "../../styles/iconLibrary";
+import { isPaleColor } from "../../utils/colorInk";
 import { inkFor } from "../../utils/categoryInk";
 import { timeToMinutes, type PlanEntry } from "../../api/dailyPlanApi";
 
@@ -21,7 +23,13 @@ export interface DialPlan {
     plan: PlanEntry;
     start: number;
     end: number; // may be > 1440 for a plan that runs past midnight
+    /** the category's ink (dots, outlines) */
     ink: string;
+    /** the slice's colour: the plan's own colour field (white ones: the ink) */
+    fill: string;
+    /** thin outlines (the tick circle, a row's left edge): the plan's own colour
+        when it's strong enough to see as a line, else the category ink */
+    mark: string;
 }
 
 // dial geometry (viewBox 0 0 200 200): 0:00 at the top, clockwise
@@ -58,14 +66,9 @@ const ringPath = (start: number, end: number, r: number) => {
 };
 
 
-/** 24-hour "17:26" for the centre of the dial. */
-const format24 = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 
-export const formatTime = (min: number) => {
-    const m = ((min % DAY) + DAY) % DAY;
-    const d = new Date(2000, 0, 1, Math.floor(m / 60), m % 60);
-    return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-};
+/** a time on the dial, in the user's Time Format ("2:30 PM" / "14:30") */
+export const formatTime = (min: number) => formatMinutes(min);
 
 export const formatLeft = (min: number) => {
     const h = Math.floor(min / 60);
@@ -86,7 +89,12 @@ export const toDialPlans = (plans: PlanEntry[]): DialPlan[] =>
         if (end <= start) end += DAY; // runs past midnight
         // some entries come back without an _id; never let two plans share a key
         const id = plan._id ? String(plan._id) : `plan-${index}-${plan.startTime}`;
-        return { id, plan, start, end, ink: inkFor(plan.category) };
+        const ink = inkFor(plan.category);
+        // the slice takes the plan's own colour field; white plans use their category ink
+        const own = plan.containerColor || "";
+        const fill = /^#[0-9a-f]{6}$/i.test(own) && !/^#f{3}(f{3})?$/i.test(own) ? own : ink;
+        const mark = /^#[0-9a-f]{6}$/i.test(own) && !isPaleColor(own) ? own : ink;
+        return { id, plan, start, end, ink, fill, mark };
     });
 
 interface PieProps {
@@ -160,6 +168,7 @@ export const minutesToHHMM = (min: number) => {
 };
 
 const DailyPlanPie: React.FC<PieProps> = ({ dial, isToday, now, clock, current, hoveredId, onHover, shownKey, className = "", onPickTime, onOpenPlan, dragLength, onDropAt }) => {
+    useTimeFormat(); // re-render when the Time Format setting changes
     const [slotHover, setSlotHover] = React.useState<number | null>(null);
     // where a dragged preset would start (snapped), while it's over the dial
     const [dropAt, setDropAt] = React.useState<number | null>(null);
@@ -211,7 +220,7 @@ const DailyPlanPie: React.FC<PieProps> = ({ dial, isToday, now, clock, current, 
                                 role="button"
                                 tabIndex={0}
                                 aria-label={`Add a plan from ${formatTime(fs)} to ${formatTime(fe)}`}
-                                data-tooltip={`Add a plan · ${minutesToHHMM(fs)}–${minutesToHHMM(fe)}`}
+                                data-tooltip={`Add a plan · ${formatTime(fs)}–${formatTime(fe)}`}
                                 onMouseEnter={() => setSlotHover(h)}
                                 onMouseLeave={() => setSlotHover(null)}
                                 onFocus={() => setSlotHover(h)}
@@ -252,7 +261,7 @@ const DailyPlanPie: React.FC<PieProps> = ({ dial, isToday, now, clock, current, 
                                   }
                                 : {})}
                         >
-                            <path d={wedgePath(p.start, p.end)} fill={p.ink} />
+                            <path d={wedgePath(p.start, p.end)} fill={p.fill} />
                         </g>
                     );
                 })}
@@ -262,7 +271,7 @@ const DailyPlanPie: React.FC<PieProps> = ({ dial, isToday, now, clock, current, 
                     <g className="dailyplan-dial-drop" pointerEvents="none">
                         <path d={wedgePath(dropAt, dropAt + Math.min(dragLength, DAY - 1))} />
                         <text x={CX} y={CY + 24} textAnchor="middle" dominantBaseline="central">
-                            {minutesToHHMM(dropAt)}–{minutesToHHMM((dropAt + dragLength) % DAY || DAY)}
+                            {formatTime(dropAt)}–{formatTime((dropAt + dragLength) % DAY || DAY)}
                         </text>
                     </g>
                 ) : null}
@@ -298,7 +307,7 @@ const DailyPlanPie: React.FC<PieProps> = ({ dial, isToday, now, clock, current, 
                         <line className="dailyplan-dial-hand" x1={CX} y1={CY} x2={handX} y2={handY} />
                         <circle className="dailyplan-dial-pin" cx={CX} cy={CY} r={13} />
                         <text className="dailyplan-dial-now" x={CX} y={CY} dy="0.12em" textAnchor="middle" dominantBaseline="central">
-                            {format24(now)}
+                            {formatMinutes(now)}
                         </text>
                     </>
                 )}

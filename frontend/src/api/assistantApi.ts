@@ -1,6 +1,7 @@
 // ------------------------------ ASSISTANT API (TODO-KUN, THE AI HELPER) ------------------------------
 // Talks to /api/assistant (context/ai-assistant-plan.md). The API key and the
 // AI calls live only on the backend; the browser only sends the message.
+import type { TimelineData } from "../components/dailyPlan/ConflictTimeline";
 import axios, { isAxiosError } from "axios";
 import { authHeaders } from "../utils/authHeaders";
 import { API_BASE } from "../utils/uploadUrl";
@@ -45,6 +46,23 @@ export interface AssistantClarifyOption {
     message: string;
     /** picking it goes straight to the "Add this?" card (e.g. a plan clash) */
     proposal?: { items: AssistantProposalItem[] };
+    /** one short line under the label (a clash choice), shown in place of the description */
+    summary?: string;
+    /** a plan clash choice: the picture of what it does (like the planner's) */
+    timeline?: TimelineData;
+    /** "Choose which plans": a checklist of the clashing plans (minutes since midnight) */
+    pickPlans?: AssistantPickPlans;
+}
+
+/** the data for the "Choose which plans" checklist (a plan clash) */
+export interface AssistantPickPlans {
+    title: string;
+    dot: string;
+    /** the asked time, [start, end] in minutes since midnight */
+    asked: [number, number];
+    /** the new plan's add_plan input (title, date, category…) */
+    plan: Record<string, unknown>;
+    clashes: { key: string; title: string; start: number; end: number; dot: string }[];
 }
 
 /** "Did you mean 9:00 AM or 9:00 PM?": send it back on that turn in `history`. */
@@ -136,14 +154,21 @@ export const getAssistantStatus = async (): Promise<AssistantStatus> => {
 };
 
 /** The person clicked Add: save the prepared items. No AI call, not counted. */
-export const confirmAssistantProposal = async (items: AssistantProposalItem[]): Promise<{ reply: string; actions: AssistantAction[] }> => {
+export const confirmAssistantProposal = async (
+    items: AssistantProposalItem[],
+): Promise<{ reply: string; actions: AssistantAction[]; clarify?: AssistantClarify }> => {
     try {
         const res = await axios.post(
             `${API_URL}/confirm`,
             { items: items.map(({ tool, input }) => ({ tool, input })), timeZone: timeZone() },
             { ...authHeaders(), timeout: SEND_TIMEOUT_MS },
         );
-        return { reply: String(res.data?.reply ?? ""), actions: Array.isArray(res.data?.actions) ? res.data.actions : [] };
+        return {
+            reply: String(res.data?.reply ?? ""),
+            actions: Array.isArray(res.data?.actions) ? res.data.actions : [],
+            // times changed on the card now clash: nothing saved, a clash card instead
+            clarify: res.data?.clarify?.options?.length ? res.data.clarify : undefined,
+        };
     } catch (err) {
         const status = isAxiosError(err) ? err.response?.status ?? 0 : 0;
         throw new AssistantError(apiErrorMessage(err, "Couldn't add that. Please try again."), status);

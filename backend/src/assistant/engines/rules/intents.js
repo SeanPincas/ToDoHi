@@ -11,6 +11,8 @@ const { appHelp, TOPICS } = require("../../appHelp.js");
 // "how does the streak work?", "what is reset hour?", "how do I add a memo?"
 const HOW_TO = /\bhow (does|do|can|is|are)\b|\bwhat (is|are|does)\b.*\b(mean|work|for)\b|\bwhat is (a |the )?(reset hour|streak|task archive|archive|review)\b|\bexplain\b|\bwhere (is|do|can)\b/;
 const HELP_TOPIC_WORDS = [
+    ["privacy", /\bprivacy\b|\bpersonal (?:data|info\w*)\b|\bmy (?:data|info\w*)\b|\bsell\w* (?:my |our )?(?:data|info\w*)|\b(?:delete|deleting|deletion of) (?:my |the )?(?:account|data)\b|\baccount deletion\b|\bthird[- ]part(?:y|ies)\b|\banthropic\b|\bwho (?:can )?sees?\b|\b(?:saved|stored|store|kept|keep|record\w*|log\w*)\b.*\b(?:chats?|messages?|conversations?)\b|\b(?:chats?|messages?|conversations?)\b.*\b(?:saved|stored|kept|recorded|logged|private)\b/],
+    ["terms", /\bterms\b|\bconditions\b|\bt&c\b|\btos\b|\bacceptable use\b|\bliabilit\w*|\bsuspend\w*|\bterminat\w*|\bwho owns\b/],
     ["reset hour", /\breset( hour)?\b/],
     ["streak", /\bstreak\b/],
     ["archive", /\barchive\b/],
@@ -63,10 +65,6 @@ function fullDate(key) {
 const OTHER_DAY = /\b(tomorrow|tmrw|tonight's|next|last week|this week|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2})\b/;
 const span = (p) => `${timeLabel(p.start)}–${timeLabel(p.end)}`;
 const bullets = (lines) => lines.map((l) => `• ${l}`).join("\n");
-const listNames = (items, max = 5) => {
-    const names = items.slice(0, max).map((t) => t.title);
-    return items.length > max ? `${names.join(", ")} and ${items.length - max} more` : names.join(", ");
-};
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const SORRY = "I couldn't read that part of your notebook just now. Please try again in a moment.";
 
@@ -178,6 +176,7 @@ const intents = [
         // free answers from the app-help notes (the same notes Claude uses)
         id: "app_help",
         match: (t) => HOW_TO.test(t) && !WRITE_VERB.test(t) && Boolean(helpTopicOf(t)) && !ABILITY_ASK.test(t) &&
+            !["privacy", "terms"].includes(helpTopicOf(t)) && // those: the "legal" intent, shorter
             (/\bhow (do|can|should) i\b/.test(t) || !/\b(my|i have|i've|today|tomorrow|left)\b/.test(t)),
         async run({ text }) {
             const { notes } = appHelp(helpTopicOf(text));
@@ -267,6 +266,30 @@ const intents = [
             if (missed.length) lines.push(`Missed:\n${list(missed)}`);
             if (missed.length) lines.push("You can bring them back from Review Last Active Day.");
             return lines.join("\n");
+        },
+    },
+    {
+        // privacy / terms questions ("do you sell my data?", "can I delete my
+        // account?", "what are the terms?"): the summaries, free
+        id: "legal",
+        // ("how do I delete my account?" is a question, not a request to delete)
+        match: (t) => (!isWrite(t) || /^(?:how|can|could|do|does|is|will|what|where)\b/.test(t)) && ["privacy", "terms"].includes(helpTopicOf(t)) &&
+            (/\?\s*$/.test(t) || /^(?:what|how|can|do|does|is|are|will|who|where|tell|show|explain)\b/.test(t) || /\b(privacy policy|terms)\b/.test(t)),
+        async run({ text }) {
+            const topic = helpTopicOf(text);
+            const { notes } = appHelp(topic);
+            if (!notes) return null;
+            // the most relevant lines first: those sharing words with the question
+            // word stems (first 4 letters): "sell" finds "sells", "delete" finds "deleted"
+            const stem = (w) => w.slice(0, 4);
+            const said = new Set(text.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 3 && !["what", "your", "does", "with", "about", "from", "this", "that", "have"].includes(w)).map(stem));
+            const score = (n) => new Set(n.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 3).map(stem).filter((w) => said.has(w))).size;
+            // about the AI (Anthropic, Claude, Todo-kun): the Todo-kun line first
+            const aboutAi = /\b(anthropic|claude|ai|todo-?kun|chat|assistant|helper)\b/.test(text);
+            const boost = (n) => (aboutAi && /Todo-kun/.test(n) ? 10 : 0);
+            const picked = notes.slice(1).map((n, i) => ({ n, i, s: score(n) + boost(n) }))
+                .sort((a, b) => b.s - a.s || a.i - b.i).slice(0, 3).map((x) => x.n); // best match first
+            return `${topic === "privacy" ? "From ToDoHi's Privacy Policy" : "From ToDoHi's Terms and Conditions"}:\n${bullets(picked)}\n${notes[0]}`;
         },
     },
     {

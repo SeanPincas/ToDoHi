@@ -77,6 +77,21 @@ const useMediaQuery = (query: string) => {
     return matches;
 };
 
+/** what Todo-kun says when the Add card is cancelled (one picked at random) */
+const CANCEL_REPLIES = [
+    "Okay, I won't add it.",
+    "Got it, nothing added.",
+    "No problem, I'll leave it out.",
+    "Alright, scrapped. Your notebook stays as it was.",
+    "Sure thing, I didn't add anything.",
+    "Okay! Let me know if you change your mind.",
+    "Cancelled. Nothing was saved.",
+    "Fair enough, I'll skip that one.",
+    "No worries, it's not on your list.",
+    "Okay, never mind that one. What's next?",
+];
+const pickOne = (list: string[]) => list[Math.floor(Math.random() * list.length)];
+
 const AssistantWidget: React.FC = () => {
     const { user } = useAuthContext();
     const { fetchTasks } = useTodo();
@@ -298,7 +313,7 @@ const AssistantWidget: React.FC = () => {
         setChoice(null);
         // the person's own "Cancel" first, so the reply clearly answers it
         if (echo) addNote({ role: "user", text: "Cancel" });
-        addNote({ role: "assistant", text: wasConfirm ? "Okay, I won't add it." : "Okay, never mind." });
+        addNote({ role: "assistant", text: wasConfirm ? pickOne(CANCEL_REPLIES) : "Okay, never mind." });
         requestAnimationFrame(() => inputRef.current?.focus());
     };
 
@@ -322,6 +337,12 @@ const AssistantWidget: React.FC = () => {
     const pickOption = (option: AssistantClarifyOption) => {
         setChoice(null);
         memoDraft.current = null;
+        // "Choose which plans": the checklist card
+        if (option.pickPlans) {
+            addNote({ role: "user", text: option.label });
+            setChoice({ kind: "pickPlans", question: "Take time from which plans?", data: option.pickPlans });
+            return;
+        }
         if (option.proposal?.items.length) {
             addNote({ role: "user", text: option.label });
             setChoice({ kind: "confirm", question: "Add this?", items: option.proposal.items });
@@ -416,6 +437,9 @@ const AssistantWidget: React.FC = () => {
             aria-modal={compact}
             aria-labelledby={titleId}
             onKeyDown={(event) => {
+                // Escape inside a pop-up opened from here (the time wheel lives
+                // outside this panel in the page) closes only that pop-up
+                if (!event.currentTarget.contains(event.target as Node)) return;
                 if (event.key === "Escape") {
                     event.stopPropagation();
                     close();
@@ -501,6 +525,7 @@ const AssistantWidget: React.FC = () => {
                     onConfirm={() => void confirmChoice()}
                     onCancel={() => cancelChoice()}
                     onEdit={editItem}
+                    onPicked={(items) => setChoice({ kind: "confirm", question: "Add this?", items })}
                     onType={(text) => {
                         setChoice(null);
                         if (describeMemo(text)) return;

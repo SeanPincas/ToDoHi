@@ -5,6 +5,7 @@
 // usual length. Warns before a new plan overlaps (and replaces) others.
 // ============================================================================
 
+import { formatHHMM, formatMinutes as showTime, useTimeFormat } from "../../utils/timeFormat";
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -33,6 +34,7 @@ import { PEN_CIRCLE, PEN_ZIGZAGS } from "../common/penSwatch/PenSwatch";
 import { formatLeft } from "./DailyPlanPie";
 import CalendarModal from "../common/dateSelector/CalendarModal";
 import TimeWheelModal from "../common/dateSelector/TimeWheelModal";
+import ConflictTimeline, { type Seg, type TimelineRow } from "./ConflictTimeline";
 
 import "../todo/AddTaskModal.css";
 import "./PlanEditor.css";
@@ -101,72 +103,6 @@ const alignTo = (a: readonly [number, number], b: readonly [number, number]) => 
     return b;
 };
 
-type Seg = { s: number; e: number; ghost?: boolean };
-interface TimelineRow {
-    key: string;
-    name: string;
-    /** "new": the plan being added (green); "old": a plan already there (blue) */
-    role: "new" | "old";
-    /** the plan's own colour, a dot in its bar */
-    dot: string;
-    segs: Seg[];
-    removed?: boolean;
-}
-
-/**
- * The conflict picture: one row per plan, the new plan on top, red lines where
- * the overlap starts and ends. Ghost parts (dashed, faded) are time a plan
- * loses with that choice.
- */
-function ConflictTimeline({ rows, lo, hi, bands, axis = false }: { rows: TimelineRow[]; lo: number; hi: number; bands: (readonly [number, number])[]; axis?: boolean }) {
-    const at = (m: number) => `${((m - lo) / (hi - lo)) * 100}%`;
-    const cuts = [...new Set(bands.flat())];
-    const ticks: number[] = [];
-    const step = hi - lo > 360 ? 180 : hi - lo > 180 ? 120 : 60;
-    for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) ticks.push(t);
-    return (
-        <span className="plan-conflict-timeline">
-            <span className="plan-conflict-rows">
-                {rows.map((row) => (
-                    <span key={row.key} className="plan-conflict-row">
-                        {row.segs.map((seg, i) => {
-                            const label = `${row.name} ${hhmm(seg.s)}–${hhmm(seg.e)}`;
-                            return (
-                                <span
-                                    key={i}
-                                    className={`plan-conflict-bar plan-conflict-bar--${row.role}${seg.ghost ? " is-ghost" : ""}`}
-                                    style={{ left: at(seg.s), width: `calc(${at(seg.e)} - ${at(seg.s)})` }}
-                                    data-tooltip={seg.ghost ? `${label}: ${row.removed ? "removed" : "given up"}` : label}
-                                >
-                                    {!seg.ghost && (
-                                        <>
-                                            <i className="plan-conflict-bar-dot" style={{ background: row.dot }} aria-hidden="true" />
-                                            <span className="plan-conflict-bar-text">{label}</span>
-                                        </>
-                                    )}
-                                </span>
-                            );
-                        })}
-                    </span>
-                ))}
-                {bands.map(([bs, be]) => (
-                    <span key={`${bs}-${be}`} className="plan-conflict-band" style={{ left: at(bs), width: `calc(${at(be)} - ${at(bs)})` }} aria-hidden="true" />
-                ))}
-                {cuts.map((c) => (
-                    <span key={c} className="plan-conflict-cut" style={{ left: at(c) }} aria-hidden="true" />
-                ))}
-            </span>
-            {axis && (
-                <span className="plan-conflict-axis" aria-hidden="true">
-                    {ticks.map((t) => (
-                        <span key={t} style={{ left: at(t) }}>{hhmm(t)}</span>
-                    ))}
-                </span>
-            )}
-        </span>
-    );
-}
-
 interface Props {
     open: boolean;
     /** the day it goes on (YYYY-MM-DD) */
@@ -184,6 +120,7 @@ interface Props {
 }
 
 const PlanEditor: React.FC<Props> = ({ open, date, preset, startTime: pickedStart, endTime: pickedEnd, plan: editing = null, onClose, onSaved }) => {
+    useTimeFormat(); // re-render when the Time Format setting changes
     const isEdit = Boolean(editing?._id);
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
@@ -363,15 +300,15 @@ const PlanEditor: React.FC<Props> = ({ open, date, preset, startTime: pickedStar
                           return oldRow(plan, [{ s: ps, e: pe, ghost: true }], true);
                       }
                       if (ns <= ps) {
-                          giveNotes.push(`${plan.title} becomes ${hhmm(ne)}–${hhmm(pe)}.`);
+                          giveNotes.push(`${plan.title} becomes ${showTime(ne)}–${showTime(pe)}.`);
                           return oldRow(plan, [{ s: ps, e: ne, ghost: true }, { s: ne, e: pe }]);
                       }
                       if (ne >= pe) {
-                          giveNotes.push(`${plan.title} becomes ${hhmm(ps)}–${hhmm(ns)}.`);
+                          giveNotes.push(`${plan.title} becomes ${showTime(ps)}–${showTime(ns)}.`);
                           return oldRow(plan, [{ s: ps, e: ns }, { s: ns, e: pe, ghost: true }]);
                       }
                       // the new plan sits inside it: only the part after is kept
-                      giveNotes.push(`${plan.title} becomes ${hhmm(ne)}–${hhmm(pe)} (its part before ${hhmm(ns)} goes too).`);
+                      giveNotes.push(`${plan.title} becomes ${showTime(ne)}–${showTime(pe)} (its part before ${showTime(ns)} goes too).`);
                       return oldRow(plan, [{ s: ps, e: ne, ghost: true }, { s: ne, e: pe }]);
                   }),
               ];
@@ -385,7 +322,7 @@ const PlanEditor: React.FC<Props> = ({ open, date, preset, startTime: pickedStar
                     ]
                   : [{ s: mine[0], e: mine[1], ghost: true }];
               const keep = [newRow(keepSegs), ...conflictRows.map((r) => oldRow(r.plan, [{ s: r.theirs[0], e: r.theirs[1] }]))];
-              const keepNote = fit ? `${newName} becomes ${hhmm(fit[0])}–${hhmm(fit[1])}; the others stay as they are.` : "There's no free time in that range.";
+              const keepNote = fit ? `${newName} becomes ${showTime(fit[0])}–${showTime(fit[1])}; the others stay as they are.` : "There's no free time in that range.";
 
               return { lo, hi, bands, now, give, giveNotes, keep, keepNote };
           })()
@@ -567,7 +504,7 @@ const PlanEditor: React.FC<Props> = ({ open, date, preset, startTime: pickedStar
                                 >
                                     <span className="add-task-select-value">
                                         <Icons.Clock className="field-icon" aria-hidden="true" />
-                                        {startTime || "--:--"}
+                                        {startTime ? formatHHMM(startTime) : "--:--"}
                                     </span>
                                     <Icons.DropdownArrow className="field-select-caret" aria-hidden="true" />
                                 </button>
@@ -585,7 +522,7 @@ const PlanEditor: React.FC<Props> = ({ open, date, preset, startTime: pickedStar
                                 >
                                     <span className="add-task-select-value">
                                         <Icons.Clock className="field-icon" aria-hidden="true" />
-                                        {endTime || "--:--"}
+                                        {endTime ? formatHHMM(endTime) : "--:--"}
                                     </span>
                                     <Icons.DropdownArrow className="field-select-caret" aria-hidden="true" />
                                 </button>
@@ -598,7 +535,7 @@ const PlanEditor: React.FC<Props> = ({ open, date, preset, startTime: pickedStar
                         <p className="rule-row plan-editor-hint is-warning" role="alert">
                             <Icons.Warning aria-hidden="true" />
                             <span>
-                                Overlaps {clashes.map((c) => `${c.title} (${c.startTime}–${c.endTime})`).join(", ")}
+                                Overlaps {clashes.map((c) => `${c.title} (${formatHHMM(c.startTime)}–${formatHHMM(c.endTime)})`).join(", ")}
                             </span>
                         </p>
                     )}
@@ -676,12 +613,12 @@ const PlanEditor: React.FC<Props> = ({ open, date, preset, startTime: pickedStar
                     </header>
 
                     <p className="plan-conflict-intro">
-                        <b>{newName}</b> ({hhmm(mine[0])}–{hhmm(mine[1])}) overlaps{" "}
+                        <b>{newName}</b> ({showTime(mine[0])}–{showTime(mine[1])}) overlaps{" "}
                         {conflictRows.map((r, i) => (
                             <span key={r.plan._id ?? i}>
                                 {i > 0 && (i === conflictRows.length - 1 ? " and " : ", ")}
                                 <b>{r.plan.title}</b>
-                                {r.part && ` at ${hhmm(r.part[0])}–${hhmm(r.part[1])}`}
+                                {r.part && ` at ${showTime(r.part[0])}–${showTime(r.part[1])}`}
                             </span>
                         ))}
                         . Who keeps that time?

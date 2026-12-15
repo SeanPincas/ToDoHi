@@ -534,16 +534,48 @@ Status: **done 2026-12-15** (backend tested live on localhost; frontend
   Implementation" in orange under Work due Friday (3.2 s); Undo deleted
   the task; a clashing plan (rules and Claude) added nothing.
 
+### Phase 4.4 - Polish from real use (2026-12-15)
+Status: **done** (offline rule tests, `tsc` clean, live checks on localhost).
+- **Add card = a mini form**: title, category (the app's dropdown), colour
+  (memos: paper + pin), plan Start / End (the app's time wheel, opened in
+  the chat panel), description in the bottom row; several items step
+  1/3 -> Next -> 3/3 -> Add. Plans always open the card with the times that
+  were given filled in (none, start only, end only, both).
+- **Rules learned**: "create a task for me and name it "X"", "make me a
+  task / plan to…", quoted titles, start + end / "deadline" / "for 2
+  hours", checklist memos ("memo groceries: eggs, milk, and rice"),
+  several adds in one message (limit 3, said plainly), chit-chat dropped
+  from titles ("thanksss", "for me"), past times refused, "today or
+  tomorrow?" asked when the time has passed, plans past midnight split,
+  follow-ups like "for tomorrow then", a missing title asked for, no
+  repeating items (presets / routines suggested), duplicates asked.
+- **Clash card**: one short line, ONE picture (planner's ConflictTimeline
+  with names), compact choices: make room, fit in the free part, move
+  (or the nearest shorter gap), choose which plans (checklist), pick
+  another time. Undo of a replace restores the trimmed plans.
+- **Free answers**: thanks, one task's status (with its plan time), search
+  across tasks / plans / memos, a whole memo, task lists with the date,
+  yesterday's done + missed, categories, privacy and terms summaries.
+- **Claude**: must call a tool for add requests (never asks in words),
+  never uses placeholder titles, never denies what the app added, lists
+  in bullets in the app's order, "end of today" = due today.
+- **Time Format** setting (12h / 24h) used everywhere, Todo-kun too.
+
 ---
 
 ## Phase 5 - Polish and docs
 
 ### Phase 5.1 - Guide
+Status: **done** (the "assistant" guide in guides.tsx, 2026-12-15).
 Steps:
 1. Add an `assistant` entry to `components/common/guide/guides.tsx`:
    what it can do, examples, daily limit, that it can't edit/delete yet.
 
 ### Phase 5.2 - Privacy Policy
+Status: **done 2026-12-15**: section 6 says when a message needs AI it and
+the notebook bits needed go to Anthropic; only counts are kept, never
+message text; don't type passwords. Todo-kun answers privacy / terms
+questions from summaries in `appHelp.js` (keep them in step).
 Steps:
 1. In the Privacy Policy (`LegalDocumentModal`), add: assistant messages
    and the notebook data read to answer them are sent to Anthropic to
@@ -551,6 +583,8 @@ Steps:
    no message content.
 
 ### Phase 5.3 - README and deploy
+Status: README "Todo-kun (AI helper)" section **done 2026-12-15**;
+Render variables: the owner sets them (see DEPLOY.md), then the live check.
 Steps:
 1. README: an "AI Assistant" section (what it does, the env variable).
 2. `DEPLOY.md`: Render env `ANTHROPIC_API_KEY`.

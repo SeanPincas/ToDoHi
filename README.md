@@ -112,6 +112,11 @@ Backend (`/backend`):
 - Task/memo/daily-plan previews
 - Repeat-cycle checks
 
+7. Todo-kun (AI helper)
+- A chat helper in the corner of the notebook (see "Todo-kun" below)
+- Answers questions about tasks, plans, memos and stats; searches them
+- Adds tasks, plans and memos after the person confirms on an Add card (with Undo)
+
 ## Scheduler Behavior
 
 Scheduler runs every 5 minutes (`Asia/Manila`), in this order:
@@ -360,6 +365,51 @@ Keep first release focused. Advanced intelligence can follow.
 - Burnout/rhythm warnings
 
 These are intentional future directions, not immediate requirements.
+
+## Todo-kun (AI helper)
+
+Todo-kun is the notebook's chat helper. Plans and decisions: `context/ai-assistant-plan.md`
+(and its "Known limitation" section), progress: `context/ai-assistant-phases.md`, the cost
+and safety rules: `context/AI_CONTEXT.md`.
+
+**How it answers (rules first, AI second)**
+- A free **rules engine** (`backend/src/assistant/engines/rules/`) answers most messages
+  with no AI call: today's tasks and plans, one task's status, search, showing a memo,
+  streak and stats, app help, and adding tasks, plans and memos from plain phrasings.
+- Only what the rules can't handle goes to **Claude Haiku** (`engines/claude/`), with the
+  same tools. **Haiku only, never a bigger model** (checked in `client.js`), no automatic
+  retries, short replies, at most 3 tool calls per message.
+- Nothing is saved by the AI: write tools only *prepare* an item; the person confirms it
+  on the **Add card** (title, category, colour, plan times, description), and
+  `POST /api/assistant/confirm` saves it. Each added item has **Undo**.
+- Plan clashes show a card with choices (make room, fit in the free part, move, choose
+  which plans to take time from, pick another time) and a picture of each choice.
+
+**Limits (per day, reset at midnight)**
+- Guests: 5 quick questions (rules) and 3 AI answers; signed-in: 15 and 10.
+  Guests are also counted per network (an HMAC of the IP; the IP itself is never stored).
+- App-wide: 100 messages a day and 300,000 AI tokens a month.
+- Only counts are stored, never message text.
+
+**Backend environment**
+| Name | Value |
+|---|---|
+| `ASSISTANT_ENABLED` | `true` to turn Todo-kun on |
+| `ASSISTANT_ENGINE` | `hybrid` (rules, then Claude) or `rules` (no AI at all) |
+| `ANTHROPIC_API_KEY` | backend only, never in the frontend or the repo (prepaid credits, auto-reload off) |
+| `ASSISTANT_GLOBAL_DAILY_LIMIT` | `100` |
+| `ASSISTANT_MONTHLY_TOKEN_CAP` | `300000` |
+| `ASSISTANT_OWNER_EMAILS` | optional: who may read `GET /api/assistant/budget` |
+| `ASSISTANT_IP_SALT` | optional: a long random string for the network counter |
+
+For local testing only, `ASSISTANT_GUEST_FREE_LIMIT`, `ASSISTANT_GUEST_DAILY_LIMIT` and
+`ASSISTANT_GUEST_DAILY_TOKENS` raise the guest limits. Leave them out on the live server.
+
+**Routes**
+- `GET /api/assistant/status` (on/off and what's left today)
+- `POST /api/assistant` (a message), `POST /api/assistant/confirm` (save an Add card)
+- `POST /api/assistant/undo-plan` (undo a plan that trimmed others)
+- `GET /api/assistant/budget` (owner only)
 
 ## API Surface (High-Level)
 

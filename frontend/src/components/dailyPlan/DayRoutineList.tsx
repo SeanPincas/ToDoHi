@@ -5,6 +5,7 @@
 // already there, or replace the day. Every plan it adds gets its To-Do task
 // (today's right away, a later day's on that day).
 // ============================================================================
+import { formatHHMM } from "../../utils/timeFormat";
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -27,7 +28,7 @@ const span = (routine: DayRoutine) => {
     if (!routine.plans.length) return "no plans";
     const first = routine.plans[0].startTime;
     const last = routine.plans[routine.plans.length - 1].endTime;
-    return `${routine.plans.length} plans · ${first}–${last}`;
+    return `${routine.plans.length} plans · ${formatHHMM(first)}–${formatHHMM(last)}`;
 };
 
 const DayRoutineList: React.FC<Props> = ({ routines, status, dayPlanCount, busy, onApply, onDelete, onSave }) => {

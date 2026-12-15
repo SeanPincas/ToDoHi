@@ -14,6 +14,17 @@
     animation: calendar-fade 0.16s ease-out;
 }
 
+/* opened inside a box (Todo-kun's chat panel): covers just that box */
+.calendar-overlay.is-within {
+    position: absolute;
+    z-index: 50;
+    padding: 12px;
+}
+
+.calendar-overlay.is-within .calendar-card {
+    width: min(100%, 320px);
+}
+
 .calendar-card {
     width: min(94vw, 400px);
     overflow: visible;

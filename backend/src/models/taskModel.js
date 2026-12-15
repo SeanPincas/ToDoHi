@@ -82,4 +82,14 @@ const taskSchema = new mongoose.Schema({
 // Ensure virtuals are included when converting documents to JSON
 taskSchema.set('toJSON', { virtuals: true });
 
+
+// A new task goes to the TOP of the list: one place before the user's current
+// first task (Add Task, presets, Todo-kun, plans and repeats alike). Only when
+// the creator didn't set a place itself (the guest seed does).
+taskSchema.pre("validate", async function placeNewTaskFirst() {
+    if (!this.isNew || !this.$isDefault("orderIndex")) return;
+    const first = await this.constructor.findOne({ userId: this.userId }).sort({ orderIndex: 1 }).select("orderIndex").lean();
+    this.orderIndex = first ? (first.orderIndex ?? 0) - 1 : 0;
+});
+
 module.exports = mongoose.model("Task", taskSchema);
