@@ -244,15 +244,52 @@ function parseWhen(input, ctx) {
     const time = findTime(timeText, ctx, partOfDayHint(text));
     let dateKey = date.dateKey;
     if (time.dayOffset) dateKey = shiftKey(dateKey ?? ctx.todayKey, time.dayOffset);
+    // an end said on its own: "… at 3pm, ending at 5pm", "deadline 5pm", "for 2 hours"
+    const ending = time.start && !time.end ? findEnd(time.raw ? timeText.replace(time.raw, " ") : timeText, time.start) : null;
     return {
         dateKey,
         dateText: date.dateText,
         start: time.start ?? null,
-        end: time.end ?? null,
+        end: time.end ?? ending?.end ?? null,
         ambiguous: time.ambiguous ?? null,
         /** the matched time words ("at 9pm", "5-6pm"), to cut from a title */
         timeText: time.raw ?? time.ambiguous?.raw ?? null,
+        /** the separate end words ("ending at 5pm"), also cut from a title */
+        endText: ending?.raw ?? null,
     };
+}
+
+/**
+ * The end of a plan said apart from its start: "ending at 5pm", "ends 8",
+ * "end time 8pm", "finish at 5", "deadline 5pm", "until 5", "for 2 hours",
+ * "for 90 minutes". Without am/pm: the first such time after the start
+ * (or, after an evening start, the small hours: past midnight).
+ * -> null | { end: "HH:mm", raw }
+ */
+const END_WORDS = /(?:,\s*|\s+and\s+|\s+)(?:it\s+)?(?:ending|ends?(?:\s+time)?|finish(?:es|ing)?|deadline(?:\s+is)?|until|till|til|up\s+to|done\s+by)\s*(?:at|by|is|:)?\s*(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?(?![\d:])/;
+const FOR_LENGTH = /(?:,\s*|\s+and\s+|\s+)for\s+(an?|\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?)(\s+and\s+a\s+half)?\b/;
+function findEnd(text, start) {
+    const from = toMinutes(start);
+    const len = text.match(FOR_LENGTH);
+    if (len) {
+        const n = /^an?$/.test(len[1]) ? 1 : Number(len[1]);
+        const minutes = (/^h/.test(len[2]) ? n * 60 : n) + (len[3] ? 30 : 0);
+        if (minutes > 0) return { end: fromMinutes((from + Math.round(minutes)) % 1440), raw: len[0].trim() };
+    }
+    const m = text.match(END_WORDS);
+    if (!m) return null;
+    let h = Number(m[1]);
+    const min = Number(m[2] || 0);
+    if (h > 23 || min > 59) return null;
+    if (m[3]) {
+        if (h < 1 || h > 12) return null;
+        h = (h % 12) + (m[3].startsWith("p") ? 12 : 0);
+        return { end: fromMinutes(h * 60 + min), raw: m[0].trim() };
+    }
+    for (const cand of h < 12 ? [h, h + 12] : [h]) {
+        if (cand * 60 + min > from) return { end: fromMinutes(cand * 60 + min), raw: m[0].trim() };
+    }
+    return { end: fromMinutes(h * 60 + min), raw: m[0].trim() }; // past midnight
 }
 
 /**

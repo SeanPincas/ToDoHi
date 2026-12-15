@@ -30,7 +30,7 @@ import { useTodo } from "../../context/TodoContext";
 import { announce, PLANS_CHANGED, TASKS_CHANGED } from "../../utils/linkEvents";
 import { Icons } from "../../styles/iconLibrary";
 import GuideButton from "../common/guide/GuideButton";
-import AssistantChoiceCard, { type AssistantChoice } from "./AssistantChoiceCard";
+import AssistantChoiceCard, { type AssistantChoice, type ItemPatch } from "./AssistantChoiceCard";
 import AssistantReceipt from "./AssistantReceipt";
 import AssistantUsageRing from "./AssistantUsageRing";
 import TodoKun, { type TodoKunMood } from "./TodoKun";
@@ -250,6 +250,13 @@ const AssistantWidget: React.FC = () => {
         setMood("thinking");
         try {
             const done = await confirmAssistantProposal(choice.items);
+            if (done.clarify) {
+                // the edited times clash: pick on the clash card (nothing saved yet)
+                addNote({ role: "assistant", text: done.reply, clarify: done.clarify });
+                setChoice({ kind: "choose", question: done.clarify.question || done.reply, options: done.clarify.options });
+                talkThenSettle(done.reply);
+                return;
+            }
             setChoice(null);
             addNote({ role: "assistant", text: done.reply || "Done!", actions: done.actions });
             if (done.actions.length) refreshFor(done.actions);
@@ -263,11 +270,34 @@ const AssistantWidget: React.FC = () => {
         }
     };
 
-    const cancelChoice = () => {
+    /** a change on the mini add form: only this item, nothing sent */
+    const editItem = (index: number, patch: ItemPatch) => {
+        setChoice((current) => {
+            if (!current || current.kind !== "confirm") return current;
+            const items = current.items.map((item, i) => {
+                if (i !== index) return item;
+                const input = { ...item.input, ...patch };
+                for (const key of Object.keys(patch)) if (patch[key] === undefined) delete input[key];
+                // a memo's typed text replaces its list; the card line follows
+                const when = item.type === "memo" && typeof patch.text === "string"
+                    ? `"${patch.text.length > 50 ? `${patch.text.slice(0, 48).trimEnd()}…` : patch.text}"`
+                    : item.when;
+                // the card's title field: the label follows what's typed
+                const label = typeof patch.title === "string" ? patch.title.trim() || item.label : item.label;
+                return { ...item, input, when, label };
+            });
+            return { ...current, items };
+        });
+    };
+
+    /** echo: show the person's "Cancel" (not when they typed "no" themselves) */
+    const cancelChoice = (echo = true) => {
         if (!choice || choiceBusy) return;
         memoDraft.current = null;
         const wasConfirm = choice.kind === "confirm";
         setChoice(null);
+        // the person's own "Cancel" first, so the reply clearly answers it
+        if (echo) addNote({ role: "user", text: "Cancel" });
         addNote({ role: "assistant", text: wasConfirm ? "Okay, I won't add it." : "Okay, never mind." });
         requestAnimationFrame(() => inputRef.current?.focus());
     };
@@ -309,7 +339,7 @@ const AssistantWidget: React.FC = () => {
             addNote({ role: "user", text });
             if (fromDraft) setDraft("");
             if (YES.test(text)) void confirmChoice();
-            else cancelChoice();
+            else cancelChoice(false);
             return;
         }
         // the description for a memo that only had a title
@@ -469,7 +499,8 @@ const AssistantWidget: React.FC = () => {
                     busy={choiceBusy}
                     onPick={pickOption}
                     onConfirm={() => void confirmChoice()}
-                    onCancel={cancelChoice}
+                    onCancel={() => cancelChoice()}
+                    onEdit={editItem}
                     onType={(text) => {
                         setChoice(null);
                         if (describeMemo(text)) return;

@@ -37,7 +37,7 @@ function clarifyReply(message, amb) {
  */
 function parseEnd(message, start) {
     const t = message.trim().toLowerCase().replace(/[.!]+$/, "")
-        .replace(/^(?:it\s+)?(?:will\s+)?(?:ends?|ending|finish(?:es)?)?\s*(?:at|until|till|til|to|by|around)?\s*/, "").trim();
+        .replace(/^(?:it\s+)?(?:will\s+)?(?:ends?(?:\s+time)?|ending|finish(?:es)?|deadline(?:\s+is)?)?\s*(?:at|until|till|til|to|by|around|is|:)?\s*/, "").trim();
     const toMin = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
     const hhmm = (min) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
     const from = toMin(start);

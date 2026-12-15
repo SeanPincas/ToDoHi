@@ -16,7 +16,9 @@ const LEAD = String.raw`^(?:please\s+|hey\s+)?(?:todo[-\s]?kun[,!:]?\s+)?(?:can 
 // ("and name it", "called") are part of the lead, so the rest is the title
 const TASK_NAMING = String.raw`(?:\s+(?:for me|for myself))?(?:\s+(?:(?:and\s+)?(?:name|call|title)\s+it|called|named|titled|to|that says|saying|about))?\s*:?`;
 const ADD_TASK = new RegExp(`${LEAD}(?:(?:create|make|give|set up|write|put|jot down|add)(?:\\s+me)?\\s+(?:a\\s+|an\\s+|another\\s+)?(?:new\\s+)?(?:task|to-?do)${TASK_NAMING}|new task:?|remind me to|to-?do:|add)\\s+(.+)$`, "i");
-const ADD_PLAN = new RegExp(`${LEAD}(?:plan|schedule|block(?: out)?)\\s+(.+)$`, "i");
+// "plan …", "schedule …", "create a plan …", "add a plan for me called …",
+// "make me a daily plan to …", "put … in my planner", "block out time for …"
+const ADD_PLAN = new RegExp(`${LEAD}(?:(?:create|make|give|set up|add|put|write|schedule)(?:\\s+me)?\\s+(?:a\\s+|an\\s+|another\\s+)?(?:new\\s+)?(?:daily\\s+)?(?:plan|planner\\s+block|block|time\\s+block)${TASK_NAMING}|plan(?:\\s+for\\s+me)?|schedule|block(?: out)?(?:\\s+time\\s+for)?)\\s+(.+)$`, "i");
 const ADD_BOTH = new RegExp(`${LEAD}add and plan\\s+(.+)$`, "i");
 const ADD_MEMO = new RegExp(`${LEAD}(?:(?:make|write|create|add|save)\\s+(?:a\\s+)?(?:new\\s+)?(?:memo|note)(?:\\s+(?:that says|saying|about|:))?|memo|note)\\s*[:\\-–]?\\s+(.+)$`, "i");
 
@@ -114,7 +116,9 @@ function dayFor(when, day) {
 }
 
 function titleFrom(rest, when) {
-    let t = cut(cut(` ${rest} `, when.dateText), when.timeText);
+    let t = cut(cut(cut(` ${rest} `, when.dateText), when.timeText), when.endText);
+    // "starting", "start time", "begins" left in front of the cut start time
+    t = t.replace(/[,\s]+(?:and\s+)?(?:it\s+)?(?:starting|starts?(?:\s+time)?|begins?|beginning)(?:\s+(?:at|from|on))?(?=[,\s]|$)/gi, " ");
     t = t
         .replace(/\s+(?:to|on|in|into)\s+(?:my\s+|the\s+)?(?:to-?do(?:\s+list)?|list|planner|tasks?|memo board)\s+/gi, " ")
         .replace(/^\s*(?:a\s+|new\s+)?(?:task|plan|block)\s+(?:to|called|named|for)?\s*/i, " ")
@@ -123,7 +127,7 @@ function titleFrom(rest, when) {
         .trim();
     // dangling connectors left by the cut-out date / time
     for (let i = 0; i < 3; i += 1) {
-        t = t.replace(/\s+(?:at|on|by|for|from|this|next|till|until|in)$/i, "").replace(/^(?:at|on|by|for|from)\s+/i, "");
+        t = t.replace(/\s+(?:at|on|by|for|from|this|next|till|until|in|deadline(?:\s+is)?|due(?:\s+by)?)$/i, "").replace(/^(?:at|on|by|for|from)\s+/i, "");
     }
     // the title ends at "...", "…" or a sentence break; chit-chat after it is not part of it
     t = t.split(/\s*(?:\.{2,}|…)\s*|[.!?]+\s+/)[0];
@@ -221,7 +225,7 @@ async function planOvernight(prepare, { title, date, start, end }, day) {
 }
 
 const DAYS = "monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun";
-const REPEAT = new RegExp(String.raw`\b(?:(?:every|each)\s+(?:other\s+)?(?:day|morning|afternoon|evening|night|week|weekday|weekend|month|year|${DAYS}|\d+\s+(?:days|weeks|hours))|daily|weekly|monthly|everyday|on\s+(?:${DAYS})s|(?:mon|tues|wednes|thurs|fri|satur|sun)days)\b`, "i");
+const REPEAT = new RegExp(String.raw`\b(?:(?:every|each)\s+(?:other\s+)?(?:day|morning|afternoon|evening|night|week|weekday|weekend|month|year|${DAYS}|\d+\s+(?:days|weeks|hours))|daily(?!\s+plan)|weekly|monthly|everyday|on\s+(?:${DAYS})s|(?:mon|tues|wednes|thurs|fri|satur|sun)days)\b`, "i");
 
 /**
  * "add task gym every monday": the app has no repeating tasks or plans, so
@@ -255,7 +259,18 @@ function matchAdd(text, original, when, day, opts = {}) {
         if (!title) return null;
         const date = dayFor(when, day);
         const start = when.start;
-        if (!when.end && !opts.defaultEnd) return { run: (prepare) => askEnd(prepare, { title, date, start, both: true }, day) };
+        if (!when.end && !opts.defaultEnd) {
+            return {
+                async run(prepare) {
+                    const task = await prepare("create_task", { title, deadline_date: date, deadline_time: start });
+                    const plan = await prepare("add_plan", { title, date, start });
+                    if (plan.past) return { reply: plan.error };
+                    const items = [task.ok && task.item, plan.ok && plan.item].filter(Boolean);
+                    if (!items.length) return { reply: `I couldn't add that: ${task.error || plan.error}` };
+                    return { reply: `Add the task "${title}" and plan it ${whenLabel(date, start, day)}? Set its end on the card.`, proposal: { items } };
+                },
+            };
+        }
         const end = when.end ?? fromMinutes(Math.min(toMinutes(start) + 60, 23 * 60 + 59));
         return {
             async run(prepare) {
@@ -312,13 +327,60 @@ function matchAdd(text, original, when, day, opts = {}) {
         };
     }
 
+    // "create a plan for me and name it "X"" with no time: the Add card opens
+    // with empty Start / End fields to fill in (no question in words)
+    if ((m = src.match(ADD_PLAN)) && !when.start && !when.ambiguous && !when.end &&
+        /\b(create|make|give|add|set up|put|write|schedule)\b(?:\s+me)?\s+(?:a\s+|an\s+|another\s+)?(?:new\s+)?(?:daily\s+)?plan\b/i.test(src)) {
+        const quoted = [...m[1].matchAll(/["“]([^"“”]{1,100})["”]/g)];
+        const title = quoted.length === 1 ? capital(quoted[0][1].replace(/\s+/g, " ").trim()) : titleFrom(m[1], when);
+        if (!title || (quoted.length !== 1 && COMPLEX.test(title))) return null;
+        const date = when.dateKey ?? day.todayKey;
+        return {
+            async run(prepare) {
+                const res = await prepare("add_plan", { title, date });
+                if (!res.ok && res.error === "conflict") return { reply: res.data.question, question: res.data.question, options: res.data.options };
+                if (!res.ok) return { reply: res.past ? res.error : `I couldn't plan that: ${res.error}` };
+                return { reply: `Plan "${title}" for ${res.item.when}? Set its start and end on the card.`, proposal: { items: [res.item] } };
+            },
+        };
+    }
+
     if ((m = src.match(ADD_PLAN)) && (when.start || when.ambiguous)) {
-        if (COMPLEX.test(m[1])) return null;
-        const title = titleFrom(m[1], when);
+        // a quoted title: the quotes say exactly where it is; times outside them count
+        const quoted = [...m[1].matchAll(/["“]([^"“”]{1,100})["”]/g)];
+        let title;
+        if (quoted.length === 1) {
+            const outside = m[1].replace(/["“][^"“”]*["”]/g, " ").toLowerCase();
+            if (/\b(task|memo|note)\b/.test(outside)) return null;
+            if (when.timeText && !outside.includes(when.timeText)) return null; // the time is inside the title
+            title = capital(quoted[0][1].replace(/\s+/g, " ").trim());
+        } else {
+            // "complicated" is judged on what's left once the day and times are
+            // cut out ("gym starting at 3pm and ending at 5pm" is simple)
+            const rest = titleFrom(m[1], when);
+            if (!rest || COMPLEX.test(rest)) return null;
+            title = rest;
+        }
         if (!title) return null;
         const date = dayFor(when, day);
         const start = when.start;
-        if (start && !when.end && !opts.defaultEnd) return { run: (prepare) => askEnd(prepare, { title, date, start }, day) };
+        if (start && !when.end && !opts.defaultEnd) {
+            // "plan gym until 8pm": the one time given is its END, not its start
+            const before = src.toLowerCase().slice(0, Math.max(0, src.toLowerCase().indexOf(when.timeText ?? "\u0000")));
+            const isEnd = /\b(?:until|till|til|ending|ends?(?:\s+time)?|finish(?:es|ing)?|deadline(?:\s+is)?|done\s+by|up\s+to)\s*(?:at|by|is|:)?\s*$/.test(before);
+            const given = isEnd ? { end: when.start } : { start };
+            return {
+                async run(prepare) {
+                    const res = await prepare("add_plan", { title, date, ...given });
+                    if (!res.ok) return { reply: res.past ? res.error : `I couldn't plan that: ${res.error}` };
+                    const what = isEnd ? `until ${timeLabel(given.end)}` : `from ${timeLabel(start)}`;
+                    return {
+                        reply: `Plan "${title}" for ${res.item.when} ${what}? Set its ${isEnd ? "start" : "end"} on the card.`,
+                        proposal: { items: [res.item] },
+                    };
+                },
+            };
+        }
         if (start && when.end && toMinutes(when.end) <= toMinutes(start)) {
             return { run: (prepare) => planOvernight(prepare, { title, date, start, end: when.end }, day) };
         }

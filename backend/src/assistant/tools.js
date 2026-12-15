@@ -497,13 +497,13 @@ const addPlan = {
         properties: {
             title: { type: "string" },
             date: { type: "string", description: "YYYY-MM-DD; omit for today" },
-            start: { type: "string", description: "HH:mm 24-hour" },
-            end: { type: "string", description: "HH:mm 24-hour; leave out if the user gave no end (the app asks)" },
+            start: { type: "string", description: "HH:mm 24-hour; leave out if the user gave no time (they set it on the card)" },
+            end: { type: "string", description: "HH:mm 24-hour; leave out if the user gave no end (they set it on the card)" },
             category: { type: "string", description: CATEGORY_HINT },
             color: { type: "string", description: COLOR_HINT },
             description: { type: "string", description: "only if the user gave one" },
         },
-        required: ["title", "start"],
+        required: ["title"],
     },
     write: true,
     async prepare(input = {}, ctx) {
@@ -513,12 +513,23 @@ const addPlan = {
         const { start, end } = input;
         if (!title) return { ok: false, error: "A plan needs a title." };
         if (!isValidDateKey(date)) return { ok: false, error: "date must be YYYY-MM-DD" };
-        // only a start: ask when it ends (in words), after checking it isn't over
-        if (TIME_RE.test(start || "") && !end) {
-            const past = pastProblem(date, start, ctx, "a plan");
-            if (past) return { ok: false, error: past, past: true };
-            const question = `Plan "${title}" for ${dayLabel(date, todayKey)} ${clock(start)}. What time will it end?`;
-            return { ok: false, error: "needs_end", data: { message: question, question, plan: { title, date, start } } };
+
+        // no start, no end, or neither: the Add card opens with the time that
+        // was given already filled in and the other one empty, both editable.
+        // The day and clashes are checked when the person presses Add.
+        const hasStart = TIME_RE.test(start || "");
+        const hasEnd = TIME_RE.test(end || "");
+        if (!hasStart || !hasEnd) {
+            if (hasStart) {
+                const past = pastProblem(date, start, ctx, "a plan");
+                if (past) return { ok: false, error: past, past: true };
+            }
+            const clean = { title, date, category: category(input.category) };
+            if (hasStart) clean.start = start;
+            if (hasEnd) clean.end = end;
+            if (colorHex(input.color)) clean.color = String(input.color).toLowerCase();
+            if (cleanDescription(input.description)) clean.description = cleanDescription(input.description);
+            return { ok: true, item: { tool: "add_plan", input: clean, type: "plan", label: title, when: dayLabel(date, todayKey), needsTimes: true } };
         }
         if (!TIME_RE.test(start || "") || !TIME_RE.test(end || "")) return { ok: false, error: "start and end must be HH:mm" };
         if (toMin(end) <= toMin(start)) {

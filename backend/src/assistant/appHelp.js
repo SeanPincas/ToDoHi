@@ -57,6 +57,7 @@ const APP_HELP = {
         "Todo-kun (the AI helper) can answer questions about your tasks, plans, memos and stats, and explain how the app works.",
         "Guests get 3 messages a day, signed-in users 10. Messages can be up to 300 characters.",
         "It can add tasks, plans and memos (each with Undo), but can't tick, edit or delete things yet.",
+        "When it adds something, an Add card (the little form) pops up above the typing box: change the title, category and colour there (a plan's start and end, a memo's paper and pin), type a description in its bottom row, then press Add. Nothing is saved until Add.",
     ],
 };
 
