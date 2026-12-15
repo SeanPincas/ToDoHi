@@ -159,8 +159,9 @@ async function reply({ message, history, ctx }) {
     const msg = resolved ?? message;
     const text = msg.toLowerCase().replace(/\s+/g, " ").trim();
     // a follow-up to what was just said (not a plain pick like "2"): Claude
-    const lastTurn = Array.isArray(history) ? history[history.length - 1] : null;
-    const afterTodo = lastTurn?.role === "assistant";
+    // Todo-kun spoke in the last few turns (a failed send leaves the person's
+    // own message last, so don't look at the very last turn only)
+    const afterTodo = Array.isArray(history) && history.slice(-3).some((turn) => turn?.role === "assistant");
     if (!resolved && afterTodo && FOLLOW_UP.test(text) && !isGreetingOrHelp(text)) {
         return { matched: false, message: msg };
     }

@@ -11,7 +11,11 @@ const { timeLabel, fromMinutes, toMinutes, shiftKey } = require("./when.js");
 const { dayName } = require("./intents.js");
 
 const LEAD = String.raw`^(?:please\s+|hey\s+)?(?:todo[-\s]?kun[,!:]?\s+)?(?:can you\s+|could you\s+)?`;
-const ADD_TASK = new RegExp(`${LEAD}(?:add|remind me to|new task:?|create (?:a )?(?:new )?task:?|to-?do:)\\s+(.+)$`, "i");
+// "add …", "create a task …", "create a task for me …", "make me a task to …",
+// "give me a task: …", "new task …", "put … on my list"; the naming words
+// ("and name it", "called") are part of the lead, so the rest is the title
+const TASK_NAMING = String.raw`(?:\s+(?:for me|for myself))?(?:\s+(?:(?:and\s+)?(?:name|call|title)\s+it|called|named|titled|to|that says|saying|about))?\s*:?`;
+const ADD_TASK = new RegExp(`${LEAD}(?:(?:create|make|give|set up|write|put|jot down|add)(?:\\s+me)?\\s+(?:a\\s+|an\\s+|another\\s+)?(?:new\\s+)?(?:task|to-?do)${TASK_NAMING}|new task:?|remind me to|to-?do:|add)\\s+(.+)$`, "i");
 const ADD_PLAN = new RegExp(`${LEAD}(?:plan|schedule|block(?: out)?)\\s+(.+)$`, "i");
 const ADD_BOTH = new RegExp(`${LEAD}add and plan\\s+(.+)$`, "i");
 const ADD_MEMO = new RegExp(`${LEAD}(?:(?:make|write|create|add|save)\\s+(?:a\\s+)?(?:new\\s+)?(?:memo|note)(?:\\s+(?:that says|saying|about|:))?|memo|note)\\s*[:\\-–]?\\s+(.+)$`, "i");
@@ -31,7 +35,7 @@ function cut(text, part) {
 }
 
 /** "a task to buy rice tomorrow at 9pm to my list" -> "Buy rice" */
-const CHATTER = /(?:\s+(?:please|pls|plz|thanks?|thank\s+you|thanx|thx+|ty|tysm|lol+|haha+|hehe+|ok(?:ay)?|po|:\)|:d))+[\s!.]*$/i;
+const CHATTER = /(?:\s+(?:for\s+me|please+|pl[sz]+|thanks*|thank\s+you+|thanx+|thx+|ty+|tysm+|lo+l+|ha(?:ha)+h*|he(?:he)+h*|ok(?:ay)?|po|:\)|:d))+[\s!.]*$/i;
 
 /**
  * "groceries: eggs, milk, and rice" -> { title: "groceries", items: ["eggs", "milk", "rice"] }
@@ -337,9 +341,24 @@ function matchAdd(text, original, when, day, opts = {}) {
     }
 
     if ((m = src.match(ADD_TASK))) {
-        if (COMPLEX.test(m[1])) return null;
-        const title = titleFrom(m[1], when);
+        // a quoted title: "add a task and name it "Buy Milk for Later" thanks".
+        // The quotes say exactly where the title is, so no guessing (and no AI).
+        const quoted = [...m[1].matchAll(/["“]([^"“”]{1,100})["”]/g)];
+        const outside = m[1].replace(/["“][^"“”]*["”]/g, " ");
+        let quotedWhen = null;
+        // ("task" may be in the matched lead, as in "create a task …": check the whole message)
+        if (quoted.length === 1 && /\b(task|to-?do)\b/i.test(src.replace(/["“][^"“”]*["”]/g, " ")) &&
+            !/\b(plan|planner|memo|note|and (?:a |another )?(?:task|plan|memo))\b/i.test(outside)) {
+            // a day / time counts only when it's outside the quotes
+            const out = outside.toLowerCase();
+            const dateOut = when.dateText && out.includes(when.dateText);
+            const timeOut = when.timeText && out.includes(when.timeText);
+            quotedWhen = { ...when, dateKey: dateOut ? when.dateKey : null, start: timeOut ? when.start : null, end: null };
+        }
+        if (!quotedWhen && COMPLEX.test(m[1])) return null;
+        const title = quotedWhen ? capital(quoted[0][1].replace(/\s+/g, " ").trim()) : titleFrom(m[1], when);
         if (!title) return null;
+        if (quotedWhen) when = quotedWhen;
         const time = when.start ?? null;
         // a time with no day: today, or tomorrow if it has passed
         const date = when.dateKey ?? (time ? dayFor(when, day) : null);

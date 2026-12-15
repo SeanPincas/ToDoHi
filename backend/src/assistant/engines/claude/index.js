@@ -73,6 +73,18 @@ const textOf = (content) => (content || [])
     .join("\n")
     .trim();
 
+/**
+ * Is this message asking to add something (or answering our own "Should I add
+ * …?")? Then Claude MUST call a tool on its first step: it prepares the item and
+ * the person fixes details on the Add card, instead of a question in words.
+ */
+const ADD_WORDS = /\b(add|create|make|plan|schedule|remind me|put|write down|note down|save|memo|jot)\b/i;
+function wantsAdd(message, history) {
+    if (ADD_WORDS.test(message) && !/\?\s*$/.test(message)) return true;
+    const lastTodo = [...(Array.isArray(history) ? history : [])].reverse().find((t) => t.role === "assistant");
+    return Boolean(lastTodo && /\b(add|plan)\b[^?]*\?\s*$/i.test(String(lastTodo.text || "")));
+}
+
 async function reply({ message, history, ctx }) {
     // the person's own AI allowance first (guests 3, signed-in 10), then the app-wide budget
     if (ctx.takeSlot) {
@@ -130,6 +142,7 @@ async function reply({ message, history, ctx }) {
         return { failed: true, status: 503, message: NO_ANSWER, usage };
     };
 
+    const forceTool = wantsAdd(message, history);
     try {
         for (let round = 0; round <= MAX_TOOL_CALLS; round += 1) {
             const timeLeft = deadline - Date.now();
@@ -139,7 +152,8 @@ async function reply({ message, history, ctx }) {
             const res = await createMessage({
                 system,
                 tools,
-                tool_choice: lastRound ? { type: "none" } : { type: "auto" },
+                // an add request: a tool on the first step (no question in words)
+                tool_choice: lastRound ? { type: "none" } : round === 0 && forceTool ? { type: "any" } : { type: "auto" },
                 messages,
             }, { timeout: timeLeft });
             usage.input += (res.usage?.input_tokens ?? 0)

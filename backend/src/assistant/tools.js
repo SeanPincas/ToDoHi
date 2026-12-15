@@ -282,7 +282,9 @@ const COLOR_NAMES = Object.keys(PALETTE);
 const CATEGORY_HINT = "e.g. work, study, shopping, fitness, errands, finance, social, others";
 const COLOR_HINT = COLOR_NAMES.join(", ");
 /** task / plan ink: the normal shade; memo paper: the light one */
+const HEX = /^#[0-9a-f]{6}$/i;
 const colorHex = (name, { paper = false } = {}) => {
+    if (HEX.test(String(name || ""))) return String(name).toLowerCase(); // picked on the confirm card
     const key = String(name || "").toLowerCase().replace("gray", "grey");
     return PALETTE[key] ? PALETTE[key][paper ? 1 : 0] : null;
 };
@@ -373,7 +375,10 @@ function nearestFreeSlot(plans, start, end) {
 }
 
 // the title ends at "..." / "…"; friendly extras ("thanks", "please", "lol") are dropped
-const CHATTER = /(?:\s+(?:please|pls|plz|thanks?|thank\s+you|thanx|thx+|ty|tysm|lol+|haha+|hehe+|po))+[\s!.]*$/i;
+const CHATTER = /(?:\s+(?:for\s+me|please+|pl[sz]+|thanks*|thank\s+you+|thanx+|thx+|ty+|tysm+|lo+l+|ha(?:ha)+h*|he(?:he)+h*|po))+[\s!.]*$/i;
+const DESCRIPTION_MAX = 500;
+/** a description typed on the confirm card (or given to Claude) */
+const cleanDescription = (v) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, DESCRIPTION_MAX);
 const cleanTitle = (v, max) => {
     const t = String(v ?? "").replace(/\s+/g, " ").trim();
     const cut = t.split(/\s*(?:\.{2,}|…)\s*/)[0].replace(/^(?:please|pls|plz)\s+/i, "").replace(CHATTER, "").replace(/[.!,]+$/, "").trim();
@@ -397,6 +402,7 @@ const createTask = {
             deadline_date: { type: "string", description: "YYYY-MM-DD, if a day was given" },
             deadline_time: { type: "string", description: "HH:mm 24-hour, if a time was given" },
             color: { type: "string", description: COLOR_HINT },
+            description: { type: "string", description: "only if the user gave one" },
         },
         required: ["title"],
     },
@@ -417,6 +423,7 @@ const createTask = {
         if (date) clean.deadline_date = date;
         if (time) clean.deadline_time = time;
         if (colorHex(input.color)) clean.color = String(input.color).toLowerCase();
+        if (cleanDescription(input.description)) clean.description = cleanDescription(input.description);
         const itemFor = (v) => ({
             tool: "create_task",
             input: v,
@@ -470,7 +477,7 @@ const createTask = {
         const { input: v, label, when } = prep.item;
         const deadline = v.deadline_date ? localToIso(v.deadline_date, v.deadline_time || "23:59", ctx.timeZone) : null;
         const res = await call(taskController.createTask, ctx, {
-            body: { title: v.title, category: v.category, containerColor: colorHex(v.color) || undefined, deadline },
+            body: { title: v.title, description: v.description || "", category: v.category, containerColor: colorHex(v.color) || undefined, deadline },
         });
         if (!res.ok) return res;
         const id = idOf(res.data?.task);
@@ -494,6 +501,7 @@ const addPlan = {
             end: { type: "string", description: "HH:mm 24-hour; leave out if the user gave no end (the app asks)" },
             category: { type: "string", description: CATEGORY_HINT },
             color: { type: "string", description: COLOR_HINT },
+            description: { type: "string", description: "only if the user gave one" },
         },
         required: ["title", "start"],
     },
@@ -527,6 +535,7 @@ const addPlan = {
         const plans = day.data?.dailyPlan || [];
         const clashes = plans.filter((p) => toMin(p.startTime) < toMin(end) && toMin(start) < toMin(p.endTime));
         const clean = { title, date, start, end, category: category(input.category) };
+        if (cleanDescription(input.description)) clean.description = cleanDescription(input.description);
         if (colorHex(input.color)) clean.color = String(input.color).toLowerCase();
         const dayName = dayLabel(date, todayKey);
         const itemFor = (v, extra = "") => ({
@@ -623,7 +632,7 @@ const addPlan = {
                 containerColor: p.containerColor || "#ffffff",
             }));
         const res = await call(dailyPlanController.createDailyPlanEntry, ctx, {
-            body: { date: v.date, title: v.title, startTime: v.start, endTime: v.end, category: v.category, containerColor: colorHex(v.color) || undefined },
+            body: { date: v.date, title: v.title, description: v.description || "", startTime: v.start, endTime: v.end, category: v.category, containerColor: colorHex(v.color) || undefined },
         });
         if (!res.ok) return res;
         // the create route doesn't return the plan: find it for Undo
@@ -699,6 +708,7 @@ const createMemo = {
             };
         }
         if (input.skip_description) clean.skip_description = true;
+        if (HEX.test(String(input.pin_color || ""))) clean.pin_color = String(input.pin_color).toLowerCase(); // from the card
         return {
             ok: true,
             item: {
@@ -727,6 +737,7 @@ const createMemo = {
             listItems: isList ? v.items.map((text) => ({ text })) : [],
             category: v.category,
             containerColor: colorHex(v.color || "yellow", { paper: true }),
+            ...(v.pin_color ? { pinColor: v.pin_color } : {}),
             // somewhere in the middle of the board
             position: { xPct: 30 + Math.round(Math.random() * 40), yPct: 30 + Math.round(Math.random() * 40) },
         };

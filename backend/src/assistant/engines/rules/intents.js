@@ -4,6 +4,7 @@
 //
 // Each intent: { id, match(text) -> boolean, usesTime?, run({ text, when, day, runTool }) -> reply }
 
+const { categoryList } = require("../../../utils/taskConstants.js");
 const { timeLabel, shiftKey, weekdayOf, toMinutes } = require("./when.js");
 const { appHelp, TOPICS } = require("../../appHelp.js");
 
@@ -69,6 +70,16 @@ const intents = [
         match: (t) => ABILITY_ASK.test(t) && WRITE_ANY.test(t) && !HOW_TO_DO.test(t) && onlyAbilityWords(t),
         async run() {
             return ABILITY_TEXT;
+        },
+    },
+    {
+        // "what categories are there?", "list the categories" (free)
+        id: "categories",
+        match: (t) => /\bcategor(?:y|ies)\b/.test(t) && !WRITE_VERB.test(t) &&
+            /\b(what|which|list|show|available|options?|there|can|have|exist)\b/.test(t),
+        async run() {
+            const names = categoryList.map((c) => c.charAt(0).toUpperCase() + c.slice(1));
+            return `Tasks and plans can use these categories:\n${names.map((n) => `• ${n}`).join("\n")}\nIf you don't pick one, it goes under Others.`;
         },
     },
     {
@@ -161,7 +172,10 @@ const intents = [
     },
     {
         id: "tasks",
-        match: (t) => !ADVICE.test(t) && !isWrite(t) && /\b(tasks?|to-?dos?|to do list)\b/.test(t),
+        // a question or a "show me" about tasks, not a sentence that mentions one
+        match: (t) => !ADVICE.test(t) && !isWrite(t) && /\b(tasks?|to-?dos?|to do list)\b/.test(t) &&
+            (/\?\s*$/.test(t) || /\b(what|which|show|list|any|how many|do i have|my|left|pending|open|done|missed)\b/.test(t)) &&
+            !/\b(because|there is no|there's no|isn't|is not|just a)\b/.test(t),
         async run({ text, runTool }) {
             const status = /\b(done|completed?|finished)\b/.test(text) ? "completed"
                 : /\b(failed|missed|overdue)\b/.test(text) ? "failed"
