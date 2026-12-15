@@ -14,7 +14,10 @@ const MemoPreview: React.FC = () => {
     const { memos, loading, openModal } = useMemoContext();
     const navigate = useNavigate();
     const [layoutMode, setLayoutMode] = useState<"grid" | "list">("grid");
-    const [alphabetSort, setAlphabetSort] = useState<"none" | "asc" | "desc">("none");
+    // ONE sort at a time: by date (New / Old button) OR by title (A-Z / Z-A button);
+    // pressing one button turns the other off
+    const [sortMode, setSortMode] = useState<"new" | "old" | "az" | "za">("new");
+    const byDate = sortMode === "new" || sortMode === "old";
     const [isMultiDeleteMode, setIsMultiDeleteMode] = useState(false);
     const [selectedMemoIds, setSelectedMemoIds] = useState<Set<string>>(new Set());
     const [busyDelete] = useState(false);
@@ -25,18 +28,14 @@ const MemoPreview: React.FC = () => {
     const visibleMemos = useMemo(() => {
         // the dashboard card shows memos and lists only (no pictures or stickers)
         const notes = memos.filter((memo) => !memo.kind || memo.kind === "memo" || memo.kind === "list");
-        if (alphabetSort === "none") {
-            return notes;
+        if (sortMode === "new" || sortMode === "old") {
+            // by date: newest first (a memo just added shows at the top) or oldest first
+            const made = (memo: (typeof notes)[number]) => new Date(memo.createdAt ?? 0).getTime() || 0;
+            return [...notes].sort((a, b) => (sortMode === "new" ? made(b) - made(a) : made(a) - made(b)));
         }
-
-        const sorted = [...notes].sort((a, b) =>
-            a.title.localeCompare(b.title, undefined, {
-                sensitivity: "base",
-            })
-        );
-
-        return alphabetSort === "asc" ? sorted : sorted.reverse();
-    }, [alphabetSort, memos]);
+        const sorted = [...notes].sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: "base" }));
+        return sortMode === "az" ? sorted : sorted.reverse();
+    }, [sortMode, memos]);
 
     const formatMemoDate = (value: string) =>
         new Date(value).toLocaleDateString("en-US", {
@@ -50,13 +49,10 @@ const MemoPreview: React.FC = () => {
         setSelectedMemoIds(new Set());
     };
 
-    const toggleAlphabetSort = () => {
-        setAlphabetSort((prev) => {
-            if (prev === "none") return "asc";
-            if (prev === "asc") return "desc";
-            return "none";
-        });
-    };
+    // the date button: on (newest first), or flip newest / oldest when already on
+    const pressDate = () => setSortMode((prev) => (prev === "new" ? "old" : prev === "old" ? "new" : "new"));
+    // the title button: on (A-Z), or flip A-Z / Z-A when already on
+    const pressTitle = () => setSortMode((prev) => (prev === "az" ? "za" : prev === "za" ? "az" : "az"));
 
     const toggleMultiDeleteMode = () => {
         setIsMultiDeleteMode((prev) => !prev);
@@ -125,25 +121,27 @@ const MemoPreview: React.FC = () => {
 
                     <button
                         type="button"
-                        className={`btn btn--secondary btn--icon memo-preview-alpha-btn ${alphabetSort !== "none" ? "is-pressed" : ""}`}
-                        onClick={toggleAlphabetSort}
-                        aria-label={
-                            alphabetSort === "none"
-                                ? "Sort memos alphabetically ascending"
-                                : alphabetSort === "asc"
-                                    ? "Sort memos alphabetically descending"
-                                    : "Clear alphabetical memo sorting"
-                        }
-                        data-tooltip={
-                            alphabetSort === "none"
-                                ? "A-Z"
-                                : alphabetSort === "asc"
-                                    ? "Z-A"
-                                    : "Clear alphabetical sort"
-                        }
+                        className={`btn ${byDate ? "btn--primary" : "btn--secondary"} btn--icon memo-preview-alpha-btn`}
+                        onClick={pressDate}
+                        aria-pressed={byDate}
+                        aria-label={byDate ? (sortMode === "new" ? "Newest first; switch to oldest first" : "Oldest first; switch to newest first") : "Sort memos by date, newest first"}
+                        data-tooltip={byDate ? (sortMode === "new" ? "Newest first" : "Oldest first") : "Sort by date"}
                     >
                         <span className="memo-preview-sort-label" aria-hidden="true">
-                            {alphabetSort === "desc" ? "Z-A" : "A-Z"}
+                            {sortMode === "old" ? "Old" : "New"}
+                        </span>
+                    </button>
+
+                    <button
+                        type="button"
+                        className={`btn ${!byDate ? "btn--primary" : "btn--secondary"} btn--icon memo-preview-alpha-btn`}
+                        onClick={pressTitle}
+                        aria-pressed={!byDate}
+                        aria-label={!byDate ? (sortMode === "az" ? "A to Z; switch to Z to A" : "Z to A; switch to A to Z") : "Sort memos by title, A to Z"}
+                        data-tooltip={!byDate ? (sortMode === "az" ? "A to Z" : "Z to A") : "Sort by title"}
+                    >
+                        <span className="memo-preview-sort-label" aria-hidden="true">
+                            {sortMode === "za" ? "Z-A" : "A-Z"}
                         </span>
                     </button>
 
