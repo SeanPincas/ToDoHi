@@ -38,3 +38,35 @@
     font-size: 14px;
     color: var(--danger, #b3261e);
 }
+
+/* B1 strips: flush with the hint and the New task button. The washi tape
+   hangs off each strip's left edge (about a third outside, like it's holding
+   the strip down); the list makes room for that overhang in the page margin
+   (padding in, margin out), so the strips themselves don't move. */
+.task-preset-list.planner-preset-list {
+    padding-left: 12px;
+    margin-left: -12px;
+    /* the scrollbar gets its own lane, never over the bins */
+    --floating-scrollbar-placement: outside;
+    --floating-scrollbar-gap: 4px;
+    margin-right: calc(var(--scrollbar-size, 11px) + 8px);
+}
+
+.task-preset-list .planner-preset {
+    position: relative;
+}
+
+.task-preset-list .planner-preset .planner-preset-tape {
+    position: absolute;
+    left: -11px;
+    top: 50%;
+    width: 32px;
+    height: 15px;
+    pointer-events: none;
+    background-color: color-mix(in srgb, var(--strip) 55%, transparent);
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.12);
+}
+
+.task-preset-list .planner-preset-use {
+    padding-left: 30px;
+}
