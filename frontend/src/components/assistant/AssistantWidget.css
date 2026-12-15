@@ -725,10 +725,19 @@ html body[data-theme="dark"] .assistant-choice-items li {
     margin: 0;
 }
 
-.assistant-usage-rows small {
-    margin-right: 6px;
-    font-size: 12px;
+.assistant-usage-rows dd {
+    font-size: 13px;
     color: var(--text-muted, #6f6a60);
+}
+
+/* the count left is the number that matters */
+.assistant-usage-rows dd b {
+    font-size: 15px;
+    color: var(--text-main, #1b2a4a);
+}
+
+.assistant-usage-head span {
+    font-weight: 700;
 }
 
 .assistant-usage-note {
