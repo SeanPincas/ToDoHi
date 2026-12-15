@@ -8,6 +8,11 @@
 // See context/AI_CONTEXT.md -> AI Assistant Feature: Billing and Cost Rules.
 
 const Anthropic = require("@anthropic-ai/sdk");
+const dns = require("node:dns");
+
+// In Docker, a host's IPv6 address is often unreachable: trying it first makes
+// a fresh connection fail fast ("couldn't connect"). Look up IPv4 first.
+dns.setDefaultResultOrder("ipv4first");
 
 const DEFAULT_MODEL = "claude-haiku-5-5";
 const HAIKU_ONLY = /^claude-haiku-[a-z0-9.-]+$/;

@@ -8,11 +8,12 @@
 // run() resolves { ok: true, data } or { ok: false, error }.
 
 const { callController } = require("./callController.js");
+const { formatClock, formatRange } = require("./timeFormat.js");
 const taskController = require("../controllers/taskController.js");
 const dailyPlanController = require("../controllers/dailyPlanController.js");
 const memoController = require("../controllers/memoController.js");
 const statsController = require("../controllers/statsController.js");
-const { DEFAULT_APP_TIME_ZONE, normalizeResetHour } = require("../utils/resetCycle.js");
+const { DEFAULT_APP_TIME_ZONE, normalizeResetHour, computeRepeatDeadline } = require("../utils/resetCycle.js");
 const { appHelp, TOPICS } = require("./appHelp.js");
 const { validCategories, overwriteExistingPlans } = require("../utils/helpers.js");
 const { MEMO_TITLE_MAX_LENGTH, MEMO_CONTENT_MAX_LENGTH, LIST_MAX_ITEMS, LIST_ITEM_MAX_LENGTH } = require("../utils/memoLimits.js");
@@ -95,7 +96,7 @@ async function call(handler, ctx, extra = {}) {
 
 const listTasks = {
     name: "list_tasks",
-    description: "List the user's To-Do tasks (title, category, status, deadline), optionally only one status.",
+    description: "List the user's To-Do tasks in the order the app shows them (title, category, status, deadline, and for a task made from a plan that plan's time), optionally only one status. A deadline of \"end of today\" is the day's reset: due today.",
     input_schema: {
         type: "object",
         properties: { status: { type: "string", enum: TASK_STATUSES } },
@@ -110,6 +111,24 @@ const listTasks = {
         const counts = { pending: 0, completed: 0, failed: 0 };
         for (const t of all) if (counts[t.status] != null) counts[t.status] += 1;
         const picked = input.status ? all.filter((t) => t.status === input.status) : all;
+        // the day's reset moment (midnight for most) is how the app writes "due
+        // today": say so, not "tomorrow 00:00"
+        const resetHour = normalizeResetHour(ctx.user?.preference?.resetHour ?? 0);
+        const cycleEnd = new Date(computeRepeatDeadline(resetHour, ctx.now ?? new Date(), safeTimeZone(ctx.timeZone))).getTime();
+        const due = (value) => {
+            // no deadline set: it still ends at the day's reset, like every task
+            if (!value) return "end of today";
+            const at = new Date(value).getTime();
+            if (Number.isFinite(cycleEnd) && Math.abs(at - cycleEnd) <= 60 * 1000) return "end of today";
+            return localStamp(value, ctx.timeZone);
+        };
+        // a task made from a plan: that plan's time ("Dinner with family" 18:30-19:00)
+        const linked = picked.filter((t) => t.linkedPlanId && t.linkedPlanDate);
+        const planTimes = new Map();
+        for (const date of [...new Set(linked.map((t) => String(t.linkedPlanDate)))].slice(0, 2)) {
+            const dayRes = await call(dailyPlanController.getDailyPlan, ctx, { params: { date } });
+            for (const p of dayRes.data?.dailyPlan || []) planTimes.set(idOf(p), { date, start: p.startTime, end: p.endTime });
+        }
         return {
             ok: true,
             data: {
@@ -121,7 +140,8 @@ const listTasks = {
                     title: t.title,
                     category: t.category,
                     status: t.status,
-                    deadline: localStamp(t.deadline, ctx.timeZone),
+                    deadline: due(t.deadline),
+                    plan: t.linkedPlanId ? planTimes.get(String(t.linkedPlanId)) : undefined,
                 })),
             },
         };
@@ -139,7 +159,8 @@ const getLastActiveDay = {
         return {
             ok: true,
             data: {
-                day: d.cycleKey ?? null,
+                // the cycle key is "2026-12-14@0" (date @ reset hour): just the date
+                day: d.cycleKey ? String(d.cycleKey).split("@")[0] : null,
                 summary: d.summary ?? null,
                 tasks: (d.tasks || []).slice(0, LIMITS.reviewTasks).map((t) => ({
                     title: t.title,
@@ -188,10 +209,13 @@ const getDayPlan = {
 
 const listMemos = {
     name: "list_memos",
-    description: "List the user's memos (title, kind, short text or list items); optional search words.",
+    description: "List the user's memos (title, kind, short text or list items); optional search words. Set full to get the whole text and every item (to show one memo).",
     input_schema: {
         type: "object",
-        properties: { search: { type: "string", description: "words to look for in titles and text" } },
+        properties: {
+            search: { type: "string", description: "words to look for in titles and text" },
+            full: { type: "boolean", description: "whole text and all items, not a preview" },
+        },
     },
     async run(input = {}, ctx) {
         const res = await call(memoController.getAllMemos, ctx);
@@ -207,14 +231,15 @@ const listMemos = {
             ok: true,
             data: {
                 total: memos.length,
-                memos: memos.slice(0, LIMITS.memos).map((m) => ({
+                memos: memos.slice(0, input.full ? 5 : LIMITS.memos).map((m) => ({
                     id: idOf(m),
                     title: m.title || "",
                     kind: m.kind,
                     category: m.category,
-                    text: m.kind === "list" ? undefined : clip(m.content, LIMITS.memoText),
+                    // a preview, or (full) the whole note, capped for the chat window
+                    text: m.kind === "list" ? undefined : clip(m.content, input.full ? 1500 : LIMITS.memoText),
                     items: m.kind === "list"
-                        ? (m.listItems || []).slice(0, LIMITS.listItems).map((i) => ({ text: i.text, done: Boolean(i.done) }))
+                        ? (m.listItems || []).slice(0, input.full ? 30 : LIMITS.listItems).map((i) => ({ text: i.text, done: Boolean(i.done) }))
                         : undefined,
                 })),
             },
@@ -290,10 +315,10 @@ const colorHex = (name, { paper = false } = {}) => {
 };
 
 const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-const clock = (t) => {
-    const h = Number(t.slice(0, 2));
-    return `${h % 12 === 0 ? 12 : h % 12}:${t.slice(3, 5)} ${h < 12 ? "AM" : "PM"}`;
-};
+/** "HH:mm" -> "2:30 PM" or "14:30": the user's Time Format (timeFormat.js) */
+const clock = (t) => formatClock(t);
+/** a short time range: "4–7 PM", "4:30–5:30 PM", "11 AM–1 PM" (24-hour: "16:00–19:00") */
+const range = (a, b) => formatRange(a, b);
 /**
  * Is this day (and time) already over? Between midnight and the reset hour,
  * "today" is still yesterday's page, so the clock's date is the day after it.
@@ -362,6 +387,30 @@ function freePartInside(plans, start, end) {
 }
 
 /** The nearest free slot of the same length on that day (before or after), or null. */
+/**
+ * The free gap nearest the asked time when none is as long as asked:
+ * at least 30 minutes, not before `now` (today), shorter than asked.
+ * -> null | { start, end }
+ */
+function nearestFreeGap(plans, start, end, now) {
+    const busy = plans.map((p) => [toMin(p.startTime), toMin(p.endTime)]).sort((x, y) => x[0] - y[0]);
+    const from = now ? Math.ceil((toMin(now) + 1) / 5) * 5 : 0; // from the next 5 minutes
+    const gaps = [];
+    let at = from;
+    for (const [a, b] of busy) {
+        if (a > at) gaps.push([at, a]);
+        at = Math.max(at, b);
+    }
+    if (at < 24 * 60 - 1) gaps.push([at, 24 * 60 - 1]);
+    const want = toMin(start);
+    const usable = gaps.filter(([a, b]) => b - a >= 30);
+    if (!usable.length) return null;
+    const [a, b] = usable.sort((x, y) => Math.abs(x[0] - want) - Math.abs(y[0] - want))[0];
+    const len = Math.min(b - a, toMin(end) - toMin(start));
+    const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    return { start: hhmm(a), end: hhmm(a + len) };
+}
+
 function nearestFreeSlot(plans, start, end) {
     const len = toMin(end) - toMin(start);
     const busy = plans.map((p) => [toMin(p.startTime), toMin(p.endTime)]);
@@ -384,12 +433,67 @@ const cleanTitle = (v, max) => {
     const cut = t.split(/\s*(?:\.{2,}|…)\s*/)[0].replace(/^(?:please|pls|plz)\s+/i, "").replace(CHATTER, "").replace(/[.!,]+$/, "").trim();
     return (cut || t).slice(0, max);
 };
+/** a title that isn't one ("<UNKNOWN>", "untitled", "memo", "n/a"…): ask for it instead */
+const PLACEHOLDER = /^(?:<[^>]*>|\[[^\]]*\]|unknown|untitled|no title|none|null|undefined|n\/?a|tbd|tba|something|anything|title|name|new|(?:a |an |new |my )?(?:memo|note|task|to-?do|plan|daily plan|block|item|entry|thing))$/i;
+const needsTitle = (title, kind) =>
+    !title || PLACEHOLDER.test(title.trim())
+        ? { ok: false, error: "needs_title", data: { message: `What should the ${kind} be called?`, question: `What should the ${kind} be called?`, kind } }
+        : null;
+
 const category = (v) => (validCategories.includes(String(v || "").toLowerCase()) ? String(v).toLowerCase() : "others");
 
 // Write tools: `prepare` checks everything (and, for plans, clashes) WITHOUT
 // saving and returns what would be added; `run` saves it. Todo-kun only
 // prepares; the person confirms with a button (POST /api/assistant/confirm),
 // which runs them. Nothing is added without that click.
+
+/**
+ * The picture for a clash choice, drawn by the app like the planner's own
+ * clash screen: one row per plan (the new one first), ghost (dashed) parts
+ * for time a plan loses, red bands where the asked time overlaps.
+ *   mode "replace": the new plan takes `range`; old plans are trimmed / removed
+ *   mode "keep":    old plans stay; the new plan gets `range` (the rest of the
+ *                   asked time shows as given up)
+ * -> { lo, hi, bands, rows: [{ key, name, role, dot, segs: [{ s, e, ghost? }], removed? }] }
+ */
+function clashTimeline({ title, dot, asked, range, clashes, mode }) {
+    const minus = ([a, b], keep) => {
+        // the parts of [a, b] not covered by the `keep` ranges
+        const out = [];
+        let at = a;
+        for (const [ks, ke] of [...keep].sort((x, y) => x[0] - y[0])) {
+            if (ke <= at || ks >= b) continue;
+            if (ks > at) out.push([at, Math.min(ks, b)]);
+            at = Math.max(at, ke);
+        }
+        if (at < b) out.push([at, b]);
+        return out;
+    };
+    const rows = [];
+    const newSegs = [{ s: range[0], e: range[1] }];
+    if (mode === "keep") for (const [gs, ge] of minus(asked, [range])) newSegs.push({ s: gs, e: ge, ghost: true });
+    rows.push({ key: "new", name: title, role: "new", dot, segs: newSegs });
+    for (const p of clashes) {
+        const own = [toMin(p.startTime), toMin(p.endTime)];
+        if (mode === "keep") {
+            rows.push({ key: idOf(p) || p.title, name: p.title, role: "old", dot: p.containerColor || "#a6a6a6", segs: [{ s: own[0], e: own[1] }] });
+            continue;
+        }
+        const left = overwriteExistingPlans([p], range[0], range[1]).map((q) => [toMin(q.startTime), toMin(q.endTime)]);
+        const segs = [
+            ...left.map(([a, b]) => ({ s: a, e: b })),
+            ...minus(own, left).map(([a, b]) => ({ s: a, e: b, ghost: true })),
+        ];
+        rows.push({ key: idOf(p) || p.title, name: p.title, role: "old", dot: p.containerColor || "#a6a6a6", segs, removed: !left.length || undefined });
+    }
+    const all = rows.flatMap((r) => r.segs.flatMap((g) => [g.s, g.e])).concat(asked);
+    const lo = Math.max(0, Math.min(...all) - 30);
+    const hi = Math.min(24 * 60, Math.max(...all) + 30);
+    const bands = clashes
+        .map((p) => [Math.max(asked[0], toMin(p.startTime)), Math.min(asked[1], toMin(p.endTime))])
+        .filter(([a, b]) => b > a);
+    return { lo, hi, bands, rows };
+}
 
 const createTask = {
     name: "create_task",
@@ -409,7 +513,8 @@ const createTask = {
     write: true,
     async prepare(input = {}, ctx) {
         const title = cleanTitle(input.title, TASK_TITLE_MAX);
-        if (!title) return { ok: false, error: "A task needs a title." };
+        const noTitle = needsTitle(title, "task");
+        if (noTitle) return noTitle;
         const { todayKey } = dayContext(ctx.user, ctx.timeZone, ctx.now);
         let date = input.deadline_date || null;
         const time = input.deadline_time || null;
@@ -511,7 +616,8 @@ const addPlan = {
         const { todayKey } = dayContext(ctx.user, ctx.timeZone, ctx.now);
         const date = input.date || todayKey;
         const { start, end } = input;
-        if (!title) return { ok: false, error: "A plan needs a title." };
+        const noTitle = needsTitle(title, "plan");
+        if (noTitle) return noTitle;
         if (!isValidDateKey(date)) return { ok: false, error: "date must be YYYY-MM-DD" };
 
         // no start, no end, or neither: the Add card opens with the time that
@@ -570,51 +676,96 @@ const addPlan = {
         if (clashes.length && !input.replace) {
             const slot = nearestFreeSlot(plans, start, end);
             const newName = `"${short(title)}"`;
-            const others = clashes.map((p) => `"${short(p.title)}" (${clock(p.startTime)}–${clock(p.endTime)})`).join(" and ");
-            const question = `${newName} clashes with ${others}.`;
-            // 1st: the time the person asked for (old plan trimmed or removed);
-            // recommended only when nothing is removed. Last: move to a free time.
+            const tiny = (t) => t; // the summary line wraps on the card, so no cutting
+            // short: one line; the picture on the card shows which plans
+            const question = `${newName} ${range(start, end)} clashes with ${clashes.length === 1 ? `"${short(clashes[0].title)}"` : `${clashes.length} plans`}.`;
+            // fuller text for Claude's memory of the card (not shown on it)
+            const listed = clashes.map((p) => `"${short(p.title)}" ${range(p.startTime, p.endTime)}`).join(", ");
             const one = effects.length === 1 ? effects[0] : null;
+            // the pictures (like the planner's clash screen)
+            const asked = [toMin(start), toMin(end)];
+            const dot = colorHex(clean.color) || "#1b2a4a";
+            const picture = (r, mode) => clashTimeline({ title: short(title), dot, asked, range: r, clashes, mode });
+            const go = (a, b) => `plan ${title} ${dayName === "today" || dayName === "tomorrow" ? dayName : date} ${spoken(a)}-${spoken(b)}`;
+
+            // 1st: the asked time (old plans trimmed / removed); recommended only when nothing is removed
+            const trimmed = effects.filter((e) => !e.removed).map((e) => tiny(e.title));
+            const removed = effects.filter((e) => e.removed).map((e) => tiny(e.title));
             const options = [
                 {
-                    label: one ? `${one.removed ? "Replace" : "Shorten"} "${one.title}"` : `Make room for ${newName}`,
-                    description: `${effectText[0].toUpperCase()}${effectText.slice(1)}, and ${newName} takes ${clock(start)}–${clock(end)}.`,
+                    label: one ? `${one.removed ? "Replace" : "Shorten"} "${tiny(one.title)}"` : "Make room",
+                    summary: [trimmed.length && `trims ${trimmed.join(", ")}`, removed.length && `removes ${removed.join(", ")}`].filter(Boolean).join(" · "),
+                    description: `${newName} takes ${range(start, end)}; ${effectText}.`,
                     recommended: effects.every((e) => !e.removed),
                     message: `use the new plan: ${title} ${clock(start)}–${clock(end)}`,
                     proposal: { items: [itemFor({ ...clean, replace: true }, ` (${effectText})`)] },
+                    timeline: picture(asked, "replace"),
                 },
             ];
-            // 2nd: keep the asked time but only its free part (no other plan changes)
+            // 2nd: only the free part of the asked time (nothing else changes)
             const part = freePartInside(plans, start, end);
             if (part) {
-                const next = clashes.find((p) => toMin(p.startTime) === toMin(part.end));
-                const prev = clashes.find((p) => toMin(p.endTime) === toMin(part.start));
-                const why = next
-                    ? `Ends when "${short(next.title)}" starts.`
-                    : prev
-                        ? `Starts when "${short(prev.title)}" ends.`
-                        : "Only the free part of that time.";
                 options.push({
-                    label: `Fit ${newName} in ${clock(part.start)}–${clock(part.end)}`,
-                    description: `${why} Your other plans stay as they are.`,
-                    message: `plan ${title} ${dayName === "today" || dayName === "tomorrow" ? dayName : date} ${spoken(part.start)}-${spoken(part.end)}`,
+                    label: `Fit in ${range(part.start, part.end)}`,
+                    summary: "only the free part · others untouched",
+                    description: `${newName} at ${range(part.start, part.end)}, the free part of the asked time. Other plans stay.`,
+                    message: go(part.start, part.end),
                     proposal: { items: [itemFor({ ...clean, start: part.start, end: part.end })] },
+                    timeline: picture([toMin(part.start), toMin(part.end)], "keep"),
                 });
             }
-            if (slot) {
+            // 3rd: the nearest free time as long as asked, else the nearest shorter gap
+            const len = (m) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ""}` : `${m}m`);
+            const gap = slot ? null : nearestFreeGap(plans, start, end, date === todayKey ? dayContext(ctx.user, ctx.timeZone, ctx.now).nowTime : null);
+            const move = slot || gap;
+            const sameAsFit = part && move && move.start === part.start && move.end === part.end;
+            if (move && !sameAsFit) {
+                const mins = toMin(move.end) - toMin(move.start);
                 options.push({
-                    label: `Move ${newName} to ${clock(slot.start)}–${clock(slot.end)}`,
-                    description: "The nearest free time. Your other plans stay as they are.",
-                    message: `plan ${title} ${dayName === "today" || dayName === "tomorrow" ? dayName : date} ${spoken(slot.start)}-${spoken(slot.end)}`,
-                    proposal: { items: [itemFor({ ...clean, start: slot.start, end: slot.end })] },
+                    label: `Move to ${range(move.start, move.end)}`,
+                    summary: slot ? "nearest free time · others untouched" : `only ${len(mins)} free there · others untouched`,
+                    description: `${newName} at ${range(move.start, move.end)}${slot ? ", the nearest free time" : `, the nearest free gap (${len(mins)}, shorter than asked)`}. Other plans stay.`,
+                    message: go(move.start, move.end),
+                    proposal: { items: [itemFor({ ...clean, start: move.start, end: move.end })] },
+                    timeline: picture([toMin(move.start), toMin(move.end)], "keep"),
                 });
             }
+            // with 2+ clashes: tick which plans it takes time from (the others stay)
+            if (clashes.length > 1) {
+                options.push({
+                    label: "Choose which plans",
+                    summary: "tick the plans it takes time from · the rest stay",
+                    description: `Choose which of ${listed} "${short(title)}" takes time from; the others stay as they are.`,
+                    message: `plan ${title}`,
+                    pickPlans: {
+                        title: short(title),
+                        dot,
+                        asked,
+                        plan: clean,
+                        clashes: clashes.map((p) => ({
+                            key: idOf(p) || p.title,
+                            title: p.title,
+                            start: toMin(p.startTime),
+                            end: toMin(p.endTime),
+                            dot: p.containerColor || "#a6a6a6",
+                        })),
+                    },
+                });
+            }
+            // always: set the times yourself on the Add card (like the planner)
+            options.push({
+                label: "Pick another time",
+                summary: "set start and end yourself",
+                description: "Set the start and end on the Add card.",
+                message: `plan ${title}`,
+                proposal: { items: [{ ...itemFor(clean), needsTimes: true }] },
+            });
             return {
                 ok: false,
                 error: "conflict",
                 data: {
                     conflict: clashes.map((p) => ({ title: p.title, start: p.startTime, end: p.endTime })),
-                    message: question,
+                    message: `${question} (${listed})`,
                     question,
                     options,
                 },
@@ -686,7 +837,8 @@ const createMemo = {
     write: true,
     async prepare(input = {}) {
         const title = cleanTitle(input.title, MEMO_TITLE_MAX_LENGTH);
-        if (!title) return { ok: false, error: "A memo needs a title." };
+        const noTitle = needsTitle(title, "memo");
+        if (noTitle) return noTitle;
         const items = Array.isArray(input.items)
             ? input.items.map((t) => cleanTitle(t, LIST_ITEM_MAX_LENGTH)).filter(Boolean).slice(0, LIST_MAX_ITEMS)
             : [];

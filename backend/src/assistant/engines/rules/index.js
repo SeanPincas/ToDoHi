@@ -9,7 +9,7 @@
 //     a typed "pm" / "evening" / "9:30 pm" can finish the question.
 
 const { parseWhen, applyAnswer, timeLabel } = require("./when.js");
-const { intents, isGreetingOrHelp, HELP_TEXT } = require("./intents.js");
+const { intents, isGreetingOrHelp, HELP_TEXT, thanksReply } = require("./intents.js");
 const { matchAdd, askAddType, splitAdds, planOvernight, repeatReply } = require("./adds.js");
 
 const MAX_ADDS = 3; // things added per message, at most (same as Claude and /confirm)
@@ -74,6 +74,59 @@ function parseEnd(message, start) {
     return from >= 18 * 60 && h < 12 ? { overnight: hhmm(h * 60 + m) } : { error: "before-start" };
 }
 
+/**
+ * A follow-up that only gives a new day / time ("for tomorrow then", "make it
+ * 7pm instead", "how about friday?") for the person's previous request:
+ * that request again, with the new day / time put in. -> message | null
+ */
+const FILLER = /\b(for|then|instead|at|on|in|from|make it|make that|do it|how about|what about|maybe|please|pls|ok|okay|just|it|that|the|same|but|and|so|rather|no|yes|yeah|sure)\b/g;
+function redoWithNewTime(message, history, day) {
+    const turns = Array.isArray(history) ? history : [];
+    const prev = [...turns].reverse().find((t) => t?.role === "user" && typeof t.text === "string");
+    if (!prev || !turns.slice(-3).some((t) => t?.role === "assistant")) return null;
+    const cur = message.toLowerCase().trim();
+    const w = parseWhen(cur, day);
+    if (!w.dateText && !w.timeText) return null;
+    // nothing else said: only the day / time and small words
+    let rest = cur;
+    for (const part of [w.dateText, w.timeText, w.endText]) if (part) rest = rest.replace(part, " ");
+    if (rest.replace(FILLER, " ").replace(/[^a-z0-9]+/g, " ").trim()) return null;
+    // the previous request must have been an add (a plan, task or memo)
+    if (!/\b(add|plan|schedule|create|make|remind|put|task|memo|note)\b/i.test(prev.text)) return null;
+    const before = parseWhen(prev.text.toLowerCase(), day);
+    let out = ` ${prev.text} `;
+    const swap = (oldPart, newPart) => {
+        if (!newPart) return;
+        const at = oldPart ? out.toLowerCase().indexOf(oldPart) : -1;
+        out = at >= 0 ? out.slice(0, at) + newPart + out.slice(at + oldPart.length) : `${out} ${newPart}`;
+    };
+    swap(before.dateText, w.dateText);
+    swap(before.timeText, w.timeText);
+    return out.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * "add a memo for me please", "create a task", "make me a plan": something to
+ * add but no title -> "memo" | "task" | "plan" | null
+ */
+const NO_TITLE = /^(?:please\s+|hey\s+)?(?:todo[-\s]?kun[,!:]?\s+)?(?:can you\s+|could you\s+|i want to\s+|i'd like to\s+|let'?s\s+)?(?:add|create|make|write|give|put|set up|new|start)(?:\s+me)?\s+(?:a\s+|an\s+|another\s+|one\s+)?(?:new\s+)?(memo|note|task|to-?do|daily plan|plan)(?:\s+(?:for me|for myself|please|pls|now))*$/i;
+function titleMissing(message) {
+    const t = message.toLowerCase()
+        .replace(/(?:[\s,.!]+(?:please+|pl[sz]+|thanks*|thank you|thx|ty+|po|lol))+[\s,.!]*$/i, "")
+        .replace(/[\s,.!?]+$/, "")
+        .trim();
+    const m = t.match(NO_TITLE);
+    if (!m) return null;
+    return /memo|note/.test(m[1]) ? "memo" : /plan/.test(m[1]) ? "plan" : "task";
+}
+
+/** Our last turn asked "What should the memo be called?" -> its kind, or null. */
+function titleQuestion(history) {
+    const last = Array.isArray(history) ? history[history.length - 1] : null;
+    const c = last && last.role === "assistant" ? last.clarify : null;
+    return c && c.raw === "need-title" && ["task", "plan", "memo"].includes(c.kind) ? c.kind : null;
+}
+
 /** Our last turn asked "What time will it end?" -> the plan draft, or null. */
 function endQuestion(history) {
     const last = Array.isArray(history) ? history[history.length - 1] : null;
@@ -125,6 +178,36 @@ async function reply({ message, history, ctx }) {
     const runTool = (name, input) => ctx.runTool(name, input, ctx);
     const prepare = (name, input) => ctx.prepareWrite(name, input, ctx);
 
+    // "What should the memo be called?" -> the answer is the title
+    const titleKind = titleQuestion(history);
+    if (titleKind) {
+        const name = message.trim().replace(/^["“'](.*)["”']$/, "$1").replace(/[.!]+$/, "").trim();
+        // a question or a new request instead of a name: handled as usual below
+        if (name && name.length <= 100 && !/\?\s*$/.test(name) && !titleMissing(name) &&
+            !/^(?:add|create|make|plan|schedule|remind|what|show|list|how|why|when|where|cancel|never ?mind|no)\b/i.test(name)) {
+            if (titleKind === "memo") {
+                // a named memo: "Any description?" next, as for "add memo title Dancing"
+                const memo = await ctx.prepareWrite("create_memo", { title: name }, ctx);
+                if (!memo.ok && memo.error === "needs_description") {
+                    return {
+                        matched: true,
+                        reply: memo.data.question,
+                        actions: [],
+                        clarify: { raw: "memo-desc", original: message, question: memo.data.question, options: memo.data.options, memo: memo.data.memo },
+                    };
+                }
+            }
+            const redo = titleKind === "memo" ? `memo: ${name}` : titleKind === "plan" ? `create a plan called "${name}"` : `add task "${name}"`;
+            return reply({ message: redo, history: [], ctx });
+        }
+    }
+    // "add a memo for me please": no title yet -> ask for it (free)
+    const missing = titleMissing(message);
+    if (missing) {
+        const question = `What should the ${missing} be called?`;
+        return { matched: true, reply: question, actions: [], clarify: { raw: "need-title", original: message, options: [], kind: missing } };
+    }
+
     // the answer to "What time will it end?"
     const draft = endQuestion(history);
     const end = draft && parseEnd(message, draft.start);
@@ -155,13 +238,19 @@ async function reply({ message, history, ctx }) {
         return { matched: true, reply: `${what} for ${plan.item.when}?`, actions: [], proposal: { items } };
     }
 
-    const resolved = answerToClarify(message, history, day);
+    // "for tomorrow then", "make it 7pm", "how about friday?": only a new day
+    // or time for the request just before, so redo that request with it
+    const resolved = answerToClarify(message, history, day) ?? redoWithNewTime(message, history, day);
     const msg = resolved ?? message;
     const text = msg.toLowerCase().replace(/\s+/g, " ").trim();
     // a follow-up to what was just said (not a plain pick like "2"): Claude
     // Todo-kun spoke in the last few turns (a failed send leaves the person's
     // own message last, so don't look at the very last turn only)
     const afterTodo = Array.isArray(history) && history.slice(-3).some((turn) => turn?.role === "assistant");
+    // "thanks", "ok", "great": a friendly reply, free
+    const thanks = !resolved && thanksReply(text);
+    if (thanks) return { matched: true, reply: thanks, actions: [] };
+
     if (!resolved && afterTodo && FOLLOW_UP.test(text) && !isGreetingOrHelp(text)) {
         return { matched: false, message: msg };
     }
@@ -238,6 +327,7 @@ async function reply({ message, history, ctx }) {
             if (!when.start) continue;
         }
         const answer = await intent.run({ text, when, day, runTool });
+        if (answer == null) continue; // not for this intent after all (e.g. no such task)
         return { matched: true, reply: answer, actions: [], resolvedMessage: resolved ? msg : undefined };
     }
 
@@ -253,4 +343,4 @@ async function reply({ message, history, ctx }) {
 /** What "rules" mode says when nothing matched (hybrid sends these to Claude). */
 const FALLBACK_TEXT = `I didn't catch that one. ${HELP_TEXT.replace(/^Hi! I'm Todo-kun, your AI helper\. /, "")}`;
 
-module.exports = { reply, FALLBACK_TEXT };
+module.exports = { reply, FALLBACK_TEXT, redoWithNewTime };

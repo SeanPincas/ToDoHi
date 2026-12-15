@@ -16,6 +16,7 @@
 // "this morning", "evening"). Bare numbers without "at" / a colon / am-pm are
 // not times ("add 3 eggs").
 
+const { formatClock } = require("../../timeFormat.js");
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const WEEKDAY_SHORT = { sun: 0, mon: 1, tue: 2, tues: 2, wed: 3, thu: 4, thur: 4, thurs: 4, fri: 5, sat: 6 };
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -56,10 +57,9 @@ const fromMinutes = (mins) => {
 };
 
 /** "17:30" -> "5:30 PM" */
+/** "HH:mm" -> "2:30 PM" or "14:30": the user's Time Format (assistant/timeFormat.js) */
 function timeLabel(hhmm) {
-    const h = Number(hhmm.slice(0, 2));
-    const suffix = h < 12 ? "AM" : "PM";
-    return `${h % 12 === 0 ? 12 : h % 12}:${hhmm.slice(3, 5)} ${suffix}`;
+    return formatClock(hhmm);
 }
 
 // ----------------------------- dates -----------------------------

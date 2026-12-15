@@ -54,6 +54,13 @@ function dayName(key, todayKey) {
     return `${WEEKDAY_NAMES[weekdayOf(key)]}, ${MONTH_NAMES[m - 1]} ${d}`;
 }
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+/** "Tue, Dec 15, 2026": the day spelled out, so an answer is never vague about which day */
+function fullDate(key) {
+    const [y, m, d] = key.split("-").map(Number);
+    return `${WEEKDAY_NAMES[weekdayOf(key)]}, ${MONTH_NAMES[m - 1]} ${d}, ${y}`;
+}
+/** a day other than today in the question ("tomorrow", "friday", "dec 20", "last week") */
+const OTHER_DAY = /\b(tomorrow|tmrw|tonight's|next|last week|this week|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2})\b/;
 const span = (p) => `${timeLabel(p.start)}–${timeLabel(p.end)}`;
 const bullets = (lines) => lines.map((l) => `• ${l}`).join("\n");
 const listNames = (items, max = 5) => {
@@ -62,6 +69,91 @@ const listNames = (items, max = 5) => {
 };
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const SORRY = "I couldn't read that part of your notebook just now. Please try again in a moment.";
+
+/**
+ * A task the message names: a quoted title, or a title whose words are all in
+ * the message ("water plants" finds "Water the plants"). The longest match wins.
+ * -> the task (from list_tasks) | null
+ */
+const SMALL_WORDS = new Set(["the", "a", "an", "my", "to", "of", "and", "for", "on", "in", "at", "with"]);
+const wordsOf = (t) => t.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w && !SMALL_WORDS.has(w));
+async function namedTask(text, runTool) {
+    const res = await runTool("list_tasks", {});
+    if (!res.ok) return null;
+    const tasks = res.data.tasks || [];
+    const quoted = text.match(/["“]([^"“”]+)["”]/);
+    if (quoted) {
+        const q = quoted[1].trim().toLowerCase();
+        const hit = tasks.find((t) => t.title.toLowerCase() === q) || tasks.find((t) => t.title.toLowerCase().includes(q));
+        if (hit) return hit;
+    }
+    const said = new Set(wordsOf(text));
+    const hits = tasks.filter((t) => {
+        const w = wordsOf(t.title);
+        return w.length && w.every((x) => said.has(x) || said.has(x.replace(/s$/, "")) || said.has(`${x}s`));
+    });
+    if (hits.length) return hits.sort((a, b) => wordsOf(b.title).length - wordsOf(a.title).length)[0];
+    // fallback: a word of the question that only ONE task has ("resume" -> "Update my resume")
+    const QUESTION_WORDS = new Set(["is", "are", "what", "about", "task", "tasks", "done", "yet", "today", "did", "i", "finish", "finished", "completed", "complete", "open", "still", "pending", "it", "how", "status", "check", "has", "been", "was", "me", "show", "this", "that"]);
+    const keys = [...said].filter((w) => w.length > 2 && !QUESTION_WORDS.has(w));
+    const partial = tasks.filter((t) => wordsOf(t.title).some((w) =>
+        keys.includes(w) || keys.includes(w.replace(/s$/, "")) || keys.some((k) => k.length >= 3 && w.startsWith(k))));
+    return partial.length === 1 ? partial[0] : null;
+}
+
+/** one task's status, in a sentence: done / still open (and when it's due) / missed */
+function describeTask(task, day) {
+    const name = `"${task.title}"`;
+    if (task.status === "completed") return `Yes, ${name} is done for today. ✓`;
+    if (task.status === "failed") return `${name} was missed. You can bring it back from Review Last Active Day.`;
+    // a task made from a plan: say when that plan is, relative to now
+    if (task.plan?.start && task.plan?.end) {
+        const now = toMinutes(day.nowTime);
+        const s = toMinutes(task.plan.start);
+        const e = toMinutes(task.plan.end);
+        const span = `${timeLabel(task.plan.start)}–${timeLabel(task.plan.end)}`;
+        const onDay = task.plan.date && task.plan.date !== day.todayKey ? dayName(task.plan.date, day.todayKey) : "today";
+        const left = (m) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ""}` : `${m}m`);
+        const when = onDay !== "today" ? `planned ${onDay}, ${span}`
+            : now < s ? `planned ${span} today, starts in ${left(s - now)}`
+                : now < e ? `on now (${span}), ${left(e - now)} left`
+                    : `its plan time (${span}) has passed; still due today`;
+        return `Not yet: ${name} is still open: ${when}.`;
+    }
+    // every task ends at the day's reset: "no deadline" still means due today
+    const reset = timeLabel(`${String(day.resetHour ?? 0).padStart(2, "0")}:00`);
+    let due = `due today (by the ${reset} reset)`;
+    if (!task.deadline || task.deadline === "end of today") due = `due today (by the ${reset} reset)`;
+    else if (task.deadline) {
+        const [date, time] = String(task.deadline).split(" ");
+        const when = date === day.todayKey ? "today" : dayName(date, day.todayKey);
+        due = `due ${when}${time ? ` at ${timeLabel(time)}` : ""}`;
+    }
+    return `Not yet: ${name} is still open, ${due}.`;
+}
+
+/** what to search for: a quoted phrase, else the words after "word", "named", "for"… */
+function searchTerm(text) {
+    const quoted = text.match(/["“']([^"“”']{1,60})["”']/);
+    if (quoted) return quoted[1].trim();
+    const m = text.match(/\b(?:the words?|named|called|titled|containing|contains|about|with|for)\s+(.+?)[\s?.!]*$/);
+    if (!m) return null;
+    let term = m[1];
+    // "the word online" -> "online" (strip every leading small word)
+    while (/^(?:a|an|the|word|words|named|called|titled)\s+/i.test(term)) term = term.replace(/^(?:a|an|the|word|words|named|called|titled)\s+/i, "");
+    term = term.replace(/\s+(?:in it|in them|please|pls)$/i, "").trim();
+    return term && term.length <= 60 && !/^(tasks?|plans?|memos?|notes?|anything|something)$/.test(term) ? term : null;
+}
+
+/** a task's status in a few words, for lists: "open, due today at 7:10 PM" */
+function taskState(task, day) {
+    if (task.status === "completed") return "done";
+    if (task.status === "failed") return "missed";
+    if (task.plan?.start) return `open, planned ${timeLabel(task.plan.start)}–${timeLabel(task.plan.end)}`;
+    if (!task.deadline || task.deadline === "end of today") return "open, due today";
+    const [date, time] = String(task.deadline).split(" ");
+    return `open, due ${date === day.todayKey ? "today" : dayName(date, day.todayKey)}${time ? ` at ${timeLabel(time)}` : ""}`;
+}
 
 const intents = [
     {
@@ -129,7 +221,9 @@ const intents = [
                 ? `Still ahead today:\n${bullets(ahead.map((p) => `${timeLabel(p.start)} ${p.title}`))}`
                 : "No plans left today.");
             if (pending.length) {
-                parts.push(`${plural(tasks.data.total, "To-Do task")} still open: ${listNames(pending)}.`);
+                const shown = pending.slice(0, 8);
+                const more = tasks.data.total > shown.length ? `\n…and ${tasks.data.total - shown.length} more.` : "";
+                parts.push(`${plural(tasks.data.total, "To-Do task")} still open:\n${bullets(shown.map((t) => t.title))}${more}`);
             }
             return parts.join("\n");
         },
@@ -155,7 +249,8 @@ const intents = [
     {
         id: "last_active_day",
         match: (t) => !isWrite(t) &&
-            /\bwhat did i (miss|do|finish|get done)\b|\blast active day\b|\bhow did yesterday go\b|\byesterday'?s tasks\b|\bmissed\b/.test(t),
+            (/\bwhat did i (miss|do|finish|get done)\b|\blast active day\b|\bhow did yesterday go\b|\byesterday'?s tasks\b|\bmissed\b/.test(t) ||
+                (/\byesterday\b/.test(t) && /\b(tasks?|to-?dos?|done|finished|completed?|missed|did)\b/.test(t))),
         async run({ day, runTool }) {
             const res = await runTool("get_last_active_day", {});
             if (!res.ok) return SORRY;
@@ -163,11 +258,93 @@ const intents = [
             if (!tasks.length) return "Nothing to review from your last active day.";
             const done = tasks.filter((t) => t.status === "completed");
             const missed = tasks.filter((t) => t.status === "failed");
-            const name = key ? dayName(key, day.todayKey) : "your last active day";
-            const lines = [`${capital(name)}: ${done.length} done, ${missed.length} missed.`];
-            if (missed.length) lines.push(`Missed: ${listNames(missed)}.`);
+            // the real date: the last active day isn't always yesterday
+            const name = key ? `${capital(dayName(key, day.todayKey))}${dayName(key, day.todayKey).includes(",") ? "" : ` (${fullDate(key)})`}` : "Your last active day";
+            const lines = [`${name}: ${done.length} done, ${missed.length} missed.`];
+            // bullets, one task per line (8 at most, then "…and N more")
+            const list = (items) => `${bullets(items.slice(0, 8).map((t) => t.title))}${items.length > 8 ? `\n…and ${items.length - 8} more.` : ""}`;
+            if (done.length) lines.push(`Done:\n${list(done)}`);
+            if (missed.length) lines.push(`Missed:\n${list(missed)}`);
             if (missed.length) lines.push("You can bring them back from Review Last Active Day.");
             return lines.join("\n");
+        },
+    },
+    {
+        // "search tasks for online", "any task named birthday?", "find memos about rice":
+        // every match, in tasks / memos / today's plans (or only the kind named)
+        id: "search",
+        match: (t) => !isWrite(t) &&
+            (/^(?:can you\s+|could you\s+|please\s+)?(?:search|find|look for|look up|lookup)\b/.test(t) ||
+                /\b(?:any|are there|is there|do i have)\b.*\b(?:tasks?|plans?|memos?|notes?)\b.*\b(?:named|called|titled|with the word|containing|about)\b/.test(t) ||
+                /\bwith the words?\b/.test(t)),
+        async run({ text, day, runTool }) {
+            const term = searchTerm(text);
+            if (!term) return "What should I search for? For example: search tasks for \"online\".";
+            const q = term.toLowerCase();
+            const only = /\btasks?\b/.test(text) ? "task" : /\b(memos?|notes?)\b/.test(text) ? "memo" : /\bplans?\b/.test(text) ? "plan" : null;
+            const has = (s) => String(s || "").toLowerCase().includes(q);
+            const sections = [];
+            let count = 0;
+            if (!only || only === "task") {
+                const res = await runTool("list_tasks", {});
+                const hits = res.ok ? res.data.tasks.filter((t) => has(t.title)) : [];
+                count += hits.length;
+                if (hits.length) sections.push(`Tasks:\n${bullets(hits.slice(0, 8).map((t) => `${t.title} (${taskState(t, day)})`))}`);
+            }
+            if (!only || only === "memo") {
+                const res = await runTool("list_memos", { search: q });
+                const hits = res.ok ? res.data.memos : [];
+                count += hits.length;
+                if (hits.length) sections.push(`Memos:\n${bullets(hits.slice(0, 8).map((m) => `${m.title}${m.kind === "list" ? " (checklist)" : ""}`))}`);
+            }
+            if (!only || only === "plan") {
+                const res = await runTool("get_day_plan", { date: day.todayKey });
+                const hits = res.ok ? res.data.plans.filter((p) => has(p.title)) : [];
+                count += hits.length;
+                if (hits.length) sections.push(`Today's plans:\n${bullets(hits.slice(0, 8).map((p) => `${p.title} (${span(p)})`))}`);
+            }
+            const where = only ? `${only}s` : "tasks, memos or today's plans";
+            if (!count) return `Nothing in your ${only === "plan" ? "today's plans" : where} matches "${term}".`;
+            return `${count === 1 ? "1 match" : `${count} matches`} for "${term}":\n${sections.join("\n")}`;
+        },
+    },
+    {
+        // "show me Caldereta Recipe", "what does my grocery memo say?", "open the workout memo"
+        id: "memo_detail",
+        match: (t) => !isWrite(t) &&
+            (/\b(?:show|open|read|see|view|display)\b.*\b(?:memo|note|description|recipe|list|content)\b/.test(t) ||
+                /\bwhat(?:'s| is| does)\b.*\b(?:memo|note)\b.*\b(?:say|says|in it)?/.test(t) ||
+                /\b(?:memo|note)\b.*\b(?:says?|description|content|details)\b/.test(t)),
+        async run({ text, runTool }) {
+            const res = await runTool("list_memos", {});
+            if (!res.ok) return null;
+            const said = new Set(wordsOf(text));
+            const quoted = text.match(/["“]([^"“”]+)["”]/)?.[1]?.toLowerCase();
+            const pick = res.data.memos
+                .map((m) => ({ m, w: wordsOf(m.title) }))
+                .filter(({ m, w }) => (quoted ? m.title.toLowerCase().includes(quoted) : w.length && w.every((x) => said.has(x) || said.has(x.replace(/s$/, "")))))
+                .sort((a, b) => b.w.length - a.w.length)[0]?.m;
+            if (!pick) return null; // no memo of theirs named: the next intent / Claude
+            const full = await runTool("list_memos", { search: pick.title.toLowerCase(), full: true });
+            const memo = (full.ok ? full.data.memos.find((m) => m.title === pick.title) : null) || pick;
+            if (memo.kind === "list") {
+                const items = memo.items || [];
+                return `"${memo.title}" (checklist):\n${items.length ? items.map((i) => `${i.done ? "✓" : "•"} ${i.text}`).join("\n") : "No items yet."}`;
+            }
+            return `"${memo.title}":\n${memo.text || "(no text, just its title)"}`;
+        },
+    },
+    {
+        // "what about dinner with fam?", "is gym done?", "did i finish the laundry?":
+        // ONE task, named without the word "task". Not one of theirs: run gives
+        // null and the message goes on to the next intent (or Claude).
+        id: "one_task",
+        match: (t) => !isWrite(t) && !ADVICE.test(t) &&
+            /^(?:and\s+|so\s+|ok\s+)?(?:what about|how about|is|did i|have i|has|status of|check)\b/.test(t) &&
+            !/\b(plan|plans|planner|memo|memos|streak|stats?|today|tomorrow|yesterday|week)\b\s*\??$/.test(t),
+        async run({ text, day, runTool }) {
+            const one = await namedTask(text, runTool);
+            return one ? describeTask(one, day) : null;
         },
     },
     {
@@ -175,8 +352,13 @@ const intents = [
         // a question or a "show me" about tasks, not a sentence that mentions one
         match: (t) => !ADVICE.test(t) && !isWrite(t) && /\b(tasks?|to-?dos?|to do list)\b/.test(t) &&
             (/\?\s*$/.test(t) || /\b(what|which|show|list|any|how many|do i have|my|left|pending|open|done|missed)\b/.test(t)) &&
-            !/\b(because|there is no|there's no|isn't|is not|just a)\b/.test(t),
-        async run({ text, runTool }) {
+            !/\b(because|there is no|there's no|isn't|is not|just a)\b/.test(t) &&
+            // today's list only: yesterday goes to the last active day, other days to Claude
+            !/\byesterday\b/.test(t) && !OTHER_DAY.test(t),
+        async run({ text, day, runTool }) {
+            // one task named ("is my task "Bedtime" done?", "what about water plants task?"): just that one
+            const one = await namedTask(text, runTool);
+            if (one) return describeTask(one, day);
             const status = /\b(done|completed?|finished)\b/.test(text) ? "completed"
                 : /\b(failed|missed|overdue)\b/.test(text) ? "failed"
                     : "pending";
@@ -184,10 +366,11 @@ const intents = [
             if (!res.ok) return SORRY;
             const { tasks, total } = res.data;
             const word = { pending: "open", completed: "done", failed: "missed" }[status];
-            if (!total) return status === "pending" ? "No open To-Do tasks. All clear!" : `No ${word} tasks right now.`;
+            const when = `Today (${fullDate(day.todayKey)})`;
+            if (!total) return status === "pending" ? `${when}: no open To-Do tasks. All clear!` : `${when}: no ${word} tasks yet.`;
             const shown = tasks.slice(0, 8);
             const more = total > shown.length ? `\n…and ${total - shown.length} more.` : "";
-            return `You have ${plural(total, `${word} task`)}:\n${bullets(shown.map((t) => t.title))}${more}`;
+            return `${when}, you have ${plural(total, `${word} task`)}:\n${bullets(shown.map((t) => t.title))}${more}`;
         },
     },
     {
@@ -258,8 +441,19 @@ const HELP_TEXT = [
     ]),
 ].join("\n");
 
+const THANKS = /^(?:(?:ok(?:ay)?|great|nice|cool|perfect|awesome|got it|alright|sweet)[\s,!.]*)?(?:thanks*|thank\s+you+|thx+|ty+|tysm+|salamat(?:\s+po)?|ok(?:ay)?|great|nice|cool|perfect|awesome|got it|alright|sweet)(?:\s+(?:so much|a lot|todo-?kun|po))?[\s!.:)d]*$/i;
+const THANKS_REPLIES = [
+    "You're welcome!",
+    "Anytime! Anything else to add?",
+    "Glad to help!",
+    "No problem! What's next?",
+    "You're welcome. Your notebook's all set.",
+];
+/** a thank-you or "ok": answered for free, with no AI call */
+const thanksReply = (t) => (THANKS.test(t.trim()) ? THANKS_REPLIES[Math.floor(Math.random() * THANKS_REPLIES.length)] : null);
+
 const isGreetingOrHelp = (t) =>
     (/^(hi|hello|hey|yo|hiya|good (morning|afternoon|evening))\b/.test(t) && t.length < 30) ||
     /\b(help|what can you do|how do you work|what can i ask)\b/.test(t);
 
-module.exports = { intents, isGreetingOrHelp, HELP_TEXT, WRITE_VERB, dayName };
+module.exports = { intents, isGreetingOrHelp, HELP_TEXT, WRITE_VERB, dayName, thanksReply };

@@ -115,6 +115,36 @@ function dayFor(when, day) {
     return toMinutes(when.start) > toMinutes(day.nowTime) ? clockDay : shiftKey(clockDay, 1);
 }
 
+/**
+ * A time with no day that has already started today ("plan gym 4-7pm" at
+ * 5 PM): ask "Today or tomorrow?" on a choice card instead of guessing.
+ * Each choice re-sends the message with the day added.
+ * -> null | { run } (a choice card)
+ */
+function askTodayOrTomorrow(src, title, when, day, kind) {
+    if (when.dateKey || !when.start) return null;
+    const now = toMinutes(day.nowTime);
+    // between midnight and the reset hour "today" is still yesterday's page: no question then
+    if (Number(day.nowTime.slice(0, 2)) < (day.resetHour || 0)) return null;
+    if (toMinutes(when.start) > now) return null;
+    const span = when.end ? `${timeLabel(when.start)}–${timeLabel(when.end)}` : timeLabel(when.start);
+    const endPassed = kind === "task" || !when.end || toMinutes(when.end) <= now;
+    const options = [];
+    if (kind === "plan" && when.end && !endPassed) {
+        options.push({ label: `Today, ${span}`, description: "It has already started", message: `${src} today` });
+    }
+    if (kind === "task") {
+        const noTime = when.timeText ? src.replace(new RegExp(when.timeText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), " ").replace(/\s+/g, " ").trim() : src;
+        options.push({ label: "Today, no set time", description: "Due by the end of today", message: `${noTime} today` });
+    }
+    options.push({ label: `Tomorrow, ${span}`, description: kind === "task" ? "Due tomorrow at that time" : "The same time, tomorrow", message: `${src} tomorrow` });
+    // "Tomorrow" first: today's time has (partly) gone
+    options.sort((a, b) => Number(b.label.startsWith("Tomorrow")) - Number(a.label.startsWith("Tomorrow")));
+    options[0].recommended = true;
+    const question = `${span} has already ${kind === "plan" && when.end && !endPassed ? "started" : "passed"} today. When is "${title}"?`;
+    return { run: async () => ({ reply: question, question, options }) };
+}
+
 function titleFrom(rest, when) {
     let t = cut(cut(cut(` ${rest} `, when.dateText), when.timeText), when.endText);
     // "starting", "start time", "begins" left in front of the cut start time
@@ -125,14 +155,20 @@ function titleFrom(rest, when) {
         .replace(/^\s*to\s+/i, " ")
         .replace(/\s+/g, " ")
         .trim();
-    // dangling connectors left by the cut-out date / time
-    for (let i = 0; i < 3; i += 1) {
-        t = t.replace(/\s+(?:at|on|by|for|from|this|next|till|until|in|deadline(?:\s+is)?|due(?:\s+by)?)$/i, "").replace(/^(?:at|on|by|for|from)\s+/i, "");
-    }
     // the title ends at "...", "…" or a sentence break; chit-chat after it is not part of it
     t = t.split(/\s*(?:\.{2,}|…)\s*|[.!?]+\s+/)[0];
-    // friendly extras around the title ("please", "thanks", "lol")
-    t = t.replace(/^(?:please|pls|plz|kindly)\s+/i, "").replace(CHATTER, "");
+    // friendly extras around the title ("please", "thanks", "lol") BEFORE the
+    // connectors, so "gym plan at please" loses both
+    t = ` ${t} `.replace(/^\s*(?:please|pls|plz|kindly)\s+/i, " ").replace(CHATTER, "").trim();
+    // dangling connectors left by the cut-out date / time, and a trailing
+    // "plan" / "task" ("a gym plan at 4pm" -> "Gym")
+    for (let i = 0; i < 3; i += 1) {
+        t = t.replace(/\s+(?:at|on|by|for|from|this|next|till|until|in|deadline(?:\s+is)?|due(?:\s+by)?)$/i, "")
+            .replace(/^(?:at|on|by|for|from)\s+/i, "")
+            .replace(/\s+(?:plan|task|block|to-?do)$/i, "")
+            .replace(/^(?:a|an)\s+/i, "")
+            .trim();
+    }
     return capital(t.replace(/[.!?,]+$/, "").trim());
 }
 
@@ -162,6 +198,8 @@ function askAddType(text, original, when, day) {
     if (!bare && !addWithRange) return null;
     const body = addWithRange ? src.replace(/^.*?\badd\s+/i, "") : src;
     if (!titleFrom(body, when)) return null;
+    // a small word left over ("for tomorrow then" -> "Then") is not a title
+    if (/^(then|instead|ok|okay|it|that|this|again|same|too|also|please|so)$/i.test(titleFrom(body, when))) return null;
     const hasTime = Boolean(when.start);
     const date = dayFor(when, day);
     const due = when.dateText || hasTime ? `, due ${whenLabel(date, when.start, day)}` : "";
@@ -362,6 +400,9 @@ function matchAdd(text, original, when, day, opts = {}) {
             title = rest;
         }
         if (!title) return null;
+        // a time with no day that has already started today: ask, don't guess
+        const askDay = askTodayOrTomorrow(src, title, when, day, "plan");
+        if (askDay) return askDay;
         const date = dayFor(when, day);
         const start = when.start;
         if (start && !when.end && !opts.defaultEnd) {
@@ -421,6 +462,9 @@ function matchAdd(text, original, when, day, opts = {}) {
         const title = quotedWhen ? capital(quoted[0][1].replace(/\s+/g, " ").trim()) : titleFrom(m[1], when);
         if (!title) return null;
         if (quotedWhen) when = quotedWhen;
+        // a time with no day that has already passed today: ask, don't guess
+        const askDay = askTodayOrTomorrow(src, title, when, day, "task");
+        if (askDay) return askDay;
         const time = when.start ?? null;
         // a time with no day: today, or tomorrow if it has passed
         const date = when.dateKey ?? (time ? dayFor(when, day) : null);

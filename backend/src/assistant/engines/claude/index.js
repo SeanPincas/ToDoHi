@@ -114,12 +114,13 @@ async function reply({ message, history, ctx }) {
                 ...out,
                 reply: conflict.question,
                 clarify: {
-                    raw: conflict.plan ? "end-time" : conflict.memo ? "memo-desc" : "conflict",
+                    raw: conflict.kind ? "need-title" : conflict.plan ? "end-time" : conflict.memo ? "memo-desc" : "conflict",
                     original: message,
                     question: conflict.question,
                     options: conflict.options || [],
                     memo: conflict.memo,
                     plan: conflict.plan,
+                    kind: conflict.kind,
                 },
             };
         }
@@ -196,6 +197,8 @@ async function reply({ message, history, ctx }) {
                     if (!prep.ok && (prep.error === "conflict" || prep.error === "needs_description" || prep.error === "duplicate") && prep.data?.options) conflict = prep.data;
                     // a plan with only a start: "What time will it end?" (no card)
                     if (!prep.ok && prep.error === "needs_end" && prep.data?.plan) conflict = prep.data;
+                    // no real title ("<UNKNOWN>"): ask for it
+                    if (!prep.ok && prep.error === "needs_title" && prep.data?.kind) conflict = prep.data;
                     if (prep.ok) {
                         proposals.push(prep.item);
                         out = { ok: true, data: { prepared: prep.item.label, when: prep.item.when, note: "Not added yet: the user confirms with a button. Ask them to confirm in one short line." } };
@@ -215,7 +218,9 @@ async function reply({ message, history, ctx }) {
         // failed calls aren't charged; if nothing was spent, the message doesn't count either
         if (usage.input || usage.output) await record(usage).catch(() => {});
         else await slot.release().catch(() => {});
-        console.error(`[Assistant] claude error status=${err?.status ?? "?"} type=${err?.error?.error?.type ?? err?.name ?? "?"}`);
+        // the network cause too (ENOTFOUND, ECONNRESET, ENETUNREACH, ETIMEDOUT…): codes only, never message text
+        const cause = err?.cause?.code || err?.cause?.cause?.code || err?.cause?.name || "";
+        console.error(`[Assistant] claude error status=${err?.status ?? "?"} type=${err?.error?.error?.type ?? err?.name ?? "?"}${cause ? ` cause=${cause}` : ""}`);
         if (proposals.length) return addedReply();
         return { failed: true, ...friendlyError(err) };
     }
