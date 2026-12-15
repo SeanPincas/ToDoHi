@@ -153,7 +153,41 @@ function taskState(task, day) {
     return `open, due ${date === day.todayKey ? "today" : dayName(date, day.todayKey)}${time ? ` at ${timeLabel(time)}` : ""}`;
 }
 
+// "which task should I do first?", "what should I do now?": ONE task, the closest in time
+const { formatRange } = require("../../timeFormat.js");
+
+// (formatRange: "8–9:30 PM")
+const DO_FIRST = /\b(which|what)\b[^?]*\b(do|start|work on|tackle|focus on|begin)\b[^?]*\b(first|next|now)\b|\bwhat'?s my (first|top) (task|priority)\b|\bwhere (do|should) i (start|begin)\b/;
+
+/** the open task to do first: one whose plan is on now, else the nearest time ahead, else the app's first */
+function firstTask(tasks, day) {
+    const now = toMinutes(day.nowTime);
+    const today = (t) => !t.plan?.date || t.plan.date === day.todayKey;
+    const onNow = tasks.find((t) => t.plan?.start && today(t) && toMinutes(t.plan.start) <= now && now < toMinutes(t.plan.end));
+    if (onNow) return { task: onNow, why: `its plan is on now (${formatRange(onNow.plan.start, onNow.plan.end)}), ${toMinutes(onNow.plan.end) - now >= 60 ? `${Math.floor((toMinutes(onNow.plan.end) - now) / 60)}h ${(toMinutes(onNow.plan.end) - now) % 60}m` : `${toMinutes(onNow.plan.end) - now}m`} left` };
+    // the next time each task has today: its plan start, or its due time
+    const ahead = tasks.map((t) => {
+        if (t.plan?.start && today(t) && toMinutes(t.plan.start) > now) return { task: t, at: toMinutes(t.plan.start), why: `its plan starts at ${timeLabel(t.plan.start)}` };
+        const [date, time] = String(t.deadline || "").split(" ");
+        if (date === day.todayKey && time && toMinutes(time) > now) return { task: t, at: toMinutes(time), why: `it's due today at ${timeLabel(time)}` };
+        return null;
+    }).filter(Boolean).sort((x, y) => x.at - y.at);
+    if (ahead.length) return ahead[0];
+    return { task: tasks[0], why: "it's next in your list, due today" };
+}
+
 const intents = [
+    {
+        id: "do_first",
+        match: (t) => !isWrite(t) && DO_FIRST.test(t) && !/\b(memos?|notes?)\b/.test(t),
+        async run({ day, runTool }) {
+            const res = await runTool("list_tasks", { status: "pending" });
+            if (!res.ok) return SORRY;
+            if (!res.data.tasks.length) return "No open tasks right now. All clear!";
+            const { task, why } = firstTask(res.data.tasks, day);
+            return `Start with "${task.title}": ${why}.`;
+        },
+    },
     {
         // "can you add tasks?", "are you connected for memo addition?": a clear, free answer
         id: "ability",
